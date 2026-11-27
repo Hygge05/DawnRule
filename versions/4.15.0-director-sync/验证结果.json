@@ -1,0 +1,100 @@
+{
+  "passed": 19,
+  "total": 19,
+  "environment": "Focused relationship generation/write/read + unchanged UI flow checks in actual JavaScript with simulated MVU; no live model call.",
+  "results": [
+    {
+      "name": "正确示例以第三人称事实总结写入，不再要求等于原对白",
+      "pass": true
+    },
+    {
+      "name": "两条截图原始对白与第一第二人称一律不写入",
+      "pass": true
+    },
+    {
+      "name": "日期时间来源不进入正文，后台拒绝伪造来源与日期",
+      "pass": true
+    },
+    {
+      "name": "寒暄和临时动作不归档，超过两句或没有完整句子不归档",
+      "pass": true
+    },
+    {
+      "name": "猜测感情及无原文支持的恋人阶段被拒绝",
+      "pass": true
+    },
+    {
+      "name": "不摘抄已有完整叙述句充当新总结",
+      "pass": true
+    },
+    {
+      "name": "正式总结不对其他女生开放，也不能借摘要新增场外人物",
+      "pass": true
+    },
+    {
+      "name": "不能从未被告知的比分生成关系意义",
+      "pass": true
+    },
+    {
+      "name": "摘要追加保留旧记录，不影响其他角色或关系数值",
+      "pass": true
+    },
+    {
+      "name": "重复提交不新增同条记录，也不拿空数组清空旧值",
+      "pass": true
+    },
+    {
+      "name": "持久记录能按实际出处读取，原文变化后停用",
+      "pass": true
+    },
+    {
+      "name": "以后改为葵单独交流，不提供澪的关系总结",
+      "pass": true
+    },
+    {
+      "name": "明确场景证据的非法楼号被拒绝",
+      "pass": true
+    },
+    {
+      "name": "recent_facts仍使用原文证据格式，未修改其逻辑",
+      "pass": true
+    },
+    {
+      "name": "现有关系数值命令原样保留",
+      "pass": true
+    },
+    {
+      "name": "真实MVU三参数事件可用本轮正文生成记录并正常显示",
+      "pass": true
+    },
+    {
+      "name": "旧版单参数MVU事件用已收到的当前回复作为摘要出处",
+      "pass": true
+    },
+    {
+      "name": "关系提示明确区分事实总结与全局逐字证据",
+      "pass": true
+    },
+    {
+      "name": "原有纯文字编辑和整条删除仍正常，来源与日期保留",
+      "pass": true
+    }
+  ],
+  "version": "4.10.2",
+  "worldbook": "3.3.2",
+  "preset": "5.9.2",
+  "scriptSha256": "053243e3c4983f591556944d49d72d86acebc480648f07bffc4c30f90582288e",
+  "unchangedFiles": [
+    "style.css",
+    "relationship-notes-core.js",
+    "memory-core.js",
+    "world-state-core.js",
+    "worldline-runtime.js",
+    "travel-core.js",
+    "locations.json",
+    "gallery-fallback.json",
+    "tokyo-bracket.json",
+    "identity-catalog.json",
+    "auto-identity-catalog.json"
+  ]
+}

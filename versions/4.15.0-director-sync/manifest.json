@@ -1,0 +1,12 @@
+{
+  "display_name": "日比谷 · 人物与日历",
+  "loading_order": 90,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Custom for Hibiya RP",
+  "version": "4.15.0",
+  "homePage": "https://github.com/",
+  "auto_update": false
+}

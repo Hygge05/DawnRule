@@ -1,0 +1,26 @@
+[
+  {
+    "from": "fujiwara_home",
+    "to": "hibiya_high_school",
+    "minutes": 18,
+    "mode": "步行",
+    "noTransfers": true,
+    "summary": "藤原家位于纪尾井町周边，从家直接步行前往日比谷高校即可，无需乘电车或换乘。"
+  },
+  {
+    "from": "fujiwara_home",
+    "to": "nagatacho_station",
+    "minutes": 14,
+    "mode": "步行",
+    "noTransfers": true,
+    "summary": "藤原家到永田町站直接步行即可，无需乘车。"
+  },
+  {
+    "from": "nagatacho_station",
+    "to": "hibiya_high_school",
+    "minutes": 5,
+    "mode": "步行",
+    "noTransfers": true,
+    "summary": "永田町站距离日比谷高校很近，出站后短距离步行即可，无需再次换乘。"
+  }
+]

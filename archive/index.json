@@ -1,0 +1,114 @@
+[
+  {
+    "version": "3.7.5",
+    "snapshot": "3.7.5",
+    "original_filename": "hibiya-director-panel_v3.7.5_游戏起点2026-03-28_1530统一校准版.zip",
+    "archive": "archive/3.7.5.zip",
+    "sha256": "4e640377b72bfc6df19e797c011b8bc2940913313c8d17a9873de199348dc302",
+    "source_files": 4
+  },
+  {
+    "version": "3.8.0",
+    "snapshot": "3.8.0",
+    "original_filename": "hibiya-director-panel_v3.8.0_东京交互地图与移动系统测试版.zip",
+    "archive": "archive/3.8.0.zip",
+    "sha256": "9d5190bb1a4cecedb9ff44c45aba80578907b25e1f804b7c1d118b1c63a20005",
+    "source_files": 5
+  },
+  {
+    "version": "3.8.7",
+    "snapshot": "3.8.7",
+    "original_filename": "hibiya-director-panel_v3.8.7_核心女主特征识别与未知身份隔离版.zip",
+    "archive": "archive/3.8.7.zip",
+    "sha256": "80640dec829ccb95780d805b2aa17f4be62c7a055ae3b206b59469ef56975bd6",
+    "source_files": 7
+  },
+  {
+    "version": "3.10.22",
+    "snapshot": "3.10.22",
+    "original_filename": "hibiya_v3.10.22.zip",
+    "archive": "archive/3.10.22.zip",
+    "sha256": "810027bb9ce0c2fbe7d59839910830d116f062b3565f744063ddf76aa3e1be16",
+    "source_files": 6
+  },
+  {
+    "version": "3.10.23",
+    "snapshot": "3.10.23",
+    "original_filename": "hibiya_v3.10.23.zip",
+    "archive": "archive/3.10.23.zip",
+    "sha256": "758a57f0914bb2471425ce8f75001d269c75a79ade69e7e52ef7f802a8ac4a3f",
+    "source_files": 6
+  },
+  {
+    "version": "3.10.24",
+    "snapshot": "3.10.24",
+    "original_filename": "hibiya_v3.10.24.zip",
+    "archive": "archive/3.10.24.zip",
+    "sha256": "5372b08ea993a014da7f2578ffb89aca5c3380de67b2b95cbae296c4b3ebb0d7",
+    "source_files": 6
+  },
+  {
+    "version": "3.10.25",
+    "snapshot": "3.10.25",
+    "original_filename": "hibiya_v3.10.25.zip",
+    "archive": "archive/3.10.25.zip",
+    "sha256": "906d29fa10d8fe9b9d5fcb00c1a8940a85c56e2439ff3d19f8a889dd6e9a0d81",
+    "source_files": 6
+  },
+  {
+    "version": "3.10.26",
+    "snapshot": "3.10.26",
+    "original_filename": "hibiya_v3.10.26.zip",
+    "archive": "archive/3.10.26.zip",
+    "sha256": "44649db0ed94f32b675fa3f4932908a6fd4847fb8f4d5436a348aea25d66ac86",
+    "source_files": 6
+  },
+  {
+    "version": "3.10.27",
+    "snapshot": "3.10.27",
+    "original_filename": "hibiya_v3.10.27.zip",
+    "archive": "archive/3.10.27.zip",
+    "sha256": "a820266b3378ea172e5eefd63ecd0724d4e2354a5c36087d5e1ccf92af80ff4d",
+    "source_files": 6
+  },
+  {
+    "version": "3.10.31",
+    "snapshot": "3.10.31",
+    "original_filename": "hibiya_v3.10.31.zip",
+    "archive": "archive/3.10.31.zip",
+    "sha256": "04a08d9f1dc0c18b66f5dbbf108f0637db9913bf97557483c828699fb27d75b2",
+    "source_files": 6
+  },
+  {
+    "version": "4.15.0",
+    "snapshot": "4.15.0-basketball-memory",
+    "original_filename": "日比谷悬浮球_4.15.0(1).zip",
+    "archive": "archive/4.15.0-basketball-memory.zip",
+    "sha256": "dde7e3e47c7c04163d594e6737097bc06dfc8a162e45cf58606202ed65945cea",
+    "source_files": 19
+  },
+  {
+    "version": "4.15.0",
+    "snapshot": "4.15.0-director-sync",
+    "original_filename": "日比谷悬浮球_4.15.0.zip",
+    "archive": "archive/4.15.0-director-sync.zip",
+    "sha256": "15e471587208704276583c6fa3d904ab94af16d36cf592f5dd424d275a121211",
+    "source_files": 19
+  },
+  {
+    "version": "4.3.0",
+    "snapshot": "4.3.0",
+    "original_filename": "日比谷悬浮球_4.3.0_三轴导演版.zip",
+    "archive": "archive/4.3.0.zip",
+    "sha256": "eb0e182caa7ac04e3dabf46ccb845c812ee7a96987fe188d3f4029992029aef6",
+    "source_files": 8
+  },
+  {
+    "version": "4.5.1",
+    "snapshot": "4.5.1",
+    "original_filename": "日比谷悬浮球_4.5.1_篮球记忆确认层版.zip",
+    "archive": "archive/4.5.1.zip",
+    "sha256": "663e5ff9aa8673bbbb0931a8df703d6cbbe9a16ba289f382a42345a50e44560d",
+    "source_files": 8
+  }
+]

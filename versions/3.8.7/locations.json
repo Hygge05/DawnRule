@@ -1,0 +1,1446 @@
+[
+  {
+    "id": "fujiwara_home",
+    "name": "藤原千夏家",
+    "category": "home",
+    "lat": 35.6817,
+    "lng": 139.7328,
+    "minZoom": 12,
+    "private": true,
+    "fictional": true,
+    "aliases": [
+      "藤原千夏家",
+      "藤原家",
+      "千夏家",
+      "藤原千夏家门前"
+    ],
+    "area": "纪尾井町周边",
+    "description": "藤原千夏的家庭住所。地图中的位置仅作为游戏世界住宅锚点，不对应现实个人门牌。",
+    "uses": [
+      "当前开场地点",
+      "家庭日常",
+      "回家与接送"
+    ],
+    "worldbook": [
+      "藤原家",
+      "纪尾井町"
+    ]
+  },
+  {
+    "id": "shiraishi_mio_home",
+    "name": "白石澪家",
+    "category": "home",
+    "lat": 35.6422,
+    "lng": 139.7082,
+    "minZoom": 12,
+    "private": true,
+    "fictional": true,
+    "hiddenUntilDiscovered": true,
+    "aliases": [
+      "白石澪家",
+      "白石家",
+      "澪家"
+    ],
+    "area": "目黑区方向",
+    "description": "白石澪的私人住宅。只有陈予哲明确获得具体地址/定位或实际到达后才显示。",
+    "uses": [
+      "私人住宅"
+    ],
+    "worldbook": [
+      "白石澪"
+    ]
+  },
+  {
+    "id": "tachibana_aoi_home",
+    "name": "橘葵家",
+    "category": "home",
+    "lat": 35.6995,
+    "lng": 139.6758,
+    "minZoom": 12,
+    "private": true,
+    "fictional": true,
+    "hiddenUntilDiscovered": true,
+    "aliases": [
+      "橘葵家",
+      "橘家",
+      "葵家"
+    ],
+    "area": "中野区方向",
+    "description": "橘葵的私人住宅。只有陈予哲明确获得具体地址/定位或实际到达后才显示。",
+    "uses": [
+      "私人住宅"
+    ],
+    "worldbook": [
+      "橘葵"
+    ]
+  },
+  {
+    "id": "miura_kaho_home",
+    "name": "三浦夏帆家",
+    "category": "home",
+    "lat": 35.6892,
+    "lng": 139.8042,
+    "minZoom": 12,
+    "private": true,
+    "fictional": true,
+    "hiddenUntilDiscovered": true,
+    "aliases": [
+      "三浦夏帆家",
+      "三浦家",
+      "夏帆家"
+    ],
+    "area": "墨田区方向",
+    "description": "三浦夏帆的私人住宅。只有陈予哲明确获得具体地址/定位或实际到达后才显示。",
+    "uses": [
+      "私人住宅"
+    ],
+    "worldbook": [
+      "三浦夏帆"
+    ]
+  },
+  {
+    "id": "mikage_reina_home",
+    "name": "御影玲奈家",
+    "category": "home",
+    "lat": 35.5966,
+    "lng": 139.6685,
+    "minZoom": 12,
+    "private": true,
+    "fictional": true,
+    "hiddenUntilDiscovered": true,
+    "aliases": [
+      "御影玲奈家",
+      "御影家",
+      "玲奈家",
+      "御影邸"
+    ],
+    "area": "田园调布方向",
+    "description": "御影玲奈的家庭宅邸。知道位置不代表可以随意进入；是否能入内由当前剧情、邀请与家庭安保条件决定。",
+    "uses": [
+      "私人宅邸",
+      "家庭剧情"
+    ],
+    "worldbook": [
+      "御影玲奈"
+    ]
+  },
+  {
+    "id": "hibiya_high_school",
+    "name": "东京都立日比谷高等学校",
+    "category": "school",
+    "lat": 35.6768,
+    "lng": 139.7425,
+    "minZoom": 10,
+    "aliases": [
+      "日比谷高校",
+      "东京都立日比谷高等学校",
+      "学校"
+    ],
+    "area": "永田町",
+    "description": "主要校园舞台。上课、班级生活、校园活动与男子篮球部日常都以这里为核心。",
+    "uses": [
+      "上课",
+      "班级互动",
+      "部活",
+      "校园活动"
+    ],
+    "worldbook": [
+      "日比谷高校",
+      "永田町"
+    ]
+  },
+  {
+    "id": "hibiya_school_gate",
+    "name": "日比谷高校校门",
+    "category": "school",
+    "lat": 35.6764,
+    "lng": 139.742,
+    "minZoom": 15,
+    "parent": "hibiya_high_school",
+    "aliases": [
+      "日比谷高校校门",
+      "校门"
+    ],
+    "area": "日比谷高校",
+    "description": "到校、放学、等人和社团集合的固定校园节点。",
+    "uses": [
+      "到校",
+      "放学",
+      "等人",
+      "集合"
+    ],
+    "worldbook": [
+      "校门"
+    ]
+  },
+  {
+    "id": "hibiya_gym",
+    "name": "日比谷高校体育馆",
+    "category": "basketball",
+    "lat": 35.6772,
+    "lng": 139.7427,
+    "minZoom": 15,
+    "parent": "hibiya_high_school",
+    "aliases": [
+      "日比谷高校体育馆",
+      "体育馆",
+      "篮球馆"
+    ],
+    "area": "日比谷高校",
+    "description": "男子篮球部最常使用的训练空间，也承担体育课和学校其他活动。",
+    "uses": [
+      "篮球训练",
+      "体育课",
+      "校内比赛"
+    ],
+    "worldbook": [
+      "体育馆",
+      "篮球部"
+    ]
+  },
+  {
+    "id": "hibiya_field",
+    "name": "日比谷高校操场",
+    "category": "school",
+    "lat": 35.6772,
+    "lng": 139.7415,
+    "minZoom": 15,
+    "parent": "hibiya_high_school",
+    "aliases": [
+      "日比谷高校操场",
+      "操场"
+    ],
+    "area": "日比谷高校",
+    "description": "体育课、跑步、热身与校内体育活动使用的室外运动区域。",
+    "uses": [
+      "体育课",
+      "体能训练",
+      "体育大会"
+    ],
+    "worldbook": [
+      "校内操场"
+    ]
+  },
+  {
+    "id": "hibiya_library",
+    "name": "日比谷高校图书馆 / 自习空间",
+    "category": "school",
+    "lat": 35.6769,
+    "lng": 139.743,
+    "minZoom": 16,
+    "parent": "hibiya_high_school",
+    "aliases": [
+      "日比谷高校图书馆",
+      "图书馆",
+      "自习空间"
+    ],
+    "area": "日比谷高校",
+    "description": "适合自习、复习和查资料的安静校园空间。",
+    "uses": [
+      "自习",
+      "复习",
+      "学习交流"
+    ],
+    "worldbook": [
+      "图书馆",
+      "自习空间"
+    ]
+  },
+  {
+    "id": "nagatacho_station",
+    "name": "永田町站",
+    "category": "transport",
+    "lat": 35.6783,
+    "lng": 139.7403,
+    "minZoom": 11,
+    "aliases": [
+      "永田町站",
+      "永田町"
+    ],
+    "area": "永田町",
+    "description": "日比谷高校周边最重要的地铁交通锚点之一。",
+    "uses": [
+      "上下学",
+      "换乘",
+      "前往东京各区"
+    ],
+    "worldbook": [
+      "永田町站",
+      "通勤场景"
+    ]
+  },
+  {
+    "id": "akasaka_mitsuke_station",
+    "name": "赤坂见附站",
+    "category": "transport",
+    "lat": 35.6768,
+    "lng": 139.737,
+    "minZoom": 11,
+    "aliases": [
+      "赤坂见附站",
+      "赤坂见附"
+    ],
+    "area": "赤坂",
+    "description": "连接永田町与赤坂商业区的重要交通节点。",
+    "uses": [
+      "换乘",
+      "放学后活动",
+      "餐饮"
+    ],
+    "worldbook": [
+      "赤坂见附站"
+    ]
+  },
+  {
+    "id": "akasaka_area",
+    "name": "赤坂商业街区",
+    "category": "daily",
+    "lat": 35.6728,
+    "lng": 139.7368,
+    "minZoom": 12,
+    "aliases": [
+      "赤坂商业街区",
+      "赤坂"
+    ],
+    "area": "赤坂",
+    "description": "餐饮和商业选择较多的都心街区，适合同学聚餐和放学后短活动。",
+    "uses": [
+      "吃饭",
+      "咖啡",
+      "同学聚餐"
+    ],
+    "worldbook": [
+      "赤坂商业街区"
+    ]
+  },
+  {
+    "id": "hie_shrine",
+    "name": "日枝神社",
+    "category": "shrine",
+    "lat": 35.6746,
+    "lng": 139.7398,
+    "minZoom": 11,
+    "aliases": [
+      "日枝神社"
+    ],
+    "area": "赤坂",
+    "description": "东京中心的重要现实神社之一，可用于新年参拜、散步和季节活动。",
+    "uses": [
+      "新年参拜",
+      "散步",
+      "季节活动"
+    ],
+    "worldbook": [
+      "日枝神社"
+    ]
+  },
+  {
+    "id": "garden_terrace_kioicho",
+    "name": "东京Garden Terrace纪尾井町",
+    "category": "shopping",
+    "lat": 35.6798,
+    "lng": 139.7367,
+    "minZoom": 11,
+    "aliases": [
+      "东京Garden Terrace纪尾井町",
+      "Garden Terrace纪尾井町",
+      "纪尾井町"
+    ],
+    "area": "纪尾井町",
+    "description": "大型商业与办公综合区域，适合咖啡、吃饭、等人和周末闲逛。",
+    "uses": [
+      "咖啡",
+      "吃饭",
+      "等人",
+      "逛街"
+    ],
+    "worldbook": [
+      "东京Garden Terrace纪尾井町",
+      "纪尾井町"
+    ]
+  },
+  {
+    "id": "diet_building",
+    "name": "国会议事堂",
+    "category": "landmark",
+    "lat": 35.6759,
+    "lng": 139.7457,
+    "minZoom": 11,
+    "aliases": [
+      "国会议事堂",
+      "国会议事堂周边"
+    ],
+    "area": "永田町",
+    "description": "东京中心政治行政区域的代表性现实地标，更多承担城市背景与散步锚点。",
+    "uses": [
+      "城市景观",
+      "散步",
+      "通学背景"
+    ],
+    "worldbook": [
+      "国会议事堂周边"
+    ]
+  },
+  {
+    "id": "national_diet_library",
+    "name": "国立国会图书馆",
+    "category": "school",
+    "lat": 35.6784,
+    "lng": 139.7442,
+    "minZoom": 12,
+    "aliases": [
+      "国立国会图书馆"
+    ],
+    "area": "永田町",
+    "description": "需要正式查阅资料时使用的现实研究型图书馆，不是普通放学聊天地点。",
+    "uses": [
+      "查资料",
+      "研究"
+    ],
+    "worldbook": [
+      "国立国会图书馆"
+    ]
+  },
+  {
+    "id": "imperial_outer_garden",
+    "name": "皇居外苑",
+    "category": "leisure",
+    "lat": 35.6781,
+    "lng": 139.758,
+    "minZoom": 11,
+    "aliases": [
+      "皇居外苑"
+    ],
+    "area": "皇居周边",
+    "description": "东京中心开阔的公共空间，适合散步、慢节奏交流和跑步。",
+    "uses": [
+      "散步",
+      "跑步",
+      "城市景观"
+    ],
+    "worldbook": [
+      "皇居外苑"
+    ]
+  },
+  {
+    "id": "chidorigafuchi",
+    "name": "千鸟渊",
+    "category": "leisure",
+    "lat": 35.6914,
+    "lng": 139.7497,
+    "minZoom": 11,
+    "aliases": [
+      "千鸟渊"
+    ],
+    "area": "千代田区",
+    "description": "皇居西北侧著名水岸与春季赏樱地点。季节描写必须服从现实日期。",
+    "uses": [
+      "散步",
+      "赏樱",
+      "周末活动"
+    ],
+    "worldbook": [
+      "季节",
+      "春季"
+    ]
+  },
+  {
+    "id": "hibiya_park",
+    "name": "日比谷公园",
+    "category": "leisure",
+    "lat": 35.6737,
+    "lng": 139.7563,
+    "minZoom": 10,
+    "aliases": [
+      "日比谷公园"
+    ],
+    "area": "日比谷",
+    "description": "东京中心大型城市公园，比“秘密天台”更自然的公共交流地点。",
+    "uses": [
+      "散步",
+      "聊天",
+      "周末见面",
+      "活动"
+    ],
+    "worldbook": [
+      "日比谷公园"
+    ]
+  },
+  {
+    "id": "midtown_hibiya",
+    "name": "东京Midtown日比谷",
+    "category": "shopping",
+    "lat": 35.6741,
+    "lng": 139.7597,
+    "minZoom": 10,
+    "aliases": [
+      "东京Midtown日比谷",
+      "Midtown日比谷"
+    ],
+    "area": "日比谷",
+    "description": "大型商业设施，可用于电影、餐饮、商店和较正式的放学后或周末活动。",
+    "uses": [
+      "电影",
+      "餐饮",
+      "购物",
+      "咖啡"
+    ],
+    "worldbook": [
+      "东京Midtown日比谷"
+    ]
+  },
+  {
+    "id": "hibiya_station",
+    "name": "日比谷站",
+    "category": "transport",
+    "lat": 35.6745,
+    "lng": 139.7597,
+    "minZoom": 11,
+    "aliases": [
+      "日比谷站"
+    ],
+    "area": "日比谷",
+    "description": "连接日比谷、有乐町、银座及其他东京区域的交通节点。",
+    "uses": [
+      "地铁",
+      "换乘"
+    ],
+    "worldbook": [
+      "日比谷站"
+    ]
+  },
+  {
+    "id": "yurakucho_station",
+    "name": "有乐町站",
+    "category": "transport",
+    "lat": 35.6751,
+    "lng": 139.7633,
+    "minZoom": 10,
+    "aliases": [
+      "有乐町站"
+    ],
+    "area": "有乐町",
+    "description": "JR与城市交通节点，适合集合、分别、购物和看电影。",
+    "uses": [
+      "集合",
+      "换乘",
+      "周末见面"
+    ],
+    "worldbook": [
+      "有乐町站"
+    ]
+  },
+  {
+    "id": "yurakucho_area",
+    "name": "有乐町商业区",
+    "category": "daily",
+    "lat": 35.6744,
+    "lng": 139.7625,
+    "minZoom": 12,
+    "aliases": [
+      "有乐町商业区",
+      "有乐町"
+    ],
+    "area": "有乐町",
+    "description": "学生也能自然使用的商业区域，有餐饮、电影、书店和普通购物。",
+    "uses": [
+      "吃饭",
+      "电影",
+      "书店",
+      "聚会"
+    ],
+    "worldbook": [
+      "有乐町商业区"
+    ]
+  },
+  {
+    "id": "ginza_area",
+    "name": "银座",
+    "category": "shopping",
+    "lat": 35.6717,
+    "lng": 139.765,
+    "minZoom": 10,
+    "aliases": [
+      "银座",
+      "银座街区"
+    ],
+    "area": "银座",
+    "description": "高知名度商业区。高中生来这里并不异常，但消费选择应符合人物经济条件。",
+    "uses": [
+      "买礼物",
+      "逛街",
+      "咖啡",
+      "约会"
+    ],
+    "worldbook": [
+      "银座街区"
+    ]
+  },
+  {
+    "id": "ginza_six",
+    "name": "GINZA SIX",
+    "category": "shopping",
+    "lat": 35.6697,
+    "lng": 139.7649,
+    "minZoom": 12,
+    "aliases": [
+      "GINZA SIX",
+      "银座Six"
+    ],
+    "area": "银座",
+    "description": "银座大型商业设施，可作为特定购物、家庭外出或较正式约会的目的地。",
+    "uses": [
+      "购物",
+      "餐饮",
+      "礼物"
+    ],
+    "worldbook": [
+      "银座街区"
+    ]
+  },
+  {
+    "id": "tokyo_station",
+    "name": "东京站",
+    "category": "transport",
+    "lat": 35.6812,
+    "lng": 139.7671,
+    "minZoom": 10,
+    "aliases": [
+      "东京站"
+    ],
+    "area": "丸之内",
+    "description": "东京重要交通节点。远距离比赛、远征和新干线出行时可作为集合点。",
+    "uses": [
+      "JR",
+      "新干线",
+      "远征集合"
+    ],
+    "worldbook": [
+      "东京站"
+    ]
+  },
+  {
+    "id": "marunouchi",
+    "name": "丸之内",
+    "category": "shopping",
+    "lat": 35.681,
+    "lng": 139.7632,
+    "minZoom": 11,
+    "aliases": [
+      "丸之内"
+    ],
+    "area": "丸之内",
+    "description": "东京站西侧办公与商业区域，适合城市散步、较正式聚餐和冬季灯饰场景。",
+    "uses": [
+      "散步",
+      "聚餐",
+      "城市景观"
+    ],
+    "worldbook": [
+      "丸之内"
+    ]
+  },
+  {
+    "id": "tokyo_dome_city",
+    "name": "东京巨蛋城",
+    "category": "entertainment",
+    "lat": 35.7056,
+    "lng": 139.7519,
+    "minZoom": 10,
+    "aliases": [
+      "东京巨蛋城",
+      "Tokyo Dome City"
+    ],
+    "area": "文京区",
+    "description": "大型娱乐与商业区域，适合周末同学活动、娱乐和餐饮。",
+    "uses": [
+      "娱乐",
+      "餐饮",
+      "周末活动"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "shinjuku_station",
+    "name": "新宿站",
+    "category": "transport",
+    "lat": 35.6909,
+    "lng": 139.7003,
+    "minZoom": 10,
+    "aliases": [
+      "新宿站",
+      "新宿"
+    ],
+    "area": "新宿",
+    "description": "东京大型换乘枢纽，人流非常大，适合周末集合与前往商业设施。",
+    "uses": [
+      "换乘",
+      "集合",
+      "购物"
+    ],
+    "worldbook": [
+      "新宿站"
+    ]
+  },
+  {
+    "id": "shinjuku_south",
+    "name": "新宿南口商业区",
+    "category": "shopping",
+    "lat": 35.688,
+    "lng": 139.702,
+    "minZoom": 12,
+    "aliases": [
+      "新宿南口",
+      "新宿商业区"
+    ],
+    "area": "新宿",
+    "description": "购物、餐饮、电影和体育用品采购都较自然的学生周末活动区域。",
+    "uses": [
+      "购物",
+      "餐饮",
+      "电影",
+      "体育用品"
+    ],
+    "worldbook": [
+      "新宿商业区"
+    ]
+  },
+  {
+    "id": "shibuya_station",
+    "name": "涩谷站",
+    "category": "transport",
+    "lat": 35.658,
+    "lng": 139.7016,
+    "minZoom": 10,
+    "aliases": [
+      "涩谷站",
+      "涩谷"
+    ],
+    "area": "涩谷",
+    "description": "年轻人聚集的大型交通与商业节点，适合周末见面、购物和娱乐。",
+    "uses": [
+      "集合",
+      "购物",
+      "娱乐",
+      "餐饮"
+    ],
+    "worldbook": [
+      "涩谷站"
+    ]
+  },
+  {
+    "id": "shibuya_parco",
+    "name": "涩谷PARCO",
+    "category": "shopping",
+    "lat": 35.662,
+    "lng": 139.6986,
+    "minZoom": 12,
+    "aliases": [
+      "涩谷PARCO",
+      "PARCO"
+    ],
+    "area": "涩谷",
+    "description": "涩谷代表性商业娱乐设施之一，适合服饰、游戏与朋友活动。",
+    "uses": [
+      "购物",
+      "游戏娱乐",
+      "餐饮"
+    ],
+    "worldbook": [
+      "涩谷商业区"
+    ]
+  },
+  {
+    "id": "harajuku_takeshita",
+    "name": "竹下通",
+    "category": "shopping",
+    "lat": 35.6714,
+    "lng": 139.703,
+    "minZoom": 11,
+    "aliases": [
+      "竹下通",
+      "原宿"
+    ],
+    "area": "原宿",
+    "description": "原宿年轻人商业街区，可用于服饰、甜品和轻松周末活动。",
+    "uses": [
+      "逛街",
+      "甜品",
+      "朋友活动"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "meiji_jingu",
+    "name": "明治神宫",
+    "category": "shrine",
+    "lat": 35.6764,
+    "lng": 139.6993,
+    "minZoom": 10,
+    "aliases": [
+      "明治神宫"
+    ],
+    "area": "原宿 / 代代木",
+    "description": "东京重要神社之一，可作为新年参拜和大型季节活动地点。",
+    "uses": [
+      "新年参拜",
+      "散步",
+      "季节活动"
+    ],
+    "worldbook": [
+      "新年参拜"
+    ]
+  },
+  {
+    "id": "yoyogi_park",
+    "name": "代代木公园",
+    "category": "leisure",
+    "lat": 35.6717,
+    "lng": 139.6949,
+    "minZoom": 10,
+    "aliases": [
+      "代代木公园"
+    ],
+    "area": "代代木",
+    "description": "大型城市公园，适合周末散步、运动和朋友活动。",
+    "uses": [
+      "散步",
+      "运动",
+      "周末活动"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "ikebukuro_station",
+    "name": "池袋站",
+    "category": "transport",
+    "lat": 35.7295,
+    "lng": 139.7109,
+    "minZoom": 10,
+    "aliases": [
+      "池袋站",
+      "池袋"
+    ],
+    "area": "池袋",
+    "description": "大型交通与商业节点，适合购物、娱乐、书店和朋友见面。",
+    "uses": [
+      "换乘",
+      "购物",
+      "娱乐"
+    ],
+    "worldbook": [
+      "池袋站"
+    ]
+  },
+  {
+    "id": "sunshine_city",
+    "name": "Sunshine City",
+    "category": "entertainment",
+    "lat": 35.7291,
+    "lng": 139.7196,
+    "minZoom": 11,
+    "aliases": [
+      "Sunshine City",
+      "阳光城"
+    ],
+    "area": "池袋",
+    "description": "池袋大型商业娱乐综合设施，可用于购物、餐饮和周末活动。",
+    "uses": [
+      "购物",
+      "娱乐",
+      "餐饮"
+    ],
+    "worldbook": [
+      "池袋"
+    ]
+  },
+  {
+    "id": "ueno_park",
+    "name": "上野公园",
+    "category": "leisure",
+    "lat": 35.7148,
+    "lng": 139.773,
+    "minZoom": 10,
+    "aliases": [
+      "上野公园"
+    ],
+    "area": "上野",
+    "description": "大型公共公园与文化区域，适合周末活动、散步和春季赏樱。",
+    "uses": [
+      "散步",
+      "文化设施",
+      "赏樱"
+    ],
+    "worldbook": [
+      "季节",
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "sensoji",
+    "name": "浅草寺",
+    "category": "shrine",
+    "lat": 35.7148,
+    "lng": 139.7967,
+    "minZoom": 10,
+    "aliases": [
+      "浅草寺",
+      "浅草"
+    ],
+    "area": "浅草",
+    "description": "东京知名寺院和传统街区核心，可用于新年、祭典与周末游览。",
+    "uses": [
+      "参拜",
+      "祭典",
+      "游览"
+    ],
+    "worldbook": [
+      "季节活动"
+    ]
+  },
+  {
+    "id": "tokyo_skytree",
+    "name": "东京晴空塔",
+    "category": "landmark",
+    "lat": 35.7101,
+    "lng": 139.8107,
+    "minZoom": 10,
+    "aliases": [
+      "东京晴空塔",
+      "Skytree"
+    ],
+    "area": "墨田区",
+    "description": "东京大型地标与商业观景区域，适合周末远一点的城市活动。",
+    "uses": [
+      "观景",
+      "购物",
+      "餐饮"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "tokyo_tower",
+    "name": "东京塔",
+    "category": "landmark",
+    "lat": 35.6586,
+    "lng": 139.7454,
+    "minZoom": 10,
+    "aliases": [
+      "东京塔"
+    ],
+    "area": "港区",
+    "description": "东京代表性地标，可作为城市散步、观景或特定约会目的地。",
+    "uses": [
+      "观景",
+      "城市散步",
+      "约会"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "shiba_park",
+    "name": "芝公园",
+    "category": "leisure",
+    "lat": 35.6555,
+    "lng": 139.7478,
+    "minZoom": 11,
+    "aliases": [
+      "芝公园"
+    ],
+    "area": "港区",
+    "description": "东京塔周边的大型公共绿地，适合散步与慢节奏交流。",
+    "uses": [
+      "散步",
+      "城市景观"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "roppongi_hills",
+    "name": "六本木Hills",
+    "category": "shopping",
+    "lat": 35.6605,
+    "lng": 139.7292,
+    "minZoom": 10,
+    "aliases": [
+      "六本木Hills",
+      "六本木之丘"
+    ],
+    "area": "六本木",
+    "description": "大型商业文化综合区，适合电影、展览、购物与较正式外出。",
+    "uses": [
+      "电影",
+      "展览",
+      "购物",
+      "餐饮"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "tokyo_midtown_roppongi",
+    "name": "东京Midtown六本木",
+    "category": "shopping",
+    "lat": 35.6657,
+    "lng": 139.731,
+    "minZoom": 11,
+    "aliases": [
+      "东京Midtown六本木",
+      "六本木Midtown"
+    ],
+    "area": "六本木",
+    "description": "六本木商业与公共空间综合区域。",
+    "uses": [
+      "餐饮",
+      "购物",
+      "散步"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "nakameguro",
+    "name": "中目黑 / 目黑川",
+    "category": "leisure",
+    "lat": 35.644,
+    "lng": 139.6994,
+    "minZoom": 10,
+    "aliases": [
+      "中目黑",
+      "目黑川"
+    ],
+    "area": "目黑区",
+    "description": "沿河街区与春季赏樱知名区域。樱花状态必须跟随现实日期。",
+    "uses": [
+      "散步",
+      "咖啡",
+      "赏樱"
+    ],
+    "worldbook": [
+      "季节",
+      "春季"
+    ]
+  },
+  {
+    "id": "kichijoji_station",
+    "name": "吉祥寺站",
+    "category": "transport",
+    "lat": 35.7032,
+    "lng": 139.5798,
+    "minZoom": 10,
+    "aliases": [
+      "吉祥寺站",
+      "吉祥寺"
+    ],
+    "area": "武藏野市",
+    "description": "东京西部受学生和年轻人欢迎的商业交通节点。",
+    "uses": [
+      "购物",
+      "餐饮",
+      "周末活动"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "inokashira_park",
+    "name": "井之头恩赐公园",
+    "category": "leisure",
+    "lat": 35.7007,
+    "lng": 139.5753,
+    "minZoom": 10,
+    "aliases": [
+      "井之头公园",
+      "井之头恩赐公园"
+    ],
+    "area": "吉祥寺",
+    "description": "吉祥寺附近大型公园，适合周末散步和较长时间的朋友活动。",
+    "uses": [
+      "散步",
+      "周末活动"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "odaiba_seaside",
+    "name": "台场海滨公园",
+    "category": "leisure",
+    "lat": 35.6297,
+    "lng": 139.7755,
+    "minZoom": 10,
+    "aliases": [
+      "台场海滨公园",
+      "台场"
+    ],
+    "area": "台场",
+    "description": "东京湾岸公共空间，可用于周末远行、夜景与大型活动。",
+    "uses": [
+      "散步",
+      "夜景",
+      "周末活动"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "toyosu_gururi",
+    "name": "丰洲湾岸区域",
+    "category": "leisure",
+    "lat": 35.6495,
+    "lng": 139.7926,
+    "minZoom": 11,
+    "aliases": [
+      "丰洲",
+      "丰洲湾岸"
+    ],
+    "area": "丰洲",
+    "description": "湾岸开阔公共空间和商业区域，适合散步、活动与城市夜景。",
+    "uses": [
+      "散步",
+      "活动",
+      "夜景"
+    ],
+    "worldbook": [
+      "东京校外活动"
+    ]
+  },
+  {
+    "id": "tokyo_metropolitan_gym",
+    "name": "东京体育馆",
+    "category": "basketball",
+    "lat": 35.6797,
+    "lng": 139.7122,
+    "minZoom": 10,
+    "aliases": [
+      "东京体育馆"
+    ],
+    "area": "千驮谷",
+    "description": "大型现实体育设施，可作为正式赛事或大型体育活动场馆候选。具体赛事仍以当期赛程为准。",
+    "uses": [
+      "正式比赛",
+      "大型体育活动"
+    ],
+    "worldbook": [
+      "东京各正式比赛场馆"
+    ]
+  },
+  {
+    "id": "yoyogi_national_gym",
+    "name": "国立代代木竞技场",
+    "category": "basketball",
+    "lat": 35.6677,
+    "lng": 139.7003,
+    "minZoom": 10,
+    "aliases": [
+      "国立代代木竞技场",
+      "代代木第一体育馆"
+    ],
+    "area": "原宿 / 代代木",
+    "description": "大型现实体育场馆。是否承办高中赛事以实际赛事安排为准。",
+    "uses": [
+      "大型比赛",
+      "体育活动"
+    ],
+    "worldbook": [
+      "东京各正式比赛场馆"
+    ]
+  },
+  {
+    "id": "komazawa_gym",
+    "name": "驹泽奥林匹克公园体育馆",
+    "category": "basketball",
+    "lat": 35.6247,
+    "lng": 139.6603,
+    "minZoom": 10,
+    "aliases": [
+      "驹泽体育馆",
+      "驹泽奥林匹克公园体育馆"
+    ],
+    "area": "世田谷区",
+    "description": "东京都内重要公共体育设施之一，可用于篮球赛事或训练活动。",
+    "uses": [
+      "正式比赛",
+      "体育活动"
+    ],
+    "worldbook": [
+      "东京各正式比赛场馆"
+    ]
+  },
+  {
+    "id": "ota_city_gym",
+    "name": "大田区综合体育馆",
+    "category": "basketball",
+    "lat": 35.5604,
+    "lng": 139.7256,
+    "minZoom": 10,
+    "aliases": [
+      "大田区综合体育馆"
+    ],
+    "area": "大田区",
+    "description": "大型公共体育馆，可作为东京高中篮球正式赛事场馆候选。",
+    "uses": [
+      "正式比赛",
+      "体育活动"
+    ],
+    "worldbook": [
+      "东京各正式比赛场馆"
+    ]
+  },
+  {
+    "id": "ariake_arena",
+    "name": "有明Arena",
+    "category": "basketball",
+    "lat": 35.6431,
+    "lng": 139.7947,
+    "minZoom": 10,
+    "aliases": [
+      "有明Arena",
+      "有明体育馆"
+    ],
+    "area": "有明",
+    "description": "东京湾岸大型室内体育场馆，更多用于大型赛事和活动。",
+    "uses": [
+      "大型赛事",
+      "活动"
+    ],
+    "worldbook": [
+      "东京各正式比赛场馆"
+    ]
+  },
+  {
+    "id": "musashino_forest",
+    "name": "武藏野之森综合体育广场",
+    "category": "basketball",
+    "lat": 35.6642,
+    "lng": 139.5253,
+    "minZoom": 10,
+    "aliases": [
+      "武藏野之森综合体育广场"
+    ],
+    "area": "调布市",
+    "description": "东京西部大型综合体育设施，可作为正式赛事或远征型比赛地点。",
+    "uses": [
+      "正式比赛",
+      "体育活动"
+    ],
+    "worldbook": [
+      "东京各正式比赛场馆"
+    ]
+  },
+  {
+    "id": "tokyo_budokan",
+    "name": "东京武道馆",
+    "category": "basketball",
+    "lat": 35.7656,
+    "lng": 139.8253,
+    "minZoom": 10,
+    "aliases": [
+      "东京武道馆"
+    ],
+    "area": "足立区",
+    "description": "东京都公共体育设施。具体是否使用篮球项目与赛事安排以当期赛程为准。",
+    "uses": [
+      "体育赛事"
+    ],
+    "worldbook": [
+      "东京各正式比赛场馆"
+    ]
+  },
+  {
+    "id": "hachioji_high",
+    "name": "八王子学園八王子高等学校",
+    "category": "basketball",
+    "lat": 35.6578,
+    "lng": 139.3108,
+    "minZoom": 10,
+    "aliases": [
+      "八王子学園八王子",
+      "八王子高校"
+    ],
+    "area": "八王子市",
+    "description": "现实高中篮球强校之一。练习赛或正式交手时使用其现实校园与体育馆基础。",
+    "uses": [
+      "练习赛",
+      "正式比赛",
+      "外校交流"
+    ],
+    "worldbook": [
+      "外校体育馆",
+      "八王子学園八王子"
+    ]
+  },
+  {
+    "id": "kokugakuin_kugayama",
+    "name": "國學院大學久我山高等学校",
+    "category": "basketball",
+    "lat": 35.6868,
+    "lng": 139.599,
+    "minZoom": 10,
+    "aliases": [
+      "國學院大學久我山",
+      "久我山高校"
+    ],
+    "area": "杉并区",
+    "description": "现实东京高中篮球强校之一，可用于练习赛与正式赛事。",
+    "uses": [
+      "练习赛",
+      "正式比赛"
+    ],
+    "worldbook": [
+      "外校体育馆",
+      "國學院大學久我山"
+    ]
+  },
+  {
+    "id": "teikyo_high",
+    "name": "帝京高等学校",
+    "category": "basketball",
+    "lat": 35.7587,
+    "lng": 139.7214,
+    "minZoom": 10,
+    "aliases": [
+      "帝京高等学校",
+      "帝京高校"
+    ],
+    "area": "板桥区",
+    "description": "现实高中，可作为篮球练习赛或赛事对手学校地点。",
+    "uses": [
+      "练习赛",
+      "正式比赛"
+    ],
+    "worldbook": [
+      "外校体育馆",
+      "帝京"
+    ]
+  },
+  {
+    "id": "jissen_gakuen",
+    "name": "実践学園高等学校",
+    "category": "basketball",
+    "lat": 35.6972,
+    "lng": 139.6687,
+    "minZoom": 10,
+    "aliases": [
+      "実践学園高等学校",
+      "实践学园"
+    ],
+    "area": "中野区",
+    "description": "现实东京高中篮球强校之一，可用于练习赛与正式赛事。",
+    "uses": [
+      "练习赛",
+      "正式比赛"
+    ],
+    "worldbook": [
+      "外校体育馆",
+      "実践学園"
+    ]
+  },
+  {
+    "id": "sumida_park",
+    "name": "隅田公园",
+    "category": "event",
+    "lat": 35.7122,
+    "lng": 139.803,
+    "minZoom": 10,
+    "aliases": [
+      "隅田公园",
+      "隅田川"
+    ],
+    "area": "浅草 / 墨田",
+    "description": "隅田川沿岸公共空间，可作为花火大会与夏季大型活动相关区域。具体活动日期必须由现实日历/世界书确定。",
+    "uses": [
+      "花火大会",
+      "夏季活动",
+      "散步"
+    ],
+    "worldbook": [
+      "烟火大会",
+      "夏季活动"
+    ]
+  },
+  {
+    "id": "jingu_gaien",
+    "name": "明治神宫外苑",
+    "category": "event",
+    "lat": 35.6774,
+    "lng": 139.7174,
+    "minZoom": 10,
+    "aliases": [
+      "明治神宫外苑",
+      "神宫外苑"
+    ],
+    "area": "新宿 / 港区交界",
+    "description": "大型体育与季节活动区域，可作为神宫外苑花火等夏季活动地点。",
+    "uses": [
+      "花火大会",
+      "体育活动",
+      "散步"
+    ],
+    "worldbook": [
+      "烟火大会",
+      "夏季活动"
+    ]
+  },
+  {
+    "id": "asakusa_event_area",
+    "name": "浅草祭典区域",
+    "category": "event",
+    "lat": 35.7136,
+    "lng": 139.796,
+    "minZoom": 12,
+    "aliases": [
+      "浅草祭典区域",
+      "浅草祭"
+    ],
+    "area": "浅草",
+    "description": "以浅草寺周边为核心的传统节庆活动区域。只在对应节庆日期激活剧情意义。",
+    "uses": [
+      "夏日祭",
+      "传统节庆"
+    ],
+    "worldbook": [
+      "夏日祭",
+      "季节活动"
+    ]
+  },
+  {
+    "id": "marunouchi_illumination",
+    "name": "丸之内冬季灯饰区域",
+    "category": "event",
+    "lat": 35.68,
+    "lng": 139.7622,
+    "minZoom": 12,
+    "aliases": [
+      "丸之内灯饰",
+      "丸之内冬季灯饰"
+    ],
+    "area": "丸之内",
+    "description": "冬季城市灯饰活动锚点。只有在实际举办时段才应作为季节活动使用。",
+    "uses": [
+      "冬季灯饰",
+      "散步"
+    ],
+    "worldbook": [
+      "冬季",
+      "季节活动"
+    ]
+  }
+]

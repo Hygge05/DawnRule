@@ -1,0 +1,12 @@
+{
+  "version": "4.15.0",
+  "basis": "4.14.0",
+  "checks": {
+    "javascript_syntax": "node --check index.js and memory-core.js passed",
+    "author_prompt_without_NPC_quote": "node vm stub passed: saved reference and opponents available despite empty knownBy/source",
+    "stats": "passed: all filled five stats, partial records and recorded zero preserved; sample average only complete records",
+    "archive": "passed: saved results included; draft excluded; update/deletion reflected in next prompt",
+    "worldbook": "JSON parsed; added uid 89 always-on rule, amended uid43 pool precedence; all five dialogue entries kept unchanged",
+    "runtime_in_TauriTavern": "not run in a live host; verify actual next-generation injected prompt in target app"
+  }
+}

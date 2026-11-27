@@ -1,0 +1,2844 @@
+
+#hibiya-director-root{
+  --hd-bg:rgba(248,249,252,.98);
+  --hd-card:#fff;
+  --hd-border:#dfe4ec;
+  --hd-text:#273142;
+  --hd-muted:#7b8492;
+  --hd-accent-soft:#edf3fb;
+  position:relative;
+  z-index:99999;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+#hibiya-fab{
+  position:fixed;right:24px;bottom:84px;width:54px;height:54px;
+  border:1px solid rgba(81,111,156,.30);border-radius:50%;
+  background:rgba(255,255,255,.96);box-shadow:0 8px 28px rgba(30,45,70,.18);
+  color:#405e89;font-size:24px;cursor:grab;display:grid;place-items:center;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:100001;
+}
+#hibiya-fab.is-grabbed,#hibiya-fab.is-dragging{cursor:grabbing;box-shadow:0 13px 40px rgba(30,45,70,.28)}
+#hibiya-fab.is-open{background:#edf3fb}
+#hibiya-panel{
+  position:fixed;right:24px;bottom:150px;
+  width:min(540px,calc(100vw - 24px));height:min(800px,calc(100vh - 32px));
+  border:1px solid var(--hd-border);border-radius:16px;background:var(--hd-bg);color:var(--hd-text);
+  box-shadow:0 18px 55px rgba(20,30,50,.25);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  overflow:hidden;opacity:0;visibility:hidden;transform:translateY(8px) scale(.99);
+  transition:opacity .16s ease,transform .16s ease,visibility .16s ease;z-index:100000;
+}
+#hibiya-panel.is-open{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+.hibiya-panel-head{min-height:62px;padding:10px 12px 8px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--hd-border);background:rgba(255,255,255,.82)}
+.hibiya-panel-title{min-width:0;display:flex;flex-direction:column;gap:2px}
+.hibiya-panel-title strong{font-size:15px;color:#2c3f5b}
+#hibiya-director-summary{max-width:410px;color:var(--hd-muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hibiya-close{width:34px;height:34px;border:0;background:transparent;color:#7e8794;font-size:26px;cursor:pointer;border-radius:8px}
+.hibiya-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;border-bottom:1px solid var(--hd-border);background:rgba(255,255,255,.68)}
+.hibiya-tab{border:0;border-radius:9px;padding:9px 8px;background:transparent;color:#6d7582;cursor:pointer;font-size:12.5px}
+.hibiya-tab.is-active{background:var(--hd-accent-soft);color:#35577f;font-weight:650}
+.hibiya-tab-page{display:none;height:calc(100% - 108px);overflow:hidden}
+.hibiya-tab-page.is-active{display:block}
+.hibiya-status-toolbar{height:38px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e8ecf2;background:rgba(255,255,255,.65);color:#7b8492;font-size:10.5px}
+.hibiya-status-diagnostics{min-width:0;display:flex;align-items:center;gap:8px;overflow:hidden}
+.hibiya-status-diagnostics span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hibiya-time-diagnostic{padding-left:8px;border-left:1px solid #dfe5ed;color:#526b89}
+.hibiya-status-toolbar button{border:1px solid #d7dee8;border-radius:7px;background:#fff;color:#526277;padding:5px 9px;cursor:pointer;font-size:10.5px}
+#hibiya-status-host{height:calc(100% - 38px);overflow:auto;padding:10px}
+#hibiya-status-host>.stx-wrap{margin:0!important;max-width:100%!important;width:100%!important}
+.hibiya-director-scroll{height:100%;overflow:auto;padding:10px}
+.hibiya-one-shot-row{margin-bottom:10px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e0e5ec;border-radius:9px;background:rgba(255,255,255,.75);color:#7b8492;font-size:10.5px}
+#hibiya-one-shot-state.is-armed{color:#40668f;font-weight:650}
+.hibiya-one-shot-row button{border:1px solid #d7dee8;border-radius:7px;background:#fff;color:#526277;padding:4px 8px;cursor:pointer;font-size:10.5px}
+.hibiya-card{margin-bottom:10px;padding:12px;border:1px solid var(--hd-border);border-radius:12px;background:var(--hd-card)}
+.hibiya-card h3{margin:0 0 8px;font-size:13px;color:#304867}
+.hibiya-card label{display:block;margin:8px 0;color:#5f6875;font-size:11px}
+.hibiya-card select,.hibiya-card input,.hibiya-card textarea{width:100%;margin-top:4px;padding:8px 9px;border:1px solid #dbe1e9;border-radius:8px;background:#fbfcfe;color:#2d3440;font:inherit;outline:none}
+.hibiya-card textarea{min-height:90px;resize:vertical;line-height:1.55}
+.hibiya-card button{min-height:34px;padding:7px 10px;border:1px solid #d8dee8;border-radius:8px;background:#f7f9fc;color:#425066;cursor:pointer;font-size:11.5px;opacity:1}
+.hibiya-card button:hover{background:#eff3f8;border-color:#cbd5e1}
+.hibiya-card button.is-busy{opacity:.65;cursor:progress}
+.hibiya-card button.hibiya-primary{width:100%;border-color:#aabbd2;background:#edf3fb;color:#35577f;font-weight:600}
+.hibiya-button-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.hibiya-row{display:flex;gap:7px;align-items:stretch;margin-top:8px}
+.hibiya-row>*{flex:1 1 0;min-width:0}
+.hibiya-rel-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+@media(max-width:600px){
+  #hibiya-panel{width:calc(100vw - 16px);height:min(74vh,720px)}
+  .hibiya-button-grid{grid-template-columns:repeat(2,1fr)}
+  .hibiya-rel-grid{grid-template-columns:1fr}
+}
+
+
+/* ===== 原17人MVU状态栏样式（现由扩展直接渲染） ===== */
+/* ===== 基础容器 ===== */
+.stx-wrap{
+  max-width:100%;
+  box-sizing:border-box;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:#2b2f38;
+  background:#f7f8fa;
+  border:1px solid #e2e5ea;
+  border-radius:10px;
+  padding:12px;
+  font-size:13px;
+  line-height:1.6;
+}
+.stx-wrap *{box-sizing:border-box;}
+.stx-wrap,.stx-wrap *{
+  word-break:break-all;
+  overflow-wrap:break-word;
+  white-space:normal;
+}
+
+/* ===== 顶部 ===== */
+.stx-top{
+  background:#ffffff;
+  border:1px solid #e4e7ec;
+  border-radius:8px;
+  padding:10px 12px;
+  margin-bottom:10px;
+}
+.stx-time-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:8px;
+  padding-bottom:8px;
+  border-bottom:1px solid #eef0f3;
+}
+.stx-date{
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:.3px;
+  min-width:0;
+  flex-shrink:1;
+}
+.stx-week{
+  font-size:12px;
+  color:#6b7280;
+  min-width:0;
+  flex-shrink:1;
+}
+.stx-clock{
+  margin-left:auto;
+  font-size:18px;
+  font-weight:600;
+  letter-spacing:1px;
+  color:#33507a;
+  min-width:0;
+  flex-shrink:1;
+}
+.stx-place{
+  display:flex;
+  gap:8px;
+  margin-top:8px;
+}
+.stx-place-k{
+  color:#8b919c;
+  font-size:12px;
+  flex-shrink:0;
+}
+.stx-place-v{
+  flex:1;
+  min-width:0;
+  flex-shrink:1;
+  max-width:100%;
+  overflow:hidden;
+}
+.stx-scene{
+  margin-top:6px;
+  padding:7px 9px;
+  background:#f3f6fa;
+  border-left:2px solid #6c8ab8;
+  border-radius:0 5px 5px 0;
+  color:#3d4characters;
+  color:#3d4553;
+  font-size:12.5px;
+  max-width:100%;
+  overflow:hidden;
+}
+
+/* ===== 区块 ===== */
+.stx-block{
+  background:#ffffff;
+  border:1px solid #e4e7ec;
+  border-radius:8px;
+  margin-bottom:8px;
+  overflow:hidden;
+}
+.stx-block-title{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 12px;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.5px;
+  color:#4a5364;
+  background:#fbfcfd;
+  border-bottom:1px solid #eef0f3;
+}
+.stx-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:#6c8ab8;
+  flex-shrink:0;
+}
+.stx-body{padding:10px 12px;}
+
+/* ===== 键值网格 ===== */
+.stx-grid{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 10px;
+}
+.stx-cell{
+  flex:1 1 44%;
+  min-width:0;
+  flex-shrink:1;
+}
+.stx-k{
+  font-size:11px;
+  color:#8b919c;
+  margin-bottom:1px;
+}
+.stx-v{
+  font-size:13px;
+  color:#2b2f38;
+  max-width:100%;
+  overflow:hidden;
+  min-width:0;
+}
+.stx-row{
+  display:flex;
+  gap:8px;
+  padding:4px 0;
+}
+.stx-row+.stx-row{border-top:1px dashed #f0f2f5;}
+.stx-row-k{
+  width:76px;
+  flex-shrink:0;
+  color:#8b919c;
+  font-size:12px;
+}
+.stx-row-v{
+  flex:1;
+  min-width:0;
+  flex-shrink:1;
+  max-width:100%;
+  overflow:hidden;
+  font-size:12.5px;
+}
+
+/* ===== 折叠面板 ===== */
+.stx-fold{
+  background:#ffffff;
+  border:1px solid #e4e7ec;
+  border-radius:8px;
+  margin-bottom:8px;
+  overflow:hidden;
+}
+.stx-fold>summary{
+  list-style:none;
+  padding:9px 12px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#fbfcfd;
+  font-size:12.5px;
+}
+.stx-fold>summary::-webkit-details-marker{display:none;}
+.stx-fold[open]>summary{border-bottom:1px solid #eef0f3;}
+.stx-name{
+  font-weight:600;
+  color:#33507a;
+  flex-shrink:0;
+}
+.stx-stage{
+  font-size:11px;
+  color:#5c6472;
+  background:#eef1f6;
+  border:1px solid #e0e5ee;
+  border-radius:20px;
+  padding:1px 9px;
+  min-width:0;
+  flex-shrink:1;
+  max-width:100%;
+  overflow:hidden;
+}
+.stx-arrow{
+  margin-left:auto;
+  color:#adb3bd;
+  font-size:10px;
+  flex-shrink:0;
+  letter-spacing:1px;
+}
+.stx-fold-body{padding:10px 12px;}
+
+/* ===== 关系三值 ===== */
+.stx-metrics{
+  display:flex;
+  gap:6px;
+  margin-bottom:8px;
+}
+.stx-metric{
+  flex:1 1 0;
+  min-width:0;
+  flex-shrink:1;
+  background:#f7f9fb;
+  border:1px solid #eceff4;
+  border-radius:6px;
+  padding:6px 4px;
+  text-align:center;
+}
+.stx-metric-k{
+  font-size:10.5px;
+  color:#8b919c;
+  margin-bottom:2px;
+}
+.stx-metric-v{
+  font-size:15px;
+  font-weight:600;
+  color:#33507a;
+  max-width:100%;
+  overflow:hidden;
+}
+.stx-note{
+  margin-top:8px;
+  padding-top:7px;
+  border-top:1px dashed #eceff4;
+  font-size:11.5px;
+  color:#8b919c;
+  max-width:100%;
+  overflow:hidden;
+}
+
+/* ===== 比赛 ===== */
+.stx-score{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#f4f6fa;
+  border:1px solid #e6eaf1;
+  border-radius:8px;
+  padding:10px 8px;
+  margin-bottom:9px;
+}
+.stx-side{
+  flex:1 1 0;
+  min-width:0;
+  flex-shrink:1;
+  text-align:center;
+}
+.stx-side-k{
+  font-size:11px;
+  color:#8b919c;
+  margin-bottom:2px;
+  max-width:100%;
+  overflow:hidden;
+}
+.stx-side-v{
+  font-size:26px;
+  font-weight:700;
+  letter-spacing:1px;
+  color:#2f4straight;
+  color:#2b3f60;
+  line-height:1.2;
+  max-width:100%;
+  overflow:hidden;
+}
+.stx-vs{
+  flex-shrink:0;
+  font-size:11px;
+  color:#adb3bd;
+  letter-spacing:1px;
+}
+.stx-match-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:8px;
+}
+.stx-chip{
+  flex:1 1 30%;
+  min-width:0;
+  flex-shrink:1;
+  background:#fafbfc;
+  border:1px solid #eceff4;
+  border-radius:6px;
+  padding:5px 7px;
+}
+.stx-chip-k{font-size:10.5px;color:#8b919c;}
+.stx-chip-v{
+  font-size:12.5px;
+  color:#2b2f38;
+  max-width:100%;
+  overflow:hidden;
+}
+.stx-facts{
+  font-size:12.5px;
+  color:#3d4553;
+  max-width:100%;
+  overflow:hidden;
+}
+
+
+/* =========================================================
+   ===== 人物图鉴 · 图片主导最终版 ==========================
+   ========================================================= */
+
+.stx-book-intro{
+  font-size:11px;
+  line-height:1.55;
+  color:#8b919c;
+  margin:0 2px 10px;
+}
+
+/* 分类 */
+.stx-book-cat{
+  border:1px solid #e5e9ef;
+  border-radius:9px;
+  margin-bottom:9px;
+  background:#ffffff;
+  overflow:hidden;
+}
+.stx-book-cat>summary{
+  list-style:none;
+  cursor:pointer;
+  padding:10px 12px;
+  font-size:12.5px;
+  font-weight:600;
+  color:#40516a;
+  background:#f8fafc;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  transition:background .15s ease;
+}
+.stx-book-cat>summary:hover{background:#f2f5f9;}
+.stx-book-cat>summary::-webkit-details-marker{display:none;}
+.stx-book-cat>summary::after{
+  content:"展开";
+  margin-left:auto;
+  font-size:10px;
+  font-weight:400;
+  color:#9ca5b2;
+}
+.stx-book-cat[open]>summary{border-bottom:1px solid #edf0f4;}
+.stx-book-cat[open]>summary::after{content:"收起";}
+
+/* 人物列表：图片主导 */
+.stx-book-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;
+  padding:12px;
+}
+.stx-book-char{
+  min-width:0;
+  background:#ffffff;
+  border:1px solid #e3e7ed;
+  border-radius:10px;
+  overflow:hidden;
+  box-shadow:0 1px 3px rgba(25,40,60,.04);
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+}
+.stx-book-char:hover{
+  border-color:#cfd9e6;
+  box-shadow:0 4px 12px rgba(35,55,80,.08);
+}
+.stx-book-char>summary{
+  list-style:none;
+  cursor:pointer;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  padding:0;
+  background:#ffffff;
+}
+.stx-book-char>summary::-webkit-details-marker{display:none;}
+.stx-book-char[open]>summary{
+  background:#ffffff;
+  border-bottom:1px solid #edf0f4;
+}
+
+/* 列表大图 */
+.stx-book-thumb{
+  width:100%;
+  height:auto;
+  aspect-ratio:832 / 1216;
+  border:0;
+  border-radius:0;
+  background:#f5f7fa;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.stx-book-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center center;
+  display:block;
+  background:#ffffff;
+}
+.stx-book-ph{
+  width:100%;
+  height:100%;
+  min-height:180px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  line-height:1.4;
+  color:#abb2bc;
+  text-align:center;
+  padding:10px;
+  background:linear-gradient(135deg,#f7f8fa 0%,#f2f4f7 100%);
+}
+
+/* 列表文字 */
+.stx-book-list-txt{
+  min-width:0;
+  width:100%;
+  padding:10px 11px 11px;
+  text-align:center;
+  background:#ffffff;
+}
+.stx-book-name{
+  font-size:15px;
+  line-height:1.35;
+  font-weight:650;
+  color:#26354a;
+  white-space:nowrap !important;
+  word-break:normal !important;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.stx-book-sub{
+  margin-top:4px;
+  min-height:1.4em;
+  font-size:11px;
+  line-height:1.4;
+  color:#7e8794;
+  word-break:normal !important;
+  overflow-wrap:anywhere !important;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+/* 详情页 */
+.stx-book-detail{
+  padding:14px;
+  background:#fbfcfd;
+}
+.stx-book-detail-top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  gap:18px;
+  min-width:0;
+}
+
+/* 详情大立绘 */
+.stx-book-art{
+  width:min(380px,52%);
+  height:auto;
+  aspect-ratio:832 / 1216;
+  flex:0 0 min(380px,52%);
+  border:1px solid #e1e6ed;
+  border-radius:9px;
+  background:#ffffff;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 2px 10px rgba(30,50,75,.06);
+}
+.stx-book-art img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center center;
+  display:block;
+  background:#ffffff;
+}
+
+/* 详情文字 */
+.stx-book-info{
+  flex:1;
+  min-width:180px;
+  padding-top:2px;
+}
+.stx-book-info,
+.stx-book-info *,
+.stx-book-detail,
+.stx-book-detail *{
+  word-break:normal !important;
+}
+.stx-book-info .stx-row{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  padding:7px 0;
+}
+.stx-book-info .stx-row-k{
+  width:72px;
+  flex:0 0 72px;
+  font-size:11.5px;
+  color:#929aa6;
+}
+.stx-book-info .stx-row-v{
+  flex:1;
+  min-width:0;
+  font-size:12.5px;
+  line-height:1.55;
+  color:#313844;
+  word-break:normal !important;
+  overflow-wrap:anywhere !important;
+}
+
+/* 当前关系 */
+.stx-book-rel{
+  margin-top:10px;
+  padding:8px 10px;
+  border-left:3px solid #86a2c8;
+  border-radius:0 6px 6px 0;
+  background:#f1f5fa;
+  font-size:12px;
+  line-height:1.55;
+  color:#4b586b;
+  word-break:normal !important;
+}
+
+/* 平板 */
+@media (max-width:800px){
+  .stx-book-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+    padding:9px;
+  }
+  .stx-book-list-txt{padding:8px 7px 9px;}
+  .stx-book-name{font-size:14px;}
+  .stx-book-sub{font-size:10.5px;}
+  .stx-book-detail-top{gap:12px;}
+  .stx-book-art{
+    width:48%;
+    flex-basis:48%;
+  }
+}
+
+/* 手机 */
+@media (max-width:560px){
+  .stx-book-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    padding:8px;
+  }
+  .stx-book-char{border-radius:8px;}
+  .stx-book-list-txt{padding:7px 5px 8px;}
+  .stx-book-name{font-size:13px;}
+  .stx-book-sub{
+    margin-top:2px;
+    font-size:9.5px;
+    line-height:1.35;
+  }
+  .stx-book-detail{padding:9px;}
+  .stx-book-detail-top{display:block;}
+  .stx-book-art{
+    width:100%;
+    max-width:360px;
+    height:auto;
+    aspect-ratio:832 / 1216;
+    margin:0 auto 12px;
+    flex:none;
+  }
+  .stx-book-info{
+    width:100%;
+    padding-top:0;
+  }
+  .stx-book-info .stx-row{padding:5px 0;}
+}
+@media (max-width:360px){
+  .stx-book-grid{grid-template-columns:1fr;}
+}
+
+.hibiya-rel-override-state{
+    margin:6px 0 10px;
+    padding:7px 9px;
+    border:1px solid #dfe4ec;
+    border-radius:8px;
+    background:#f7f9fc;
+    color:#7b8492;
+    font-size:10.5px;
+    line-height:1.45;
+}
+.hibiya-rel-override-state.is-active{
+    border-color:#aabbd2;
+    background:#edf3fb;
+    color:#35577f;
+    font-weight:600;
+}
+
+
+.hibiya-rel-range-info,
+.hibiya-rel-intensity-info,
+.hibiya-persistent-state{
+    margin:6px 0;
+    padding:7px 9px;
+    border:1px solid #dfe4ec;
+    border-radius:8px;
+    background:#f8fafc;
+    color:#657184;
+    font-size:10.5px;
+    line-height:1.45;
+}
+.hibiya-rel-intensity-info{
+    background:#f3f7fc;
+    color:#476487;
+}
+.hibiya-persistent-state{
+    margin:8px 0;
+    background:#f5f8fc;
+    color:#53677f;
+}
+
+.hibiya-rel-override-state.is-snapshot{border-color:#d7caa5;background:#fffaf0;color:#725f32;font-weight:600;}
+.hibiya-rel-balance-warning{margin:6px 0 9px;padding:7px 9px;border:1px solid #dfe4ec;border-radius:8px;background:#f8fafc;color:#657184;font-size:10.5px;line-height:1.5;}
+.hibiya-rel-balance-warning[data-level="warning"]{border-color:#e5c980;background:#fff8e8;color:#806526;}
+.hibiya-rel-balance-warning[data-level="severe"]{border-color:#dfa8a8;background:#fff1f1;color:#8a3f3f;font-weight:600;}
+
+
+/* v1.8.1 悬浮球拖动热修 */
+#hibiya-fab{
+    -webkit-user-drag:none !important;
+    user-select:none !important;
+    -webkit-user-select:none !important;
+    touch-action:none !important;
+    cursor:grab !important;
+}
+
+#hibiya-fab.is-grabbed,
+#hibiya-fab.is-dragging{
+    cursor:grabbing !important;
+}
+
+html.hibiya-dragging-fab,
+html.hibiya-dragging-fab *{
+    user-select:none !important;
+    -webkit-user-select:none !important;
+    cursor:grabbing !important;
+}
+
+
+/* ============================================================
+   v1.9 人物图鉴多图相册
+   第1页：封面 + 档案
+   第2页以后：纯图片
+   ============================================================ */
+
+.stx-book-grid > .stx-book-char[open]{
+    grid-column:1 / -1 !important;
+    width:100% !important;
+    max-width:none !important;
+}
+
+.stx-book-grid > .stx-book-char[open] > summary{
+    display:none !important;
+}
+
+.hibiya-gallery-detail{
+    width:100% !important;
+    padding:0 !important;
+    margin:0 !important;
+    overflow:hidden;
+}
+
+.hibiya-gallery-shell{
+    width:100%;
+    border:1px solid rgba(119,139,168,.20);
+    border-radius:12px;
+    background:rgba(255,255,255,.98);
+    overflow:hidden;
+}
+
+.hibiya-gallery-header{
+    display:grid;
+    grid-template-columns:auto 1fr auto;
+    align-items:center;
+    gap:8px;
+    padding:8px 9px;
+    border-bottom:1px solid rgba(119,139,168,.17);
+    background:rgba(247,249,252,.98);
+}
+
+.hibiya-gallery-name{
+    min-width:0;
+    text-align:center;
+    color:#344b68;
+    font-size:12px;
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+
+.hibiya-gallery-back,
+.hibiya-gallery-refresh{
+    min-height:30px;
+    border:1px solid #d7dfe9;
+    border-radius:8px;
+    background:#fff;
+    color:#53667e;
+    cursor:pointer;
+    font-size:10.5px;
+}
+
+.hibiya-gallery-back{
+    padding:5px 9px;
+}
+
+.hibiya-gallery-refresh{
+    width:32px;
+    padding:0;
+    font-size:17px;
+}
+
+.hibiya-gallery-viewport{
+    position:relative;
+    width:100%;
+    min-height:240px;
+    background:#fff;
+}
+
+/* 封面档案页：保留原有人物图 + 资料 */
+.hibiya-gallery-cover-page{
+    width:100%;
+    padding:10px;
+}
+
+.hibiya-gallery-cover-page .stx-book-detail-top{
+    width:100% !important;
+}
+
+/* 在窄悬浮窗中，封面图在上、档案在下，避免再次挤成右侧细条 */
+.hibiya-gallery-cover-page .stx-book-detail-top{
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:10px !important;
+}
+
+.hibiya-gallery-cover-page .stx-book-art{
+    width:min(100%, 390px) !important;
+    max-width:390px !important;
+    margin:0 auto !important;
+    flex:none !important;
+}
+
+.hibiya-gallery-cover-page .stx-book-art img{
+    width:100% !important;
+    height:auto !important;
+    max-height:560px !important;
+    object-fit:contain !important;
+}
+
+.hibiya-gallery-cover-page .stx-book-info{
+    width:100% !important;
+    min-width:0 !important;
+    flex:none !important;
+}
+
+/* 第2页开始为纯图片模式 */
+.hibiya-gallery-photo-page{
+    width:100%;
+    min-height:380px;
+    padding:8px;
+    background:#fff;
+}
+
+.hibiya-gallery-photo-page[hidden]{
+    display:none !important;
+}
+
+.hibiya-gallery-cover-page[hidden]{
+    display:none !important;
+}
+
+.hibiya-gallery-photo-img{
+    display:block;
+    width:100%;
+    height:min(64vh,720px);
+    min-height:360px;
+    object-fit:contain;
+    object-position:center;
+    background:#fff;
+    border-radius:8px;
+}
+
+/* 翻页区域只保留左右按钮和页码 */
+.hibiya-gallery-controls{
+    display:grid;
+    grid-template-columns:46px 1fr 46px;
+    align-items:center;
+    gap:8px;
+    padding:8px 10px;
+    border-top:1px solid rgba(119,139,168,.14);
+    background:#fafbfd;
+}
+
+.hibiya-gallery-nav{
+    width:42px;
+    height:34px;
+    border:1px solid #d4dde8;
+    border-radius:9px;
+    background:#fff;
+    color:#426184;
+    font-size:24px;
+    line-height:1;
+    cursor:pointer;
+}
+
+.hibiya-gallery-nav:disabled{
+    opacity:.28;
+    cursor:default;
+}
+
+.hibiya-gallery-counter{
+    text-align:center;
+    color:#68778a;
+    font-size:11px;
+    font-variant-numeric:tabular-nums;
+}
+
+.hibiya-gallery-controls.is-single .hibiya-gallery-nav{
+    visibility:hidden;
+}
+
+/* 缩略图条：仅作为快速选图，不显示标题 */
+.hibiya-gallery-thumbs{
+    display:flex;
+    gap:6px;
+    width:100%;
+    padding:7px 9px 9px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    background:#fafbfd;
+    scrollbar-width:thin;
+}
+
+.hibiya-gallery-thumb{
+    flex:0 0 50px;
+    width:50px;
+    height:68px;
+    padding:2px;
+    border:1px solid #dce3ec;
+    border-radius:7px;
+    background:#fff;
+    cursor:pointer;
+    overflow:hidden;
+}
+
+.hibiya-gallery-thumb img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border-radius:5px;
+}
+
+.hibiya-gallery-thumb.is-active{
+    border-color:#7e9fc6;
+    box-shadow:0 0 0 1px rgba(91,125,164,.25);
+}
+
+.hibiya-gallery-loading{
+    padding:0 10px 9px;
+    color:#9aa3af;
+    font-size:9.5px;
+    text-align:center;
+    background:#fafbfd;
+}
+
+@media(max-width:560px){
+    .hibiya-gallery-photo-page{
+        min-height:300px;
+        padding:5px;
+    }
+
+    .hibiya-gallery-photo-img{
+        min-height:290px;
+        height:min(58vh,620px);
+    }
+
+    .hibiya-gallery-header{
+        grid-template-columns:auto 1fr 32px;
+    }
+
+    .hibiya-gallery-back{
+        padding:5px 7px;
+        font-size:10px;
+    }
+}
+
+
+/* ============================================================
+   v2.0 游玩导演增强
+   ============================================================ */
+
+.hibiya-scene-state{
+    margin:7px 0 9px;
+    padding:8px 9px;
+    border:1px solid #dfe4ec;
+    border-radius:8px;
+    background:#f7f9fc;
+    color:#6e7989;
+    font-size:10.5px;
+    line-height:1.5;
+    word-break:break-word;
+}
+
+.hibiya-scene-state[data-state="active"]{
+    border-color:#a9bfd8;
+    background:#edf4fb;
+    color:#3e6084;
+    font-weight:600;
+}
+
+.hibiya-scene-state[data-state="closing"]{
+    border-color:#d5bc86;
+    background:#fff8e9;
+    color:#7a6331;
+    font-weight:600;
+}
+
+.hibiya-scene-actions{
+    align-items:stretch;
+}
+
+.hibiya-scene-actions > button{
+    min-height:40px;
+}
+
+#hibiya-end-scene:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+}
+
+#hibiya-player-agency,
+#hibiya-dialogue-density,
+#hibiya-narration-density,
+#hibiya-npc-spotlight{
+    width:100%;
+}
+
+
+/* ============================================================
+   v2.1 当前状态主页
+   ============================================================ */
+
+.hibiya-tabs{
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+}
+
+.hibiya-current-scroll{
+    height:100%;
+    overflow-y:auto;
+    overflow-x:hidden;
+    padding:9px;
+    scrollbar-width:thin;
+}
+
+.hibiya-current-overview{
+    display:grid;
+    gap:6px;
+    margin-bottom:9px;
+    padding:10px;
+    border:1px solid #dfe5ed;
+    border-radius:10px;
+    background:#f8fafc;
+}
+
+.hibiya-current-overview-row{
+    display:grid;
+    grid-template-columns:42px minmax(0,1fr);
+    gap:8px;
+    align-items:start;
+    font-size:10.5px;
+    line-height:1.45;
+}
+
+.hibiya-current-overview-row > span{
+    color:#8993a1;
+}
+
+.hibiya-current-overview-row > strong{
+    min-width:0;
+    color:#42546b;
+    font-weight:600;
+    word-break:break-word;
+}
+
+.hibiya-current-overview-scene{
+    margin-top:2px;
+    padding:8px 9px;
+    border-left:3px solid #86a6ca;
+    border-radius:0 7px 7px 0;
+    background:#edf3fa;
+    color:#445c78;
+    font-size:10.5px;
+    line-height:1.55;
+    word-break:break-word;
+}
+
+.hibiya-current-card{
+    margin-bottom:9px;
+    padding:10px;
+    border:1px solid #dfe5ed;
+    border-radius:10px;
+    background:rgba(255,255,255,.97);
+}
+
+.hibiya-current-card-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:9px;
+    margin-bottom:8px;
+}
+
+.hibiya-current-card-head > div{
+    min-width:0;
+}
+
+.hibiya-current-card h3{
+    margin:0 0 3px;
+    color:#40546e;
+    font-size:12px;
+    line-height:1.35;
+}
+
+.hibiya-current-card-head p{
+    margin:0;
+    color:#8a95a3;
+    font-size:9.5px;
+    line-height:1.45;
+}
+
+.hibiya-current-count{
+    flex:none;
+    padding:3px 7px;
+    border:1px solid #dce4ee;
+    border-radius:999px;
+    background:#f5f8fb;
+    color:#738197;
+    font-size:9.5px;
+    white-space:nowrap;
+}
+
+.hibiya-current-people{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+}
+
+.hibiya-current-person{
+    min-width:0;
+    padding:8px;
+    border:1px solid #e1e7ef;
+    border-radius:8px;
+    background:#fafbfd;
+}
+
+.hibiya-current-person-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+}
+
+.hibiya-current-person-top strong{
+    min-width:0;
+    color:#3d5068;
+    font-size:11px;
+}
+
+.hibiya-current-person-top span{
+    flex:none;
+    color:#8a98a9;
+    font-size:8.8px;
+    white-space:nowrap;
+}
+
+.hibiya-current-person-role{
+    margin-top:4px;
+    color:#7b8796;
+    font-size:9.2px;
+    line-height:1.4;
+}
+
+.hibiya-current-person-rel{
+    margin-top:6px;
+    padding:5px 6px;
+    border-radius:6px;
+    background:#edf3fa;
+    color:#55708f;
+    font-size:9.2px;
+    line-height:1.35;
+}
+
+.hibiya-current-card-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:8px;
+}
+
+.hibiya-current-card-actions button{
+    flex:1 1 130px;
+    min-height:31px;
+}
+
+.hibiya-relation-history{
+    display:grid;
+    gap:7px;
+}
+
+.hibiya-history-item{
+    padding:8px 9px;
+    border:1px solid #e2e7ee;
+    border-radius:8px;
+    background:#fafbfd;
+}
+
+.hibiya-history-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+}
+
+.hibiya-history-head strong{
+    color:#40536a;
+    font-size:10.8px;
+}
+
+.hibiya-history-head span{
+    color:#8d98a6;
+    font-size:9px;
+}
+
+.hibiya-history-time{
+    margin-top:3px;
+    color:#9aa3af;
+    font-size:8.8px;
+}
+
+.hibiya-history-change{
+    margin-top:5px;
+    color:#486887;
+    font-size:10px;
+    font-weight:600;
+    line-height:1.45;
+}
+
+.hibiya-history-reason{
+    margin-top:4px;
+    color:#737f8e;
+    font-size:9.2px;
+    line-height:1.5;
+    word-break:break-word;
+}
+
+.hibiya-current-empty{
+    padding:13px 10px;
+    border:1px dashed #dce3ec;
+    border-radius:8px;
+    color:#9aa3af;
+    font-size:9.8px;
+    line-height:1.55;
+    text-align:center;
+}
+
+@media(max-width:440px){
+    .hibiya-current-people{
+        grid-template-columns:1fr;
+    }
+
+    .hibiya-tab{
+        padding-left:4px !important;
+        padding-right:4px !important;
+        font-size:10px !important;
+    }
+}
+
+
+/* ============================================================
+   v2.1.1 关系历史可视化优化
+   ============================================================ */
+
+.hibiya-history-item{
+    position:relative;
+    overflow:hidden;
+    padding-left:11px;
+}
+
+.hibiya-history-item::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:0;
+    bottom:0;
+    width:3px;
+    background:#dfe5ec;
+}
+
+.hibiya-history-item[data-trend="up"]::before{
+    background:#83b79b;
+}
+
+.hibiya-history-item[data-trend="down"]::before{
+    background:#d59a9a;
+}
+
+.hibiya-history-item[data-trend="mixed"]::before{
+    background:linear-gradient(180deg,#83b79b 0 50%,#d59a9a 50% 100%);
+}
+
+.hibiya-history-item[data-trend="stage"]::before{
+    background:#9a94c8;
+}
+
+.hibiya-history-title{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+    flex-wrap:wrap;
+}
+
+.hibiya-history-source{
+    flex:none;
+    color:#8d98a6;
+    font-size:8.8px;
+    white-space:nowrap;
+}
+
+.hibiya-history-trend{
+    display:inline-flex;
+    align-items:center;
+    min-height:20px;
+    padding:2px 6px;
+    border-radius:999px;
+    border:1px solid #dfe5ec;
+    background:#f6f8fa;
+    color:#7a8795;
+    font-size:8.6px;
+    font-weight:600;
+}
+
+.hibiya-history-trend.is-up{
+    border-color:#bfddca;
+    background:#edf7f1;
+    color:#497b5d;
+}
+
+.hibiya-history-trend.is-down{
+    border-color:#e7c6c6;
+    background:#fbefef;
+    color:#9a5a5a;
+}
+
+.hibiya-history-trend.is-mixed{
+    border-color:#ded4c4;
+    background:#f8f5ef;
+    color:#7d7058;
+}
+
+.hibiya-history-trend.is-stage{
+    border-color:#d3d0e8;
+    background:#f2f1fa;
+    color:#6d669d;
+}
+
+.hibiya-history-deltas{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:7px;
+}
+
+.hibiya-rel-delta{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    min-height:28px;
+    padding:5px 7px;
+    border:1px solid transparent;
+    border-radius:8px;
+    font-size:9.2px;
+    line-height:1.2;
+}
+
+.hibiya-rel-delta.is-up{
+    border-color:#c8dfd1;
+    background:#eff8f2;
+    color:#4d775e;
+}
+
+.hibiya-rel-delta.is-down{
+    border-color:#ead0d0;
+    background:#fcf1f1;
+    color:#925a5a;
+}
+
+.hibiya-rel-delta-label{
+    font-weight:600;
+}
+
+.hibiya-rel-delta-values{
+    opacity:.86;
+    font-variant-numeric:tabular-nums;
+}
+
+.hibiya-rel-delta strong{
+    font-size:9.4px;
+    font-variant-numeric:tabular-nums;
+}
+
+.hibiya-rel-delta-arrow{
+    font-size:12px;
+    font-weight:700;
+}
+
+.hibiya-stage-change{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:5px;
+    margin-top:7px;
+    padding:7px 8px;
+    border:1px solid #d7d3ec;
+    border-radius:8px;
+    background:#f4f2fb;
+    color:#6c6599;
+    font-size:9.2px;
+}
+
+.hibiya-stage-change > span{
+    color:#8580aa;
+    font-size:8.8px;
+}
+
+.hibiya-stage-change > strong{
+    color:#5f598e;
+    font-size:9.5px;
+}
+
+.hibiya-stage-change > b{
+    color:#a19bc4;
+    font-weight:600;
+}
+
+.hibiya-history-reason{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:6px;
+    align-items:start;
+    margin-top:7px;
+}
+
+.hibiya-history-reason > span{
+    margin-top:1px;
+    padding:1px 5px;
+    border-radius:5px;
+    background:#f0f3f7;
+    color:#8b95a2;
+    font-size:8.4px;
+}
+
+.hibiya-history-reason > p{
+    margin:0;
+    min-width:0;
+    color:#737f8e;
+    font-size:9.2px;
+    line-height:1.5;
+    word-break:break-word;
+}
+
+@media(max-width:440px){
+    .hibiya-rel-delta{
+        flex:1 1 calc(50% - 4px);
+        justify-content:center;
+    }
+}
+
+
+/* ============================================================
+   v2.2 四栏布局 + 世界日程 + 篮球控制
+   ============================================================ */
+
+.hibiya-tabs{
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+}
+
+#hibiya-status-host .stx-top{
+    display:none !important;
+}
+
+.hibiya-world-schedule{
+    margin:9px;
+    padding:10px;
+    border:1px solid #dde5ee;
+    border-radius:10px;
+    background:#fff;
+}
+
+.hibiya-world-schedule-head{
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:8px;
+}
+
+.hibiya-world-schedule-head h3{
+    margin:0 0 3px;
+    color:#40546e;
+    font-size:12px;
+}
+
+.hibiya-world-schedule-head p{
+    margin:0;
+    color:#8c97a5;
+    font-size:9.4px;
+    line-height:1.45;
+}
+
+.hibiya-next-important-event{
+    margin-bottom:8px;
+    padding:10px;
+    border:1px solid #cfddeb;
+    border-radius:9px;
+    background:#f0f5fb;
+}
+
+.hibiya-next-event-date{
+    color:#8495aa;
+    font-size:9px;
+    font-weight:600;
+}
+
+.hibiya-next-event-main{
+    margin-top:3px;
+    color:#3f5876;
+    font-size:12px;
+    font-weight:700;
+    line-height:1.4;
+}
+
+.hibiya-next-event-meta{
+    margin-top:5px;
+    color:#6f8197;
+    font-size:9.5px;
+}
+
+.hibiya-important-schedule{
+    display:grid;
+    gap:5px;
+}
+
+.hibiya-schedule-row{
+    display:grid;
+    grid-template-columns:42px minmax(0,1fr) auto;
+    gap:7px;
+    align-items:center;
+    padding:7px 8px;
+    border:1px solid #e4e9ef;
+    border-radius:8px;
+    background:#fafbfd;
+}
+
+.hibiya-schedule-date{
+    color:#60748c;
+    font-size:9.5px;
+    font-weight:700;
+}
+
+.hibiya-schedule-content{
+    min-width:0;
+    display:grid;
+    gap:2px;
+}
+
+.hibiya-schedule-content strong{
+    min-width:0;
+    color:#4c5d72;
+    font-size:9.7px;
+    line-height:1.35;
+}
+
+.hibiya-schedule-content span{
+    color:#929ba7;
+    font-size:8.6px;
+}
+
+.hibiya-schedule-distance{
+    color:#71839a;
+    font-size:8.8px;
+    white-space:nowrap;
+}
+
+.hibiya-schedule-empty{
+    padding:9px;
+    color:#949eaa;
+    font-size:9.5px;
+    text-align:center;
+}
+
+.hibiya-basketball-scroll{
+    height:100%;
+    overflow-y:auto;
+    overflow-x:hidden;
+    padding:9px;
+    scrollbar-width:thin;
+}
+
+.hibiya-bball-hero{
+    margin-bottom:9px;
+    padding:11px;
+    border:1px solid #d9e1ea;
+    border-radius:11px;
+    background:#f8fafc;
+}
+
+.hibiya-bball-hero-top{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    align-items:flex-start;
+}
+
+.hibiya-bball-kicker{
+    display:inline-block;
+    margin-bottom:3px;
+    color:#8995a4;
+    font-size:8.8px;
+}
+
+.hibiya-bball-hero h3{
+    margin:0;
+    color:#3d536d;
+    font-size:13px;
+    line-height:1.35;
+}
+
+.hibiya-bball-score{
+    flex:none;
+    padding:7px 10px;
+    border-radius:8px;
+    background:#eaf1f8;
+    color:#3d5d7d;
+    font-size:17px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+}
+
+.hibiya-bball-meta-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    margin-top:10px;
+}
+
+.hibiya-bball-meta-grid > div{
+    min-width:0;
+    padding:7px 8px;
+    border:1px solid #e2e8ef;
+    border-radius:8px;
+    background:#fff;
+}
+
+.hibiya-bball-meta-grid span{
+    display:block;
+    color:#909aa7;
+    font-size:8.4px;
+}
+
+.hibiya-bball-meta-grid strong{
+    display:block;
+    margin-top:2px;
+    color:#506176;
+    font-size:9.5px;
+    line-height:1.35;
+    word-break:break-word;
+}
+
+.hibiya-bball-target{
+    display:grid;
+    gap:3px;
+    margin-top:8px;
+    padding:7px 8px;
+    border-left:3px solid #8ba7c8;
+    border-radius:0 7px 7px 0;
+    background:#edf3f9;
+}
+
+.hibiya-bball-target span{
+    color:#8494a7;
+    font-size:8.3px;
+}
+
+.hibiya-bball-target strong{
+    color:#536c89;
+    font-size:9.4px;
+    line-height:1.4;
+}
+
+.hibiya-bball-score-edit{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+}
+
+.hibiya-bball-stat-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px;
+    margin:7px 0;
+}
+
+.hibiya-bball-stat-grid label:last-child:nth-child(3n + 2){
+    grid-column:auto;
+}
+
+.hibiya-bball-result-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin:8px 0;
+}
+
+.hibiya-bball-result-actions button{
+    min-height:42px;
+    font-weight:700;
+}
+
+.hibiya-bball-win{
+    border-color:#bdd7c6 !important;
+    background:#eef7f1 !important;
+    color:#4b745b !important;
+}
+
+.hibiya-bball-lose{
+    border-color:#e1c4c4 !important;
+    background:#faf0f0 !important;
+    color:#8c5959 !important;
+}
+
+.hibiya-bball-result-actions button:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+}
+
+@media(max-width:440px){
+    .hibiya-tabs .hibiya-tab{
+        font-size:8.7px !important;
+        padding-left:2px !important;
+        padding-right:2px !important;
+    }
+
+    .hibiya-bball-stat-grid{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+
+    .hibiya-schedule-row{
+        grid-template-columns:38px minmax(0,1fr);
+    }
+
+    .hibiya-schedule-distance{
+        grid-column:2;
+    }
+}
+
+
+/* ============================================================
+   v2.3 世界状态滚动修复
+   ============================================================ */
+
+.hibiya-tab-page[data-page="status"]{
+    overflow:hidden !important;
+}
+
+.hibiya-world-scroll{
+    height:calc(100% - 38px);
+    overflow-y:auto;
+    overflow-x:hidden;
+    scrollbar-width:thin;
+}
+
+.hibiya-environment-summary{
+    margin:10px 10px 0;
+    padding:10px 12px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:3px 10px;
+    border:1px solid #dce5ef;
+    border-radius:11px;
+    background:linear-gradient(135deg,rgba(239,245,252,.96),rgba(255,255,255,.92));
+    color:#415873;
+}
+
+.hibiya-environment-summary strong{font-size:12px;color:#304b6b}
+.hibiya-environment-summary span{font-size:10.5px;text-align:right}
+.hibiya-environment-summary small{grid-column:1/-1;color:#77879a;font-size:9.5px}
+
+@media(max-width:440px){
+    .hibiya-status-diagnostics{align-items:flex-start;flex-direction:column;gap:1px}
+    #hibiya-time-diagnostic{padding-left:0;border-left:0}
+    .hibiya-environment-summary{grid-template-columns:1fr}
+    .hibiya-environment-summary span{text-align:left}
+}
+
+#hibiya-status-host{
+    height:auto !important;
+    overflow:visible !important;
+    padding:0 10px 10px !important;
+}
+
+.hibiya-world-schedule{
+    margin-bottom:10px !important;
+}
+
+/* ============================================================
+   v2.3 篮球比赛状态机 / 共享冷却
+   ============================================================ */
+
+.hibiya-card-title-row{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:8px;
+}
+
+.hibiya-card-title-row > div{
+    min-width:0;
+}
+
+.hibiya-cooldown-badge{
+    flex:none;
+    padding:3px 7px;
+    border-radius:999px;
+    border:1px solid #dbe3ec;
+    background:#f4f7fa;
+    color:#7a8797;
+    font-size:8.5px;
+    white-space:nowrap;
+}
+
+.hibiya-match-control-card{
+    transition:opacity .15s ease, background .15s ease;
+}
+
+.hibiya-match-control-card.is-cooled-panel{
+    background:#f7f8fa;
+}
+
+.hibiya-match-control-card.is-cooled-panel
+input:disabled,
+.hibiya-match-control-card.is-cooled-panel
+select:disabled,
+.hibiya-match-control-card.is-cooled-panel
+button:disabled{
+    opacity:.48;
+}
+
+[data-match-control].is-cooled{
+    cursor:not-allowed !important;
+}
+
+.hibiya-triple-actions{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px;
+    margin-top:9px;
+}
+
+.hibiya-match-lifecycle-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin-top:9px;
+    padding-top:9px;
+    border-top:1px solid #e6ebf1;
+}
+
+.hibiya-match-lifecycle-actions button{
+    min-height:39px;
+}
+
+.hibiya-guaranteed-row{
+    display:flex !important;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:10px !important;
+    padding:8px 9px;
+    border:1px solid #e0e6ed;
+    border-radius:8px;
+    background:#fafbfd;
+}
+
+.hibiya-guaranteed-row > span{
+    min-width:0;
+    display:grid;
+    gap:2px;
+}
+
+.hibiya-guaranteed-row strong{
+    color:#4f6075;
+    font-size:10.5px;
+}
+
+.hibiya-guaranteed-row small{
+    color:#8a95a3;
+    font-size:8.7px;
+    line-height:1.35;
+}
+
+.hibiya-guaranteed-row input[type="checkbox"]{
+    width:20px !important;
+    height:20px;
+    margin:0 !important;
+    flex:none;
+    accent-color:#708aa9;
+}
+
+.hibiya-bball-confirm{
+    position:absolute;
+    inset:0;
+    z-index:20;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:16px;
+    background:rgba(245,248,252,.82);
+    backdrop-filter:blur(5px);
+    -webkit-backdrop-filter:blur(5px);
+}
+
+.hibiya-bball-confirm[hidden]{
+    display:none !important;
+}
+
+.hibiya-bball-confirm-box{
+    width:min(390px,100%);
+    padding:14px;
+    border:1px solid #d8e0e9;
+    border-radius:12px;
+    background:#fff;
+    box-shadow:0 12px 35px rgba(38,55,78,.16);
+}
+
+.hibiya-bball-confirm-box h3{
+    margin:6px 0 6px;
+    color:#3d526d;
+    font-size:13px;
+}
+
+.hibiya-bball-confirm-box p{
+    margin:0 0 11px;
+    color:#667386;
+    font-size:10.2px;
+    line-height:1.55;
+}
+
+.hibiya-bball-confirm-badge{
+    display:inline-flex;
+    padding:3px 7px;
+    border-radius:999px;
+    background:#edf3f9;
+    color:#5f7895;
+    font-size:8.8px;
+    font-weight:650;
+}
+
+@media(max-width:440px){
+    .hibiya-triple-actions,
+    .hibiya-match-lifecycle-actions{
+        grid-template-columns:1fr;
+    }
+}
+
+
+/* ============================================================
+   v2.3.1 赛事信息只读化
+   ============================================================ */
+
+.hibiya-tournament-readonly{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin:8px 0 9px;
+}
+
+.hibiya-tournament-readonly > div{
+    min-width:0;
+    padding:8px 9px;
+    border:1px solid #e1e7ee;
+    border-radius:8px;
+    background:#fafbfd;
+}
+
+.hibiya-tournament-readonly span{
+    display:block;
+    margin-bottom:3px;
+    color:#909aa7;
+    font-size:8.6px;
+}
+
+.hibiya-tournament-readonly strong{
+    display:block;
+    color:#4d6076;
+    font-size:9.8px;
+    line-height:1.4;
+    word-break:break-word;
+}
+
+.hibiya-tournament-readonly.is-editing{
+    opacity:.68;
+}
+
+.hibiya-tournament-editor{
+    margin-top:8px;
+    padding-top:4px;
+}
+
+.hibiya-tournament-editor[hidden]{
+    display:none !important;
+}
+
+.hibiya-editor-divider{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:7px 0 9px;
+    color:#78869a;
+    font-size:9px;
+    font-weight:650;
+}
+
+.hibiya-editor-divider::before,
+.hibiya-editor-divider::after{
+    content:"";
+    height:1px;
+    flex:1;
+    background:#e2e7ed;
+}
+
+@media(max-width:440px){
+    .hibiya-tournament-readonly{
+        grid-template-columns:1fr;
+    }
+}
+
+
+/* ============================================================
+   v2.4 篮球原子记账提示
+   ============================================================ */
+
+.hibiya-bball-ledger-note{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:7px;
+    align-items:start;
+    margin:7px 0 9px;
+    padding:7px 8px;
+    border:1px solid #d8e3ee;
+    border-radius:8px;
+    background:#f3f7fb;
+}
+
+.hibiya-bball-ledger-note strong{
+    color:#4d6784;
+    font-size:9px;
+    white-space:nowrap;
+}
+
+.hibiya-bball-ledger-note span{
+    color:#748398;
+    font-size:8.8px;
+    line-height:1.45;
+}
+
+
+/* ============================================================
+   v2.7 赛事选择器 / 自动与自定义
+   ============================================================ */
+
+.hibiya-tournament-editor select{
+    width:100%;
+}
+
+.hibiya-tournament-auto-note{
+    margin:-2px 0 8px;
+    padding:6px 8px;
+    border-radius:7px;
+    background:#f4f7fa;
+    color:#7b8797;
+    font-size:8.7px;
+    line-height:1.45;
+}
+
+.hibiya-auto-custom-row{
+    align-items:start;
+}
+
+.hibiya-inline-preview{
+    display:block;
+    margin-top:4px;
+    color:#8793a2;
+    font-size:8.5px;
+    line-height:1.35;
+}
+
+
+/* ============================================================
+   v2.9 完整比赛快照：节次 + 剩余时间
+   ============================================================ */
+
+.hibiya-match-snapshot-position{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin:8px 0 7px;
+}
+
+.hibiya-match-snapshot-position label{
+    min-width:0;
+}
+
+.hibiya-match-snapshot-position select,
+.hibiya-match-snapshot-position input{
+    width:100%;
+}
+
+.hibiya-snapshot-help{
+    margin:0 0 9px;
+    padding:6px 8px;
+    border:1px dashed #d7e1eb;
+    border-radius:7px;
+    background:#fafbfd;
+    color:#7b8797;
+    font-size:8.7px;
+    line-height:1.45;
+}
+
+@media(max-width:440px){
+    .hibiya-match-snapshot-position{
+        grid-template-columns:1fr;
+    }
+}
+
+
+/* ============================================================
+   v3.1 下一轮赛事信息运行
+   ============================================================ */
+
+.hibiya-tournament-run-button{
+    width:100%;
+    margin:8px 0 7px;
+}
+
+
+/* ============================================================
+   v3.3 终场数据与真实比赛反应
+   ============================================================ */
+
+.hibiya-postgame-stat-config{
+    margin:8px 0 10px;
+    padding:9px;
+    border:1px solid #dde5ed;
+    border-radius:9px;
+    background:#fbfcfd;
+}
+
+.hibiya-postgame-custom-grid{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;
+    margin-top:8px;
+}
+
+.hibiya-postgame-custom-grid label{
+    min-width:0;
+    font-size:8.5px;
+}
+
+.hibiya-postgame-custom-grid input{
+    width:100%;
+}
+
+@media(max-width:440px){
+    .hibiya-postgame-custom-grid{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+
+
+/* ============================================================
+   v3.4 赛事履历
+   ============================================================ */
+
+.hibiya-tournament-history-list{
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    margin-top:8px;
+}
+
+.hibiya-history-empty{
+    padding:12px 10px;
+    border:1px dashed #d5dee7;
+    border-radius:9px;
+    color:#7b8794;
+    font-size:10px;
+    line-height:1.6;
+    background:#fbfcfd;
+}
+
+.hibiya-history-item{
+    border:1px solid #dce5ed;
+    border-radius:9px;
+    background:#fff;
+    overflow:hidden;
+}
+
+.hibiya-history-item summary{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    cursor:pointer;
+    padding:9px 10px;
+    list-style:none;
+}
+
+.hibiya-history-item summary::-webkit-details-marker{
+    display:none;
+}
+
+.hibiya-history-title{
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+}
+
+.hibiya-history-title small{
+    color:#8996a4;
+    font-size:8px;
+}
+
+.hibiya-history-title b{
+    color:#354250;
+    font-size:10.5px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+.hibiya-history-placement{
+    flex:none;
+    padding:4px 7px;
+    border-radius:999px;
+    background:#eef5ff;
+    color:#496d94;
+    font-size:9px;
+    font-weight:700;
+}
+
+.hibiya-history-detail{
+    padding:0 10px 10px;
+    border-top:1px solid #edf1f4;
+}
+
+.hibiya-history-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    padding-top:9px;
+}
+
+.hibiya-history-grid > div{
+    padding:7px 8px;
+    border-radius:7px;
+    background:#f7f9fb;
+}
+
+.hibiya-history-grid small{
+    display:block;
+    margin-bottom:2px;
+    color:#8996a4;
+    font-size:8px;
+}
+
+.hibiya-history-grid strong{
+    display:block;
+    color:#354250;
+    font-size:9.5px;
+    line-height:1.4;
+}
+
+.hibiya-history-qualification{
+    margin-top:7px;
+    padding:7px 8px;
+    border-radius:7px;
+    background:#f1f8f3;
+    color:#52745b;
+    font-size:9px;
+    font-weight:600;
+}
+
+.hibiya-history-games{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    margin-top:8px;
+    border-top:1px solid #edf1f4;
+    padding-top:5px;
+}
+
+.hibiya-history-game{
+    display:grid;
+    grid-template-columns:56px 1fr 48px 22px;
+    gap:5px;
+    align-items:center;
+    padding:5px 3px;
+    border-bottom:1px solid #f0f3f6;
+    color:#5d6976;
+    font-size:8.5px;
+}
+
+.hibiya-history-game b{
+    text-align:right;
+}
+
+.hibiya-history-game b.is-win{
+    color:#5b8363;
+}
+
+.hibiya-history-game b.is-loss{
+    color:#a86161;
+}
+
+.hibiya-history-edit,
+.hibiya-history-add{
+    width:100%;
+    margin-top:8px;
+}
+
+@media(max-width:440px){
+    .hibiya-history-grid{
+        grid-template-columns:1fr;
+    }
+
+    .hibiya-history-game{
+        grid-template-columns:50px 1fr 44px 20px;
+    }
+}
+
+
+/* ============================================================
+   v3.5 赛后数据预览确认
+   ============================================================ */
+
+.hibiya-postgame-preview-status{
+    margin:7px 0 8px;
+    padding:7px 8px;
+    border:1px dashed #cfd9e3;
+    border-radius:7px;
+    background:#f8fafc;
+    color:#788695;
+    font-size:8.8px;
+    line-height:1.5;
+}
+
+.hibiya-postgame-preview-status.is-dirty{
+    border-color:#e3d3a9;
+    background:#fffaf0;
+    color:#8b7245;
+}
+
+.hibiya-postgame-preview-status.is-ready{
+    border-style:solid;
+    border-color:#c9dfcf;
+    background:#f3faf5;
+    color:#55765e;
+}
+
+.hibiya-postgame-preview-actions{
+    display:grid;
+    grid-template-columns:1fr .7fr 1.5fr;
+    gap:6px;
+    margin-top:8px;
+}
+
+@media(max-width:440px){
+    .hibiya-postgame-preview-actions{
+        grid-template-columns:1fr 1fr;
+    }
+
+    .hibiya-postgame-preview-actions #hibiya-postgame-save{
+        grid-column:1 / -1;
+    }
+}
+
+
+/* ============================================================
+   v3.6 女主上帝视角 / 单角色控制
+   ============================================================ */
+#hibiya-fab .hibiya-fab-icon{
+    display:block;
+    line-height:1;
+}
+#hibiya-fab-perspective{
+    position:absolute;
+    right:-3px;
+    bottom:-3px;
+    min-width:20px;
+    height:20px;
+    padding:0 5px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:2px solid rgba(255,255,255,.96);
+    border-radius:999px;
+    background:#5f7899;
+    color:#fff;
+    font-size:10px;
+    line-height:1;
+    font-weight:750;
+    box-shadow:0 2px 8px rgba(30,45,70,.22);
+    pointer-events:none;
+}
+#hibiya-fab.is-heroine-perspective{
+    background:rgba(240,245,253,.98);
+    border-color:rgba(92,121,165,.52);
+    box-shadow:0 10px 32px rgba(42,70,110,.24);
+}
+#hibiya-fab[data-perspective-mode="control"] #hibiya-fab-perspective{
+    background:#8d5f7d;
+}
+.hibiya-perspective-card{
+    border-color:#d5deeb;
+    background:linear-gradient(180deg,#fff 0%,#fbfcff 100%);
+}
+.hibiya-perspective-state{
+    margin:8px 0 10px;
+    padding:9px 10px;
+    border:1px solid #dbe3ed;
+    border-radius:9px;
+    background:#f5f8fc;
+    color:#53677f;
+    font-size:11px;
+    line-height:1.5;
+    font-weight:650;
+}
+.hibiya-perspective-state[data-mode="observe"]{
+    border-color:#b9d5e8;
+    background:#f1f9fe;
+    color:#3d6884;
+}
+.hibiya-perspective-state[data-mode="control"]{
+    border-color:#d8bfd2;
+    background:#fbf4f9;
+    color:#76536d;
+}
+.hibiya-perspective-mode-row button{
+    flex:1;
+}
+.hibiya-perspective-quick{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+    margin:8px 0;
+}
+.hibiya-perspective-quick button{
+    min-height:31px;
+    font-size:10.5px;
+    padding:6px 7px;
+}
+.hibiya-perspective-exit{
+    width:100%;
+    margin-top:7px;
+    border-color:#d9c8c8 !important;
+    background:#fff8f8 !important;
+    color:#845858 !important;
+}
+.hibiya-perspective-exit:disabled{
+    opacity:.45 !important;
+    cursor:default !important;
+}
+
+
+/* ============================================================
+   v3.7 关系自动驾驶
+   ============================================================ */
+.hibiya-rel-autopilot-card{
+    border-color:#ead6df;
+    background:linear-gradient(180deg,#fff 0%,#fffafd 100%);
+}
+.hibiya-rel-auto-target{
+    margin:8px 0 10px;
+    padding:9px 10px;
+    border:1px solid #e3d8df;
+    border-radius:9px;
+    background:#fcf7fa;
+    color:#765c6c;
+    font-size:11px;
+    line-height:1.5;
+    font-weight:650;
+}
+.hibiya-rel-auto-target[data-confidence="high"],
+.hibiya-rel-auto-target[data-confidence="manual"]{
+    border-color:#cfded2;
+    background:#f4faf5;
+    color:#56715d;
+}
+.hibiya-rel-auto-target[data-confidence="medium"]{
+    border-color:#e5dcc5;
+    background:#fffaf0;
+    color:#7e6e45;
+}
+.hibiya-rel-auto-target[data-confidence="low"],
+.hibiya-rel-auto-target[data-confidence="none"]{
+    border-color:#e3d3d3;
+    background:#fff7f7;
+    color:#835f5f;
+}
+.hibiya-rel-auto-target-row label{
+    flex:1;
+}
+.hibiya-rel-auto-actions{
+    margin-top:8px;
+}
+.hibiya-rel-auto-actions button{
+    flex:1;
+    min-height:36px;
+    font-weight:700;
+}
+.hibiya-rel-auto-courtship{
+    border-color:#dfbecd !important;
+    background:#fff4f8 !important;
+    color:#8b4f69 !important;
+}
+.hibiya-rel-auto-decrease{
+    border-color:#d6c5c5 !important;
+    background:#fff8f8 !important;
+    color:#7f5656 !important;
+}
+.hibiya-rel-auto-actions button:disabled{
+    opacity:.45 !important;
+    cursor:default !important;
+}
+.hibiya-rel-auto-rules{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:4px 8px;
+    margin:9px 0 7px;
+    padding:8px 9px;
+    border:1px dashed #e2dce0;
+    border-radius:8px;
+    background:rgba(255,255,255,.68);
+    color:#716872;
+    font-size:9.5px;
+    line-height:1.45;
+}
+.hibiya-rel-auto-result{
+    padding:8px 9px;
+    border:1px solid #e4dfe3;
+    border-radius:8px;
+    background:#faf9fa;
+    color:#6d6870;
+    font-size:10px;
+    line-height:1.45;
+}
+.hibiya-rel-auto-result[data-pending="true"]{
+    border-color:#d6c6e1;
+    background:#faf6fd;
+    color:#715d82;
+    font-weight:650;
+}
+@media(max-width:440px){
+    .hibiya-rel-auto-rules{
+        grid-template-columns:1fr;
+    }
+}
+
+/* ============================================================
+   v3.8.0 东京自由行动地图
+   独立大尺寸界面；与原控制台共用同一扩展/MVU，但不改原控制台布局。
+   ============================================================ */
+#hibiya-map-fab{
+  position:fixed;width:48px;height:48px;
+  border:1px solid rgba(81,111,156,.30);border-radius:50%;
+  background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(30,45,70,.16);
+  color:#405e89;font-size:22px;cursor:pointer;display:grid;place-items:center;
+  user-select:none;-webkit-user-select:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  z-index:100001;transition:background .15s ease,transform .15s ease,box-shadow .15s ease;
+}
+#hibiya-map-fab:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(30,45,70,.21)}
+#hibiya-map-fab.is-open{background:#edf3fb;border-color:#9fb4cf}
+
+#hibiya-map-panel{
+  position:fixed;left:50%;top:50%;
+  width:min(1180px,calc(100vw - 28px));height:min(820px,calc(100vh - 28px));
+  transform:translate(-50%,-48%) scale(.992);opacity:0;visibility:hidden;
+  display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid var(--hd-border);border-radius:18px;background:rgba(248,249,252,.985);color:var(--hd-text);
+  box-shadow:0 24px 70px rgba(20,30,50,.30);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  transition:opacity .16s ease,transform .16s ease,visibility .16s ease;z-index:100003;
+}
+#hibiya-map-panel.is-open{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+.hibiya-map-head{min-height:62px;padding:10px 12px 9px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--hd-border);background:rgba(255,255,255,.88)}
+.hibiya-map-title-wrap{display:flex;flex-direction:column;min-width:0;gap:3px}
+.hibiya-map-title-wrap strong{font-size:16px;color:#2c3f5b}
+#hibiya-map-world-summary{font-size:11px;color:var(--hd-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(800px,70vw)}
+#hibiya-map-close{width:36px;height:36px;border:0;border-radius:9px;background:transparent;color:#7e8794;font-size:27px;cursor:pointer;flex:0 0 auto}
+#hibiya-map-close:hover{background:#f0f3f7}
+
+.hibiya-map-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid #e7ebf1;background:rgba(255,255,255,.76)}
+.hibiya-map-toolbar button,.hibiya-map-toolbar select{min-height:35px;border:1px solid #d7dee8;border-radius:9px;background:#fff;color:#526277;padding:6px 10px;font:inherit;font-size:11.5px;cursor:pointer;outline:none}
+.hibiya-map-toolbar select{max-width:210px}
+.hibiya-map-toolbar button:hover,.hibiya-map-toolbar select:hover{background:#f6f8fb;border-color:#c7d2df}
+
+.hibiya-map-layers{padding:7px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid #e7ebf1;background:#fbfcfe}
+.hibiya-map-layer-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #dce3ec;border-radius:999px;background:#fff;color:#596678;font-size:10.5px;cursor:pointer}
+.hibiya-map-layer-chip input{margin:0;width:13px;height:13px}
+
+.hibiya-map-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 310px}
+.hibiya-map-canvas-shell{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid #e2e6ed;background:#eef1f4}
+.hibiya-map-viewport{position:relative;flex:1;min-height:320px;overflow:hidden;cursor:grab;touch-action:none;background:
+  linear-gradient(45deg,#edf1f5 25%,transparent 25%),
+  linear-gradient(-45deg,#edf1f5 25%,transparent 25%),
+  linear-gradient(45deg,transparent 75%,#edf1f5 75%),
+  linear-gradient(-45deg,transparent 75%,#edf1f5 75%);
+  background-size:32px 32px;background-position:0 0,0 16px,16px -16px,-16px 0;
+}
+.hibiya-map-viewport:focus{outline:2px solid rgba(64,94,137,.28);outline-offset:-2px}
+.hibiya-map-viewport.is-dragging{cursor:grabbing}
+.hibiya-map-world,.hibiya-map-tiles,.hibiya-map-markers{position:absolute;inset:0}
+.hibiya-map-world{will-change:transform}
+.hibiya-map-tile{position:absolute;width:256px;height:256px;max-width:none;user-select:none;pointer-events:none;-webkit-user-drag:none;background:#e9edf2}
+.hibiya-map-tile.is-error{visibility:hidden}
+.hibiya-map-markers{pointer-events:none}
+.hibiya-map-marker,.hibiya-map-cluster{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;border:0;z-index:4}
+.hibiya-map-marker{width:35px;height:42px;background:transparent;padding:0;filter:drop-shadow(0 2px 3px rgba(30,45,70,.22))}
+.hibiya-map-marker .hibiya-map-pin{position:absolute;inset:0;font-size:32px;line-height:38px;text-align:center;color:#55759b}
+.hibiya-map-marker .hibiya-map-pin-icon{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:13px;line-height:15px;z-index:2}
+.hibiya-map-marker.is-current{z-index:6;transform:translate(-50%,-100%) scale(1.14)}
+.hibiya-map-marker.is-current .hibiya-map-pin{filter:saturate(1.25)}
+.hibiya-map-marker.is-current::after{content:'当前';position:absolute;left:50%;top:35px;transform:translateX(-50%);padding:2px 5px;border-radius:6px;background:rgba(36,59,86,.88);color:#fff;font-size:8px;white-space:nowrap}
+.hibiya-map-cluster{transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.92);background:#496b94;color:#fff;font-size:11px;font-weight:700;box-shadow:0 4px 12px rgba(25,42,64,.28)}
+.hibiya-map-cluster:hover{transform:translate(-50%,-50%) scale(1.08)}
+
+.hibiya-map-popup{position:absolute;width:280px;max-width:calc(100% - 16px);z-index:20;padding:12px;border:1px solid #d8e0ea;border-radius:13px;background:rgba(255,255,255,.97);box-shadow:0 12px 32px rgba(24,38,58,.24);color:#394557;cursor:default}
+.hibiya-map-popup-close{position:absolute;right:7px;top:6px;width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:#87909d;font-size:19px;cursor:pointer}
+.hibiya-map-popup-title{padding-right:26px;font-size:14px;font-weight:700;color:#2f4663}
+.hibiya-map-popup-meta{margin-top:2px;color:#8490a0;font-size:10px}
+.hibiya-map-popup-desc{margin-top:8px;font-size:11px;line-height:1.6;color:#566273}
+.hibiya-map-popup-uses{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.hibiya-map-popup-uses span{padding:3px 6px;border-radius:999px;background:#f0f4f8;color:#607083;font-size:9.5px}
+.hibiya-map-popup-book{margin-top:7px;color:#7e8998;font-size:9.5px;line-height:1.45}
+.hibiya-map-popup-travel{margin-top:9px;padding:7px 8px;border-radius:8px;background:#f5f7fa;color:#4f6176;font-size:10.5px}
+.hibiya-map-popup-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.hibiya-map-popup-actions button{min-height:32px;border:1px solid #d6dee8;border-radius:8px;background:#fff;color:#4f6075;font-size:10.5px;cursor:pointer}
+.hibiya-map-popup-actions .hibiya-map-go{background:#edf3fb;color:#35577f;border-color:#b8c7d9;font-weight:650}
+.hibiya-map-popup-actions button:disabled{opacity:.45;cursor:not-allowed}
+
+.hibiya-map-zoom-controls{position:absolute;left:10px;top:10px;z-index:15;display:flex;flex-direction:column;border:1px solid #d8dfe8;border-radius:9px;overflow:hidden;box-shadow:0 4px 12px rgba(25,42,64,.14)}
+.hibiya-map-zoom-controls button{width:34px;height:34px;border:0;border-bottom:1px solid #e3e7ed;background:rgba(255,255,255,.95);color:#526277;font-size:20px;cursor:pointer}
+.hibiya-map-zoom-controls button:last-child{border-bottom:0}
+.hibiya-map-help{position:absolute;left:10px;bottom:24px;z-index:10;padding:4px 7px;border-radius:7px;background:rgba(255,255,255,.84);color:#697687;font-size:9px;pointer-events:none}
+.hibiya-map-attribution{position:absolute;right:5px;bottom:3px;z-index:10;padding:2px 4px;border-radius:4px;background:rgba(255,255,255,.78);color:#6f7884;font-size:8px;pointer-events:none}
+.hibiya-map-tile-status{min-height:25px;padding:5px 9px;border-top:1px solid #e0e5eb;background:#f9fafc;color:#9099a5;font-size:8.5px}
+
+.hibiya-map-sidebar{min-width:0;overflow:auto;background:#fff;padding:13px}
+.hibiya-map-side-kicker{color:#8090a2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hibiya-map-sidebar h3{margin:5px 0 6px;font-size:15px;color:#2f4663}
+.hibiya-map-sidebar p{margin:0 0 9px;color:#697486;font-size:10.5px;line-height:1.6}
+.hibiya-map-side-list{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.hibiya-map-side-list span{padding:4px 7px;border-radius:999px;background:#f2f5f8;color:#607083;font-size:9.5px}
+.hibiya-map-side-note{margin:8px 0;padding:7px 8px;border-radius:8px;background:#faf7f1;color:#7b6d55;font-size:9.5px;line-height:1.5}
+.hibiya-map-route-card{display:flex;flex-direction:column;gap:3px;margin:10px 0;padding:9px;border:1px solid #e0e5ec;border-radius:9px;background:#f8fafc}
+.hibiya-map-route-card strong{font-size:11.5px;color:#405873}
+.hibiya-map-route-card span{font-size:9.5px;color:#8792a0}
+.hibiya-map-side-go{width:100%;min-height:37px;border:1px solid #b8c7d9;border-radius:9px;background:#edf3fb;color:#35577f;font-size:11.5px;font-weight:650;cursor:pointer}
+.hibiya-map-side-go:disabled{opacity:.45;cursor:not-allowed}
+.hibiya-map-recommendations{display:flex;flex-direction:column;gap:6px}
+.hibiya-map-recommend{display:grid;grid-template-columns:31px minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;padding:8px;border:1px solid #e1e6ed;border-radius:10px;background:#fbfcfd;color:#47566a;text-align:left;cursor:pointer}
+.hibiya-map-recommend:hover{background:#f4f7fa;border-color:#ccd6e2}
+.hibiya-map-recommend-icon{font-size:18px;text-align:center}
+.hibiya-map-recommend-main{display:flex;flex-direction:column;min-width:0;gap:2px}
+.hibiya-map-recommend-main strong{font-size:10.8px;color:#3a4d65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hibiya-map-recommend-main small{font-size:8.8px;color:#8a94a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hibiya-map-recommend-time{font-size:9.5px;color:#647589;white-space:nowrap}
+.hibiya-map-empty{padding:18px 8px;text-align:center;color:#929aa6;font-size:10.5px}
+
+@media(max-width:820px){
+  #hibiya-map-panel{width:calc(100vw - 16px);height:calc(100vh - 16px);border-radius:14px}
+  .hibiya-map-main{grid-template-columns:1fr;grid-template-rows:minmax(360px,1fr) 230px}
+  .hibiya-map-canvas-shell{border-right:0;border-bottom:1px solid #e2e6ed}
+  .hibiya-map-sidebar{padding:10px}
+  #hibiya-map-world-summary{max-width:68vw}
+}
+@media(max-width:520px){
+  .hibiya-map-head{min-height:56px;padding-left:12px}
+  .hibiya-map-title-wrap strong{font-size:14px}
+  #hibiya-map-world-summary{font-size:9px;max-width:72vw}
+  .hibiya-map-toolbar{gap:5px;padding:6px}
+  .hibiya-map-toolbar button,.hibiya-map-toolbar select{min-height:34px;padding:5px 7px;font-size:10px;max-width:calc(50% - 4px);flex:1 1 calc(50% - 4px)}
+  .hibiya-map-main{grid-template-rows:minmax(330px,1fr) 220px}
+  .hibiya-map-popup{width:245px;padding:10px}
+  .hibiya-map-help{display:none}
+}
+
+/* ============================================================
+   v3.10.1 私人待办 / 已成立约定
+   ============================================================ */
+.hibiya-tabs{grid-template-columns:repeat(5,minmax(0,1fr)) !important}
+.hibiya-todo-scroll{height:100%;overflow-y:auto;overflow-x:hidden;padding:9px;scrollbar-width:thin}
+.hibiya-todo-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.hibiya-todo-item{padding:10px;border:1px solid #dfe5ed;border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(38,58,82,.045)}
+.hibiya-todo-item[data-status="in_progress"]{border-color:#b9cce3;background:#f8fbff}
+.hibiya-todo-item[data-status="completed"]{opacity:.82;background:#f8faf8}
+.hibiya-todo-item[data-status="expired"],.hibiya-todo-item[data-status="cancelled"]{opacity:.72;background:#fafafa}
+.hibiya-todo-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.hibiya-todo-item-head>div:first-child{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.hibiya-todo-item-head strong{font-size:12px;color:#344b66;line-height:1.45}
+.hibiya-todo-person{padding:2px 6px;border-radius:999px;background:#f0f4f8;color:#64758a;font-size:9px;white-space:nowrap}
+.hibiya-todo-status{display:inline-flex;padding:2px 6px;border-radius:999px;background:#edf3fb;color:#47698f;font-size:9px;white-space:nowrap}
+.hibiya-todo-warning{display:inline-flex;margin-left:4px;padding:2px 6px;border-radius:999px;background:#fff0ec;color:#b44b36;font-size:9px;font-weight:700;white-space:nowrap}
+.hibiya-todo-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;color:#6f7c8d;font-size:9.5px;line-height:1.5}
+.hibiya-todo-countdown{margin-top:7px;padding:6px 8px;border-radius:8px;background:#f5f7fa;color:#4f6278;font-size:10px;font-weight:600}
+.hibiya-todo-note{margin-top:6px;color:#697587;font-size:9.5px;line-height:1.55}
+.hibiya-todo-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.hibiya-todo-actions button{min-height:27px;padding:4px 8px;border:1px solid #d6dee8;border-radius:7px;background:#fff;color:#607083;font-size:9.5px;cursor:pointer}
+.hibiya-todo-actions button:hover{background:#f4f7fa}
+.hibiya-todo-conflict-alert{margin-top:8px;padding:8px 9px;border:1px solid #ead7a9;border-radius:9px;background:#fff9e9;color:#8a6925;font-size:10px;font-weight:650}
+.hibiya-todo-conflict-alert.is-definite{border-color:#efc0b6;background:#fff2ef;color:#a34735}
+.hibiya-todo-empty{padding:18px 8px;text-align:center;color:#929aa6;font-size:10.5px}
+.hibiya-todo-manual,.hibiya-todo-history-fold{margin-top:9px}
+.hibiya-todo-manual>summary,.hibiya-todo-history-fold>summary{cursor:pointer;color:#566a82;font-size:11px;font-weight:650;list-style:none}
+.hibiya-todo-manual>summary::-webkit-details-marker,.hibiya-todo-history-fold>summary::-webkit-details-marker{display:none}
+.hibiya-todo-form{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.hibiya-todo-form label{display:flex;flex-direction:column;gap:4px;color:#677486;font-size:9.5px;min-width:0;flex:1}
+.hibiya-todo-form input{width:100%;min-height:32px;border:1px solid #d9e0e8;border-radius:8px;background:#fff;color:#45556a;padding:5px 7px;font-size:10.5px;box-sizing:border-box}
+@media(max-width:520px){
+  .hibiya-tabs .hibiya-tab{font-size:7.7px !important;padding-left:1px !important;padding-right:1px !important}
+  .hibiya-todo-item-head{flex-direction:column}
+}
+
+/* v3.10.10：自选时间重置按钮 */
+.hibiya-custom-time-tools{display:flex;justify-content:flex-end;margin-top:6px;margin-bottom:7px}
+.hibiya-custom-time-tools button{min-height:28px;padding:4px 9px;font-size:10.5px;flex:0 0 auto;background:#fff;color:#607083}
+
+/* ============================================================
+   v3.10.11 当前状态：时间 / 季节 / 时间结算一体化与手动修正
+   ============================================================ */
+.hibiya-current-overview-time-head{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:8px;
+    align-items:center;
+}
+.hibiya-current-overview-time-head .hibiya-current-overview-row{min-width:0}
+.hibiya-current-mini-btn{
+    border:1px solid #cad7e6;
+    border-radius:7px;
+    background:#fff;
+    color:#536b86;
+    padding:4px 9px;
+    font-size:10px;
+    cursor:pointer;
+}
+.hibiya-current-mini-btn.is-active{background:#e8f0fa;border-color:#9fb8d4;color:#365d86}
+.hibiya-current-environment{
+    margin:2px 0 0 !important;
+    padding:8px 9px !important;
+    border-radius:8px !important;
+}
+.hibiya-current-time-diagnostic{
+    padding:6px 8px;
+    border:1px solid #e4e9ef;
+    border-radius:7px;
+    background:#fff;
+    color:#68788b;
+    font-size:9.5px;
+    line-height:1.45;
+    word-break:break-word;
+}
+.hibiya-current-time-editor{
+    padding:9px;
+    border:1px solid #cbd8e7;
+    border-radius:9px;
+    background:#f4f8fc;
+}
+.hibiya-current-time-editor[hidden]{display:none !important}
+.hibiya-current-editor-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+}
+.hibiya-current-editor-grid label{
+    display:grid;
+    gap:3px;
+    color:#63758a;
+    font-size:9.5px;
+}
+.hibiya-current-editor-grid input,
+.hibiya-current-editor-grid select{
+    width:100%;
+    min-width:0;
+    box-sizing:border-box;
+    border:1px solid #cbd5e1;
+    border-radius:6px;
+    background:#fff;
+    color:#33485f;
+    padding:6px 7px;
+    font-size:10.5px;
+}
+.hibiya-current-editor-wide{grid-column:1/-1}
+.hibiya-current-editor-note{
+    margin-top:7px;
+    color:#7a8797;
+    font-size:9px;
+    line-height:1.45;
+}
+.hibiya-current-editor-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px;
+    margin-top:8px;
+}
+.hibiya-current-editor-actions button{
+    border:1px solid #cbd5e1;
+    border-radius:7px;
+    background:#fff;
+    color:#53677f;
+    padding:6px 7px;
+    font-size:9.5px;
+    cursor:pointer;
+}
+.hibiya-current-editor-actions button.is-primary{
+    background:#e9f2fc;
+    border-color:#9ab7d8;
+    color:#315d8c;
+    font-weight:600;
+}
+@media(max-width:440px){
+    .hibiya-current-editor-grid{grid-template-columns:1fr}
+    .hibiya-current-editor-wide{grid-column:auto}
+}

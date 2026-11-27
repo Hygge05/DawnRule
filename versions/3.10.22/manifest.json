@@ -1,0 +1,12 @@
+{
+  "display_name": "日比谷导演面板 Hibiya Director Panel",
+  "loading_order": 90,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Custom for Hibiya RP",
+  "version": "3.10.22",
+  "homePage": "https://github.com/",
+  "auto_update": false
+}

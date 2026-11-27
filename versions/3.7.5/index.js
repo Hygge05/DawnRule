@@ -1,0 +1,10866 @@
+(() => {
+'use strict';
+
+const EXT = 'hibiya-director-panel';
+const META_KEY = 'hibiyaDirector';
+const POS_KEY = 'hibiyaDirectorFabPositionV13';
+const PROMPT_PERSIST = 'hibiya-director-persistent';
+const PROMPT_ONCE = 'hibiya-director-once';
+
+// v3.7.5：整个校园世界的正式游戏起点。
+// MVU内部继续使用 date / weekday / time 三字段；导演面板只在新聊天开场或时间缺失/早于起点时校准，绝不回退已经推进的存档。
+const GAME_START_WORLD = Object.freeze({
+    date: '2026-03-28',
+    weekday: '星期六',
+    time: '15:30',
+});
+
+const GALLERY_REPO = {
+    owner: 'Hygge05',
+    repo: 'hibiya-rp-assets',
+    branch: 'main',
+    folder: 'characters',
+};
+
+const GALLERY_CDN_BASE =
+    `https://cdn.jsdelivr.net/gh/${GALLERY_REPO.owner}/${GALLERY_REPO.repo}@${GALLERY_REPO.branch}/${GALLERY_REPO.folder}/`;
+
+const galleryFolderCache = new Map();
+
+// v3.7.4：人物封面也使用 GitHub blob SHA 做版本参数，解决同名覆盖后旧图缓存。
+// 封面全部位于 characters/ 根目录，因此只需要一次目录请求即可同时拿到所有封面的 SHA。
+let galleryCoverIndexCache = null;
+let galleryCoverIndexFetchedAt = 0;
+const GALLERY_COVER_CACHE_TTL = 30000;
+
+const STATUS_TEMPLATE = "<div class=\"stx-wrap\">\n\n  \n  <div class=\"stx-top\">\n    <div class=\"stx-time-row\">\n      <div class=\"stx-date\" id=\"世界状态-date\" data-st-field=\"世界状态.date\" data-st-default=\"--\">--</div>\n      <div class=\"stx-week\" id=\"世界状态-weekday\" data-st-field=\"世界状态.weekday\" data-st-default=\"--\">--</div>\n      <div class=\"stx-clock\" id=\"世界状态-time\" data-st-field=\"世界状态.time\" data-st-default=\"--\">--</div>\n    </div>\n    <div class=\"stx-place\">\n      <span class=\"stx-place-k\">地点</span>\n      <span class=\"stx-place-v\" id=\"世界状态-location\" data-st-field=\"世界状态.location\" data-st-default=\"--\">--</span>\n    </div>\n    <div class=\"stx-scene\" id=\"世界状态-current_scene\" data-st-field=\"世界状态.current_scene\" data-st-default=\"--\">--</div>\n  </div>\n\n  \n  <div class=\"stx-block\">\n    <div class=\"stx-block-title\"><span class=\"stx-dot\"></span>陈予哲当前状态</div>\n    <div class=\"stx-body\">\n      <div class=\"stx-grid\">\n        <div class=\"stx-cell\">\n          <div class=\"stx-k\">身体状态</div>\n          <div class=\"stx-v\" id=\"陈予哲当前状态-physical_condition\" data-st-field=\"陈予哲当前状态.physical_condition\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-cell\">\n          <div class=\"stx-k\">疲劳</div>\n          <div class=\"stx-v\" id=\"陈予哲当前状态-fatigue\" data-st-field=\"陈予哲当前状态.fatigue\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-cell\">\n          <div class=\"stx-k\">伤病</div>\n          <div class=\"stx-v\" id=\"陈予哲当前状态-injury\" data-st-field=\"陈予哲当前状态.injury\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-cell\">\n          <div class=\"stx-k\">篮球部身份</div>\n          <div class=\"stx-v\" id=\"陈予哲当前状态-basketball_status\" data-st-field=\"陈予哲当前状态.basketball_status\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n    </div>\n  </div>\n\n  \n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">藤原千夏</span>\n      <span class=\"stx-stage\" id=\"藤原千夏关系-relationship_stage\" data-st-field=\"藤原千夏关系.relationship_stage\" data-st-default=\"--\">--</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-metrics\">\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">亲近度</div>\n          <div class=\"stx-metric-v\" id=\"藤原千夏关系-closeness\" data-st-field=\"藤原千夏关系.closeness\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">信任度</div>\n          <div class=\"stx-metric-v\" id=\"藤原千夏关系-trust\" data-st-field=\"藤原千夏关系.trust\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">恋爱情感</div>\n          <div class=\"stx-metric-v\" id=\"藤原千夏关系-romance\" data-st-field=\"藤原千夏关系.romance\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">当前称呼</span>\n        <span class=\"stx-row-v\" id=\"藤原千夏关系-address_to_player\" data-st-field=\"藤原千夏关系.address_to_player\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">LINE</span>\n        <span class=\"stx-row-v\" id=\"藤原千夏关系-line_exchanged\" data-st-field=\"藤原千夏关系.line_exchanged\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-note\" id=\"藤原千夏关系-relationship_notes\" data-st-field=\"藤原千夏关系.relationship_notes\" data-st-default=\"--\">--</div>\n    </div>\n  </details>\n\n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">白石澪</span>\n      <span class=\"stx-stage\" id=\"白石澪关系-relationship_stage\" data-st-field=\"白石澪关系.relationship_stage\" data-st-default=\"--\">--</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-metrics\">\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">亲近度</div>\n          <div class=\"stx-metric-v\" id=\"白石澪关系-closeness\" data-st-field=\"白石澪关系.closeness\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">信任度</div>\n          <div class=\"stx-metric-v\" id=\"白石澪关系-trust\" data-st-field=\"白石澪关系.trust\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">恋爱情感</div>\n          <div class=\"stx-metric-v\" id=\"白石澪关系-romance\" data-st-field=\"白石澪关系.romance\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">当前称呼</span>\n        <span class=\"stx-row-v\" id=\"白石澪关系-address_to_player\" data-st-field=\"白石澪关系.address_to_player\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">LINE</span>\n        <span class=\"stx-row-v\" id=\"白石澪关系-line_exchanged\" data-st-field=\"白石澪关系.line_exchanged\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-note\" id=\"白石澪关系-relationship_notes\" data-st-field=\"白石澪关系.relationship_notes\" data-st-default=\"--\">--</div>\n    </div>\n  </details>\n\n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">橘葵</span>\n      <span class=\"stx-stage\" id=\"橘葵关系-relationship_stage\" data-st-field=\"橘葵关系.relationship_stage\" data-st-default=\"--\">--</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-metrics\">\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">亲近度</div>\n          <div class=\"stx-metric-v\" id=\"橘葵关系-closeness\" data-st-field=\"橘葵关系.closeness\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">信任度</div>\n          <div class=\"stx-metric-v\" id=\"橘葵关系-trust\" data-st-field=\"橘葵关系.trust\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">恋爱情感</div>\n          <div class=\"stx-metric-v\" id=\"橘葵关系-romance\" data-st-field=\"橘葵关系.romance\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">当前称呼</span>\n        <span class=\"stx-row-v\" id=\"橘葵关系-address_to_player\" data-st-field=\"橘葵关系.address_to_player\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">LINE</span>\n        <span class=\"stx-row-v\" id=\"橘葵关系-line_exchanged\" data-st-field=\"橘葵关系.line_exchanged\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-note\" id=\"橘葵关系-relationship_notes\" data-st-field=\"橘葵关系.relationship_notes\" data-st-default=\"--\">--</div>\n    </div>\n  </details>\n\n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">三浦夏帆</span>\n      <span class=\"stx-stage\" id=\"三浦夏帆关系-relationship_stage\" data-st-field=\"三浦夏帆关系.relationship_stage\" data-st-default=\"--\">--</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-metrics\">\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">亲近度</div>\n          <div class=\"stx-metric-v\" id=\"三浦夏帆关系-closeness\" data-st-field=\"三浦夏帆关系.closeness\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">信任度</div>\n          <div class=\"stx-metric-v\" id=\"三浦夏帆关系-trust\" data-st-field=\"三浦夏帆关系.trust\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">恋爱情感</div>\n          <div class=\"stx-metric-v\" id=\"三浦夏帆关系-romance\" data-st-field=\"三浦夏帆关系.romance\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">当前称呼</span>\n        <span class=\"stx-row-v\" id=\"三浦夏帆关系-address_to_player\" data-st-field=\"三浦夏帆关系.address_to_player\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">LINE</span>\n        <span class=\"stx-row-v\" id=\"三浦夏帆关系-line_exchanged\" data-st-field=\"三浦夏帆关系.line_exchanged\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-note\" id=\"三浦夏帆关系-relationship_notes\" data-st-field=\"三浦夏帆关系.relationship_notes\" data-st-default=\"--\">--</div>\n    </div>\n  </details>\n\n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">御影玲奈</span>\n      <span class=\"stx-stage\" id=\"御影玲奈关系-relationship_stage\" data-st-field=\"御影玲奈关系.relationship_stage\" data-st-default=\"--\">--</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-metrics\">\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">亲近度</div>\n          <div class=\"stx-metric-v\" id=\"御影玲奈关系-closeness\" data-st-field=\"御影玲奈关系.closeness\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">信任度</div>\n          <div class=\"stx-metric-v\" id=\"御影玲奈关系-trust\" data-st-field=\"御影玲奈关系.trust\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-metric\">\n          <div class=\"stx-metric-k\">恋爱情感</div>\n          <div class=\"stx-metric-v\" id=\"御影玲奈关系-romance\" data-st-field=\"御影玲奈关系.romance\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">当前称呼</span>\n        <span class=\"stx-row-v\" id=\"御影玲奈关系-address_to_player\" data-st-field=\"御影玲奈关系.address_to_player\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">LINE</span>\n        <span class=\"stx-row-v\" id=\"御影玲奈关系-line_exchanged\" data-st-field=\"御影玲奈关系.line_exchanged\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-note\" id=\"御影玲奈关系-relationship_notes\" data-st-field=\"御影玲奈关系.relationship_notes\" data-st-default=\"--\">--</div>\n    </div>\n  </details>\n\n  \n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">当前比赛</span>\n      <span class=\"stx-stage\" id=\"当前比赛状态-competition\" data-st-field=\"当前比赛状态.competition\" data-st-default=\"--\">--</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-score\">\n        <div class=\"stx-side\">\n          <div class=\"stx-side-k\">日比谷</div>\n          <div class=\"stx-side-v\" id=\"当前比赛状态-hibiya_score\" data-st-field=\"当前比赛状态.hibiya_score\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-vs\">VS</div>\n        <div class=\"stx-side\">\n          <div class=\"stx-side-k\" id=\"当前比赛状态-opponent\" data-st-field=\"当前比赛状态.opponent\" data-st-default=\"--\">--</div>\n          <div class=\"stx-side-v\" id=\"当前比赛状态-opponent_score\" data-st-field=\"当前比赛状态.opponent_score\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n      <div class=\"stx-match-meta\">\n        <div class=\"stx-chip\">\n          <div class=\"stx-chip-k\">进行中</div>\n          <div class=\"stx-chip-v\" id=\"当前比赛状态-active\" data-st-field=\"当前比赛状态.active\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-chip\">\n          <div class=\"stx-chip-k\">节次</div>\n          <div class=\"stx-chip-v\" id=\"当前比赛状态-period\" data-st-field=\"当前比赛状态.period\" data-st-default=\"--\">--</div>\n        </div>\n        <div class=\"stx-chip\">\n          <div class=\"stx-chip-k\">比赛时间</div>\n          <div class=\"stx-chip-v\" id=\"当前比赛状态-clock\" data-st-field=\"当前比赛状态.clock\" data-st-default=\"--\">--</div>\n        </div>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">场上阵容</span>\n        <span class=\"stx-row-v\" id=\"当前比赛状态-on_court_lineup\" data-st-field=\"当前比赛状态.on_court_lineup\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">犯规状态</span>\n        <span class=\"stx-row-v\" id=\"当前比赛状态-foul_status\" data-st-field=\"当前比赛状态.foul_status\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">球队犯规</span>\n        <span class=\"stx-row-v\" id=\"当前比赛状态-team_fouls\" data-st-field=\"当前比赛状态.team_fouls\" data-st-default=\"--\">--</span>\n      </div>\n      <div class=\"stx-row\">\n        <span class=\"stx-row-k\">比赛备注</span>\n        <span class=\"stx-row-v\" id=\"当前比赛状态-match_notes\" data-st-field=\"当前比赛状态.match_notes\" data-st-default=\"--\">--</span>\n      </div>\n    </div>\n  </details>\n\n  \n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">近期关键事实</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-facts\" id=\"近期关键事实-recent_facts\" data-st-field=\"近期关键事实.recent_facts\" data-st-default=\"--\">--</div>\n    </div>\n  </details>\n\n\n  <!-- ===== 人物图鉴 ===== -->\n  <details class=\"stx-fold\">\n    <summary>\n      <span class=\"stx-name\">人物图鉴</span>\n      <span class=\"stx-stage\">17人资料册</span>\n      <span class=\"stx-arrow\">展开</span>\n    </summary>\n    <div class=\"stx-fold-body\">\n      <div class=\"stx-book-intro\">玩家资料界面。人物基础资料不等同于陈予哲在剧情中已经掌握的信息。</div>\n\n      <details class=\"stx-book-cat\" open>\n        <summary>核心角色</summary>\n        <div class=\"stx-book-grid\">\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/chen_yuzhe.png\" alt=\"陈予哲\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">陈予哲</div>\n                <div class=\"stx-book-sub\">日比谷高校 · 一年级 · 玩家主角</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/chen_yuzhe.png\" alt=\"陈予哲立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">陈予哲</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身份</span><span class=\"stx-row-v\">中国转学生</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">篮球位置</span><span class=\"stx-row-v\">SF</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">187cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/fujiwara_chika.png\" alt=\"藤原千夏\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">藤原千夏</div>\n                <div class=\"stx-book-sub\">日比谷高校 · 一年级</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/fujiwara_chika.png\" alt=\"藤原千夏立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">藤原千夏</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-book-rel\">与陈予哲当前关系：<span data-st-field=\"藤原千夏关系.relationship_stage\" data-st-default=\"陌生\">陌生</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/shiraishi_mio.png\" alt=\"白石澪\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">白石澪</div>\n                <div class=\"stx-book-sub\">日比谷高校 · 一年级</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/shiraishi_mio.png\" alt=\"白石澪立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">白石澪</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-book-rel\">与陈予哲当前关系：<span data-st-field=\"白石澪关系.relationship_stage\" data-st-default=\"陌生\">陌生</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/tachibana_aoi.png\" alt=\"橘葵\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">橘葵</div>\n                <div class=\"stx-book-sub\">日比谷高校 · 一年级</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/tachibana_aoi.png\" alt=\"橘葵立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">橘葵</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-book-rel\">与陈予哲当前关系：<span data-st-field=\"橘葵关系.relationship_stage\" data-st-default=\"陌生\">陌生</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/miura_kaho.png\" alt=\"三浦夏帆\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">三浦夏帆</div>\n                <div class=\"stx-book-sub\">日比谷高校 · 一年级</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/miura_kaho.png\" alt=\"三浦夏帆立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">三浦夏帆</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-book-rel\">与陈予哲当前关系：<span data-st-field=\"三浦夏帆关系.relationship_stage\" data-st-default=\"陌生\">陌生</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/mikage_reina.png\" alt=\"御影玲奈\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">御影玲奈</div>\n                <div class=\"stx-book-sub\">日比谷高校 · 一年级</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/mikage_reina.png\" alt=\"御影玲奈立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">御影玲奈</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-book-rel\">与陈予哲当前关系：<span data-st-field=\"御影玲奈关系.relationship_stage\" data-st-default=\"陌生\">陌生</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/saeki_yuma.png\" alt=\"佐伯悠真\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">佐伯悠真</div>\n                <div class=\"stx-book-sub\">日比谷高校 · 一年级 · 文学部部长</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/saeki_yuma.png\" alt=\"佐伯悠真立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">佐伯悠真</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身份</span><span class=\"stx-row-v\">同班同学／文学部部长</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">176cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n        </div>\n      </details>\n      <details class=\"stx-book-cat\">\n        <summary>日比谷男子篮球部</summary>\n        <div class=\"stx-book-grid\">\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/kamiya_daichi.png\" alt=\"神谷大地\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">神谷大地</div>\n                <div class=\"stx-book-sub\">二年级 · C · 队长</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/kamiya_daichi.png\" alt=\"神谷大地立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">神谷大地</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身份</span><span class=\"stx-row-v\">男子篮球部队长</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">二年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">C</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">195cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/ando_takuma.png\" alt=\"安藤拓真\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">安藤拓真</div>\n                <div class=\"stx-book-sub\">二年级 · PG</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/ando_takuma.png\" alt=\"安藤拓真立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">安藤拓真</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">二年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">PG</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">175cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/tadokoro_shuhei.png\" alt=\"田所修平\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">田所修平</div>\n                <div class=\"stx-book-sub\">二年级 · PF</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/tadokoro_shuhei.png\" alt=\"田所修平立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">田所修平</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">二年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">PF</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">182cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/naruse_reiji.png\" alt=\"成濑怜司\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">成濑怜司</div>\n                <div class=\"stx-book-sub\">一年级 · SG</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/naruse_reiji.png\" alt=\"成濑怜司立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">成濑怜司</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">一年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">SG</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">181cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/shirakawa_soichiro.png\" alt=\"白川宗一郎\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">白川宗一郎</div>\n                <div class=\"stx-book-sub\">男子篮球部教练 · 68岁</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/shirakawa_soichiro.png\" alt=\"白川宗一郎立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">白川宗一郎</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身份</span><span class=\"stx-row-v\">男子篮球部教练</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">东京都立日比谷高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年龄</span><span class=\"stx-row-v\">68岁</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n        </div>\n      </details>\n      <details class=\"stx-book-cat\">\n        <summary>主要篮球对手</summary>\n        <div class=\"stx-book-grid\">\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/shinohara_keigo.png\" alt=\"篠原圭吾\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">篠原圭吾</div>\n                <div class=\"stx-book-sub\">八王子学園八王子 · 三年级 · SF</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/shinohara_keigo.png\" alt=\"篠原圭吾立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">篠原圭吾</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">八王子学園八王子高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">三年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">SF</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">193cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/segawa_naoya.png\" alt=\"瀬川直哉\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">瀬川直哉</div>\n                <div class=\"stx-book-sub\">國學院大學久我山 · 二年级 · PG</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/segawa_naoya.png\" alt=\"瀬川直哉立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">瀬川直哉</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">國學院大學久我山高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">二年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">PG</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">177cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/sakakibara_reo.png\" alt=\"榊原怜央\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">榊原怜央</div>\n                <div class=\"stx-book-sub\">福岡大学附属大濠 · 三年级 · SG</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/sakakibara_reo.png\" alt=\"榊原怜央立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">榊原怜央</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">福岡大学附属大濠高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">三年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">SG</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">195cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/kurokawa_takeru.png\" alt=\"黒川武尊\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">黒川武尊</div>\n                <div class=\"stx-book-sub\">鳥取城北 · 二年级 · C</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/kurokawa_takeru.png\" alt=\"黒川武尊立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">黒川武尊</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">鳥取城北高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">二年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">C</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">195cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n          <details class=\"stx-book-char\">\n            <summary>\n              <div class=\"stx-book-thumb\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/kuze_keisuke.png\" alt=\"久世圭介\"></div>\n              <div class=\"stx-book-list-txt\">\n                <div class=\"stx-book-name\">久世圭介</div>\n                <div class=\"stx-book-sub\">帝京 · 二年级 · C / PF</div>\n              </div>\n            </summary>\n            <div class=\"stx-book-detail\">\n              <div class=\"stx-book-detail-top\">\n                <div class=\"stx-book-art\"><img src=\"https://cdn.jsdelivr.net/gh/Hygge05/hibiya-rp-assets@main/characters/kuze_keisuke.png\" alt=\"久世圭介立绘\"></div>\n                <div class=\"stx-book-info\">\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">姓名</span><span class=\"stx-row-v\">久世圭介</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">学校</span><span class=\"stx-row-v\">帝京高等学校</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">年级</span><span class=\"stx-row-v\">二年级</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">位置</span><span class=\"stx-row-v\">C / PF</span></div>\n                  <div class=\"stx-row\"><span class=\"stx-row-k\">身高</span><span class=\"stx-row-v\">193cm</span></div>\n                </div>\n              </div>\n            </div>\n          </details>\n\n        </div>\n      </details>\n\n    </div>\n  </details>\n</div>";
+
+const DEFAULT_STATE = {
+    pacing: '标准',
+    route: '自动',
+    routeStrength: '自然',
+    storyFocus: '自动',
+
+    // v2.0 游玩导演参数
+    playerAgency: '有限代行',
+    dialogueDensity: '丰满',
+    narrationDensity: '标准',
+    npcSpotlight: '正常',
+
+    // 当前持续场景
+    sceneGoal: '',
+    sceneActive: false,
+    sceneClosing: false,
+    sceneStartedAt: null,
+
+    // v3.7.5：每个聊天只需完成一次游戏起点基线检查。
+    // 新聊天开场强制以 2026-03-28 星期六 15:30 为世界时间；已有推进绝不倒退。
+    gameStartBaselineApplied: false,
+
+    // 只有真正手动锁定的角色才进入relationshipOverrides。
+    relationshipOverrides: {},
+    // 第一次手动修改前的精确MVU快照。
+    relationshipSnapshots: {},
+
+    // v2.1：关系变化历史。每个聊天独立保存在chat metadata中。
+    relationshipHistory: [],
+
+    // 上一次已经记录过的五女关系快照，用于比较自然MVU变化。
+    relationshipLastSnapshot: {},
+
+    // v2.2：篮球赛果导演目标。只约束最终赛果，不直接改比分。
+    basketballOutcomeTarget: null,
+
+    // v2.3：比赛启动/收束状态。
+    basketballStartPending: false,
+    basketballEnding: false,
+
+    // “比赛编辑”已保存的一次性配置。保存 != 执行。
+    basketballPlayPreset: {
+        form: '手感正常',
+        offense: '自动',
+        defense: '自动',
+        guaranteed: false,
+        savedAt: null,
+    },
+
+    // v2.5：扩展侧权威篮球账本。
+    // 同一场比赛中所有累计字段禁止因为新楼层MVU覆盖而倒退。
+    basketballLedger: null,
+
+    // 已处理的隐藏篮球事件增量签名，防止重复结算。
+    basketballProcessedEvents: [],
+
+    // v3.2：赛事日期/时间默认自动维护；只有用户明确选择自定义时才保留人工值。
+    tournamentSchedulePreference: {
+        dateMode: '自动',
+        timeMode: '自动',
+    },
+
+    // v3.3：直接终场/自动终场时的最终个人数据策略。
+    basketballPostgameStatsMode: '自动生成',
+    basketballPostgameCustomStats: {
+        player_points: 0,
+        player_rebounds: 0,
+        player_assists: 0,
+        player_steals: 0,
+        player_blocks: 0,
+        player_turnovers: 0,
+        player_fouls: 0,
+        player_stamina: 40,
+    },
+
+    // 最近一场已结束比赛在现实世界中的余波。
+    basketballLastGameImpact: null,
+
+    // v3.4：跨赛事永久保存。
+    tournamentHistory: [],
+    tournamentCurrentRun: null,
+
+    // v3.5：赛事履历展开状态。
+    tournamentHistoryExpandedIds: [],
+
+    // v3.5：赛后个人数据预览，保存确认后才允许提交赛果。
+    basketballPostgamePreview: null,
+
+    // v3.6：女主上帝视角 / 单角色控制。
+    // protagonist = 陈予哲主角视角；observe = 女主观察视角；control = 女主直接控制视角。
+    heroinePerspectiveMode: 'protagonist',
+    heroinePerspectiveCharacter: '',
+    heroinePerspectiveLastFocus: '',
+    // 从女主幕后镜头返回主角时使用。只保存主角公开时间线终点，不保存女主私密信息。
+    heroinePerspectiveReturnAnchor: null,
+
+    // v3.7.3：关系自动驾驶 + 导演功能场景连续性交接。单次有效关系行为 + 双向强度 + 行为强度/MVU幅度校准。
+    relationshipAutopilotTargetMode: 'auto',
+    relationshipAutopilotCharacter: '藤原千夏',
+    relationshipAutopilotPositiveIntensity: '明显',
+    relationshipAutopilotNegativeIntensity: '明显',
+    relationshipAutopilotPending: null,
+    relationshipAutopilotLastResult: null,
+};
+
+const HEROINES = ['藤原千夏', '白石澪', '橘葵', '三浦夏帆', '御影玲奈'];
+
+const ALL_CHARACTERS = [
+    '藤原千夏', '白石澪', '橘葵', '三浦夏帆', '御影玲奈', '佐伯悠真',
+    '神谷大地', '安藤拓真', '田所修平', '成濑怜司', '白川宗一郎',
+    '篠原圭吾', '瀬川直哉', '榊原怜央', '黒川武尊', '久世圭介'
+];
+
+const REL_STAGES = [
+    '陌生', '认识', '普通同学', '熟悉', '朋友', '亲近朋友',
+    '特殊关系', '暧昧', '明确喜欢', '恋爱关系'
+];
+
+
+const CHARACTER_META = {
+    '藤原千夏': {
+        aliases: ['藤原千夏', '千夏', '藤原'],
+        role: '核心角色 · 日比谷高校一年级',
+        heroine: true,
+    },
+    '白石澪': {
+        aliases: ['白石澪', '白石', '澪'],
+        role: '核心角色 · 日比谷高校一年级',
+        heroine: true,
+    },
+    '橘葵': {
+        aliases: ['橘葵', '葵'],
+        role: '核心角色 · 日比谷高校一年级',
+        heroine: true,
+    },
+    '三浦夏帆': {
+        aliases: ['三浦夏帆', '夏帆', '三浦'],
+        role: '核心角色 · 日比谷高校一年级',
+        heroine: true,
+    },
+    '御影玲奈': {
+        aliases: ['御影玲奈', '玲奈', '御影'],
+        role: '核心角色 · 日比谷高校一年级',
+        heroine: true,
+    },
+    '佐伯悠真': {
+        aliases: ['佐伯悠真', '悠真', '佐伯'],
+        role: '主要角色',
+        heroine: false,
+    },
+    '神谷大地': {
+        aliases: ['神谷大地', '神谷'],
+        role: '日比谷男子篮球部 · 队长',
+        heroine: false,
+    },
+    '安藤拓真': {
+        aliases: ['安藤拓真', '安藤'],
+        role: '日比谷男子篮球部',
+        heroine: false,
+    },
+    '田所修平': {
+        aliases: ['田所修平', '田所'],
+        role: '日比谷男子篮球部',
+        heroine: false,
+    },
+    '成濑怜司': {
+        aliases: ['成濑怜司', '成濑', '怜司'],
+        role: '日比谷男子篮球部',
+        heroine: false,
+    },
+    '白川宗一郎': {
+        aliases: ['白川宗一郎', '白川'],
+        role: '日比谷男子篮球部 · 教练',
+        heroine: false,
+    },
+    '篠原圭吾': {
+        aliases: ['篠原圭吾', '篠原'],
+        role: '主要篮球对手',
+        heroine: false,
+    },
+    '瀬川直哉': {
+        aliases: ['瀬川直哉', '濑川直哉', '瀬川', '濑川'],
+        role: '主要篮球对手',
+        heroine: false,
+    },
+    '榊原怜央': {
+        aliases: ['榊原怜央', '榊原'],
+        role: '主要篮球对手',
+        heroine: false,
+    },
+    '黒川武尊': {
+        aliases: ['黒川武尊', '黑川武尊', '黒川', '黑川'],
+        role: '主要篮球对手',
+        heroine: false,
+    },
+    '久世圭介': {
+        aliases: ['久世圭介', '久世'],
+        role: '主要篮球对手',
+        heroine: false,
+    },
+};
+
+const RELATION_STAGE_CONFIG = {
+    '陌生': {
+        defaults: { closeness: 0, trust: 0, romance: 0 },
+        ranges:   { closeness: [0, 9], trust: [0, 9], romance: [0, 4] },
+        minimums: { closeness: 0, trust: 0, romance: 0 },
+        tone: '关系尚未建立。保持基本礼貌和明确边界，不默认私人熟悉感。'
+    },
+    '认识': {
+        defaults: { closeness: 10, trust: 5, romance: 0 },
+        ranges:   { closeness: [5, 24], trust: [0, 19], romance: [0, 9] },
+        minimums: { closeness: 5, trust: 0, romance: 0 },
+        tone: '已经记得对方并能自然打招呼，但私人了解仍有限。'
+    },
+    '普通同学': {
+        defaults: { closeness: 25, trust: 20, romance: 0 },
+        ranges:   { closeness: [15, 39], trust: [10, 34], romance: [0, 14] },
+        minimums: { closeness: 15, trust: 10, romance: 0 },
+        tone: '日常交流已经自然，可以围绕学校、社团和共同事务聊天，但私人领域仍有距离。'
+    },
+    '熟悉': {
+        defaults: { closeness: 40, trust: 35, romance: 5 },
+        ranges:   { closeness: [30, 54], trust: [25, 49], romance: [0, 19] },
+        minimums: { closeness: 30, trust: 25, romance: 0 },
+        tone: '彼此已经熟悉，说话更放松，能记住习惯和小事，也会自然延长一些对话。'
+    },
+    '朋友': {
+        defaults: { closeness: 55, trust: 50, romance: 10 },
+        ranges:   { closeness: [45, 69], trust: [40, 64], romance: [0, 29] },
+        minimums: { closeness: 45, trust: 40, romance: 0 },
+        tone: '属于真正的朋友。会主动联系、分享日常、互相帮忙，也能进行轻松私人交流。'
+    },
+    '亲近朋友': {
+        defaults: { closeness: 68, trust: 65, romance: 18 },
+        ranges:   { closeness: [60, 79], trust: [55, 79], romance: [5, 39] },
+        minimums: { closeness: 60, trust: 55, romance: 5 },
+        tone: '明显比普通朋友更亲近。存在较强依赖、优先级和私人信任，但不自动等于恋爱。'
+    },
+    '特殊关系': {
+        defaults: { closeness: 72, trust: 70, romance: 30 },
+        ranges:   { closeness: [65, 84], trust: [65, 84], romance: [20, 49] },
+        minimums: { closeness: 65, trust: 65, romance: 20 },
+        tone: '双方已经具有普通朋友以上的特殊性，会明显在意对方，但关系定义仍未完全明确。'
+    },
+    '暧昧': {
+        defaults: { closeness: 75, trust: 74, romance: 45 },
+        ranges:   { closeness: [70, 89], trust: [70, 89], romance: [35, 69] },
+        minimums: { closeness: 70, trust: 70, romance: 35 },
+        tone: '双方具有明显的特殊吸引与暧昧张力，主动靠近和在意增加，但尚未正式确认。'
+    },
+    '明确喜欢': {
+        defaults: { closeness: 78, trust: 78, romance: 65 },
+        ranges:   { closeness: [75, 94], trust: [75, 94], romance: [50, 89] },
+        minimums: { closeness: 75, trust: 75, romance: 50 },
+        tone: '喜欢已经成为明确事实。表达和关心应明显超越暧昧，但如果尚未确认交往，仍保留关系确认这一步。'
+    },
+    '恋爱关系': {
+        defaults: { closeness: 80, trust: 80, romance: 50 },
+        ranges:   { closeness: [80, 100], trust: [80, 100], romance: [50, 100] },
+        minimums: { closeness: 80, trust: 80, romance: 50 },
+        tone: '双方已经正式确认恋爱关系。日常互动应具有恋人之间的默认熟悉、关心、亲密和共同习惯，而不是继续按暧昧期相处。'
+    }
+};
+
+const RELATION_DEFAULT = { closeness: 0, trust: 0, romance: 0, stage: '陌生' };
+
+function getStageConfig(stage) {
+    return RELATION_STAGE_CONFIG[stage] || RELATION_STAGE_CONFIG['陌生'];
+}
+
+function inferRelationshipStage(closeness, trust, romance) {
+    const c = clamp100(closeness);
+    const t = clamp100(trust);
+    const r = clamp100(romance);
+
+    for (let i = REL_STAGES.length - 1; i >= 0; i--) {
+        const stage = REL_STAGES[i];
+        const min = getStageConfig(stage).minimums;
+        if (c >= min.closeness && t >= min.trust && r >= min.romance) return stage;
+    }
+    return '陌生';
+}
+
+function relationshipStageProgress(stage, closeness, trust, romance) {
+    const cfg = getStageConfig(stage);
+    const values = {
+        closeness: clamp100(closeness),
+        trust: clamp100(trust),
+        romance: clamp100(romance),
+    };
+    const dims = ['closeness', 'trust', 'romance'];
+    const parts = dims.map(key => {
+        const [lo, hi] = cfg.ranges[key];
+        if (hi <= lo) return values[key] >= hi ? 1 : 0;
+        return Math.max(0, Math.min(1, (values[key] - lo) / (hi - lo)));
+    });
+    return parts.reduce((a, b) => a + b, 0) / parts.length;
+}
+
+function relationshipIntensityLabel(stage, closeness, trust, romance) {
+    const p = relationshipStageProgress(stage, closeness, trust, romance);
+    if (p < 0.20) return '初段';
+    if (p < 0.50) return '稳定';
+    if (p < 0.80) return '深度';
+    return '极高';
+}
+
+function buildRelationshipTexture(stage, closeness, trust, romance) {
+    const intensity = relationshipIntensityLabel(stage, closeness, trust, romance);
+    const cfg = getStageConfig(stage);
+    const c = clamp100(closeness);
+    const t = clamp100(trust);
+    const r = clamp100(romance);
+
+    const closenessText =
+        c >= 90 ? '相处非常自然，主动联系、靠近、分享生活和一起行动都已经高度日常化。'
+      : c >= 75 ? '相处明显亲近，会主动创造相处时间并自然分享私人日常。'
+      : c >= 55 ? '相处舒服，主动交流和共同活动较自然。'
+      : c >= 30 ? '已经熟悉，可以自然延长对话和记住对方的小习惯。'
+      : '仍保留明显社交距离。';
+
+    const trustText =
+        t >= 90 ? '信任极高，愿意把脆弱、烦恼和重要私人事情交给对方，也会默认对方站在自己这边。'
+      : t >= 75 ? '信任很高，可以主动求助、坦白烦恼并接受对方介入私人事务。'
+      : t >= 55 ? '已经建立稳定信赖，遇到事情会考虑找对方。'
+      : t >= 30 ? '存在基础信任，但较私人的内容仍会保留。'
+      : '信任尚浅，不应默认分享敏感信息。';
+
+    const romanceText =
+        r >= 90 ? '恋爱情感极强，会明显想念、主动表达喜欢、寻求陪伴和恋人式亲密；害羞也不应抹掉坦率。'
+      : r >= 70 ? '恋爱情感很强，会频繁在意对方、主动靠近，并更愿意表达喜欢和需要。'
+      : r >= 50 ? '恋爱情感已经明确存在，应有超越普通朋友的在意、吸引和亲密倾向。'
+      : r >= 30 ? '存在明显特殊吸引和暧昧感，但表达仍可能谨慎。'
+      : r >= 10 ? '可能存在轻微心动或特殊关注，但不要过早写成恋爱。'
+      : '基本不以恋爱情感驱动行为。';
+
+    return {
+        intensity,
+        summary: `${stage}·${intensity}`,
+        stageTone: cfg.tone,
+        closenessText,
+        trustText,
+        romanceText,
+    };
+}
+
+function relationRangeText(stage) {
+    const cfg = getStageConfig(stage);
+    const r = cfg.ranges;
+    return `亲近 ${r.closeness[0]}–${r.closeness[1]} · 信任 ${r.trust[0]}–${r.trust[1]} · 恋爱 ${r.romance[0]}–${r.romance[1]}`;
+}
+
+
+function analyzeRelationshipBalance(closeness, trust, romance) {
+    const c = clamp100(closeness), t = clamp100(trust), r = clamp100(romance);
+    const dc = r - c, dt = r - t;
+    if (dc >= 45 || dt >= 45) return {
+        level: 'severe', label: '三维严重失衡',
+        text: '恋爱情感远高于亲近度/信任度。自然慢热发展通常不应长期出现；手动保存时AI会理解为“很喜欢，但现实关系与信任尚未跟上”，不会自动变成恋人。'
+    };
+    if (dc >= 30 || dt >= 30) return {
+        level: 'warning', label: '恋爱情感明显领先',
+        text: '可以作为特殊或手动状态存在，但自然剧情中应有明确原因；关系阶段仍按三维综合门槛判断。'
+    };
+    return { level:'normal', label:'三维关系协调', text:'三个维度处于可自然解释的范围内。' };
+}
+
+function relationshipSemanticProfile(stage, closeness, trust, romance) {
+    const c=clamp100(closeness), t=clamp100(trust), r=clamp100(romance);
+    const texture=buildRelationshipTexture(stage,c,t,r);
+    const balance=analyzeRelationshipBalance(c,t,r);
+    let combination='';
+    if ((r-c>=30 || r-t>=30) && r>=50) {
+        combination='恋爱情感显著领先于现实关系：可以非常在意、喜欢、想接近陈予哲，甚至具有强烈暗恋/单恋倾向；但亲近与信任尚未跟上，不能使用长期恋人式默认亲密、深层依赖或高度私人默契，也不能仅凭恋爱情感高就升级为恋爱关系。';
+    } else if (c>=80 && t>=80 && r<30) {
+        combination='高度亲近与信任、恋爱情感较低：更接近挚友、深度伙伴或高度信赖关系，不应因为很熟很信任就强行写成恋爱。';
+    } else if (stage==='恋爱关系') {
+        combination='双方已经正式交往；三个数值决定同一恋爱关系内部深浅。数值越高，相处越自然、信任越深、主动表达与恋人式亲密越明显。';
+    } else {
+        combination='按关系阶段与三维数值共同演绎，不把任一单项数值当成自动升级关系的充分条件。';
+    }
+    return {...texture,balance,combination};
+}
+
+let state = { ...DEFAULT_STATE };
+let panelOpen = false;
+let actionLock = false;
+let oneShotArmed = false;
+let oneShotClearTimer = null;
+let mvuReady = false;
+let refreshTimer = null;
+
+// v1.5：关系编辑器的“脏状态”。
+// 用户一旦开始输入，就暂停自动把 MVU 旧值重新灌回输入框。
+let relationEditorDirty = false;
+
+function ctx() {
+    return window.SillyTavern?.getContext?.();
+}
+
+function notify(message, type = 'info') {
+    if (window.toastr?.[type]) window.toastr[type](message, '日比谷导演面板');
+    else console.log(`[${EXT}] ${message}`);
+}
+
+function esc(s) {
+    return String(s ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+}
+
+function cloneData(value) {
+    try { return structuredClone(value); }
+    catch { return JSON.parse(JSON.stringify(value)); }
+}
+
+function getPath(obj, path) {
+    return String(path).split('.').reduce((acc, key) => acc == null ? undefined : acc[key], obj);
+}
+
+function setPath(obj, path, value) {
+    const keys = String(path).split('.');
+    let cur = obj;
+    for (let i = 0; i < keys.length - 1; i++) {
+        const k = keys[i];
+        if (!cur[k] || typeof cur[k] !== 'object') cur[k] = {};
+        cur = cur[k];
+    }
+    cur[keys[keys.length - 1]] = value;
+}
+
+function clamp100(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+// ============================================================
+// MVU：v1.3 改为官方接口直接读取，不再依赖聊天状态栏 DOM
+// ============================================================
+
+async function waitForMvu(timeoutMs = 15000) {
+    if (globalThis.Mvu?.getMvuData) {
+        mvuReady = true;
+        return true;
+    }
+
+    try {
+        if (typeof globalThis.waitGlobalInitialized === 'function') {
+            await Promise.race([
+                globalThis.waitGlobalInitialized('Mvu'),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('MVU wait timeout')), timeoutMs))
+            ]);
+        }
+    } catch (e) {
+        console.warn(`[${EXT}] waitGlobalInitialized failed/timeout`, e);
+    }
+
+    const started = Date.now();
+    while (Date.now() - started < timeoutMs) {
+        if (globalThis.Mvu?.getMvuData) {
+            mvuReady = true;
+            return true;
+        }
+        await new Promise(r => setTimeout(r, 250));
+    }
+
+    mvuReady = false;
+    return false;
+}
+
+function getLatestMvuData() {
+    if (!globalThis.Mvu?.getMvuData) return null;
+
+    try {
+        // MVU 官方文档：message_id:-1 = 最新楼层
+        return globalThis.Mvu.getMvuData({ type: 'message', message_id: -1 });
+    } catch (e) {
+        console.warn(`[${EXT}] Mvu.getMvuData(-1) failed`, e);
+        return null;
+    }
+}
+
+function getLatestStatData() {
+    return getLatestMvuData()?.stat_data ?? null;
+}
+
+async function replaceLatestMvuData(nextVariables) {
+    if (!globalThis.Mvu?.replaceMvuData) {
+        throw new Error('Mvu.replaceMvuData 尚未初始化');
+    }
+
+    await globalThis.Mvu.replaceMvuData(
+        nextVariables,
+        { type: 'message', message_id: -1 }
+    );
+}
+
+async function updateMvu(pathsToValues) {
+    const variables=getLatestMvuData();
+    if(!variables?.stat_data){notify('没有读取到最新楼层的 stat_data。先确认 MVU 已初始化并生成至少一条回复。','warning'); return false;}
+    const next=cloneData(variables);
+    for(const [path,value] of Object.entries(pathsToValues)) setPath(next.stat_data,path,value);
+    try{
+        await replaceLatestMvuData(next);
+        relationEditorDirty=false; renderWorldStatus(); renderRelationEditor(true); renderRelationshipOverrideState();
+        await applyPersistentPrompt();
+        return true;
+    }catch(e){console.error(`[${EXT}] replaceLatestMvuData failed`,e); notify(`MVU 写入失败：${e?.message??e}`,'error'); return false;}
+}
+
+function getNarrativeChatMessageCount() {
+    const context = ctx();
+    const chat = Array.isArray(context?.chat) ? context.chat : [];
+    return chat.filter(message => !message?.is_system).length;
+}
+
+function isExactGameStartWorldTime(stat) {
+    const world = stat?.世界状态 || {};
+    return (
+        String(world.date || '').trim() === GAME_START_WORLD.date &&
+        String(world.weekday || '').trim() === GAME_START_WORLD.weekday &&
+        String(world.time || '').trim() === GAME_START_WORLD.time
+    );
+}
+
+async function ensureGameStartWorldTimeBaseline() {
+    if (state.gameStartBaselineApplied) return false;
+
+    const variables = getLatestMvuData();
+    if (!variables?.stat_data) return false;
+
+    const stat = variables.stat_data;
+    const world = stat?.世界状态 || {};
+    const narrativeCount = getNarrativeChatMessageCount();
+
+    // SillyTavern新聊天通常只有角色开场白，或开场白 + 玩家第一条输入。
+    // 在这个窗口里，无论旧模板曾写成什么日期，都以用户最终确认的游戏起点为准。
+    const isOpeningWindow = narrativeCount <= 2;
+
+    const currentDate = String(world.date || '').trim();
+    const currentTime = String(world.time || '').trim();
+    const dm = currentDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const tm = currentTime.match(/^(\d{1,2}):(\d{2})/);
+
+    let current = null;
+    if (dm && tm) {
+        current = new Date(
+            Number(dm[1]),
+            Number(dm[2]) - 1,
+            Number(dm[3]),
+            Number(tm[1]),
+            Number(tm[2]),
+            0,
+            0
+        );
+    }
+
+    const start = new Date(2026, 2, 28, 15, 30, 0, 0);
+    const mustClampToStart = !current || current.getTime() < start.getTime();
+    const shouldWrite =
+        (isOpeningWindow && !isExactGameStartWorldTime(stat)) ||
+        (!isOpeningWindow && mustClampToStart);
+
+    try {
+        if (shouldWrite) {
+            const next = cloneData(variables);
+            setPath(next.stat_data, '世界状态.date', GAME_START_WORLD.date);
+            setPath(next.stat_data, '世界状态.weekday', GAME_START_WORLD.weekday);
+            setPath(next.stat_data, '世界状态.time', GAME_START_WORLD.time);
+            await replaceLatestMvuData(next);
+            console.info(`[${EXT}] game start world time calibrated to ${GAME_START_WORLD.date} ${GAME_START_WORLD.weekday} ${GAME_START_WORLD.time}`);
+        }
+
+        state.gameStartBaselineApplied = true;
+        await saveStateToMetadata();
+        return shouldWrite;
+    } catch (error) {
+        console.warn(`[${EXT}] game start baseline calibration failed`, error);
+        return false;
+    }
+}
+
+
+// ============================================================
+// 人物图鉴多图相册
+// 第1页 = 现有封面图 + 人物资料
+// 第2页以后 = 纯图片浏览
+// ============================================================
+
+function galleryEscapeRegex(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getGalleryStemFromUrl(url) {
+    try {
+        const parsed = new URL(url, window.location.href);
+        const filename = decodeURIComponent(parsed.pathname.split('/').pop() || '');
+        return filename.replace(/\.(png|jpe?g|webp)$/i, '');
+    } catch {
+        const filename = String(url || '').split('/').pop() || '';
+        return filename.replace(/\.(png|jpe?g|webp)(\?.*)?$/i, '');
+    }
+}
+
+function getGalleryFilenameFromUrl(url) {
+    try {
+        const parsed = new URL(url, window.location.href);
+        return decodeURIComponent(parsed.pathname.split('/').pop() || '');
+    } catch {
+        return decodeURIComponent(
+            (String(url || '').split('/').pop() || '').split('?')[0]
+        );
+    }
+}
+
+function stripGalleryVersion(url) {
+    return String(url || '').split('?')[0];
+}
+
+function clearCharacterCoverCache() {
+    galleryCoverIndexCache = null;
+    galleryCoverIndexFetchedAt = 0;
+}
+
+async function fetchCharacterCoverIndex(force = false) {
+    const fresh =
+        galleryCoverIndexCache &&
+        galleryCoverIndexFetchedAt &&
+        (Date.now() - galleryCoverIndexFetchedAt) < GALLERY_COVER_CACHE_TTL;
+
+    if (fresh && !force) {
+        return galleryCoverIndexCache;
+    }
+
+    const api =
+        `https://api.github.com/repos/${GALLERY_REPO.owner}/${GALLERY_REPO.repo}/contents/${GALLERY_REPO.folder}?ref=${GALLERY_REPO.branch}`;
+
+    const response = await fetch(api, {
+        method: 'GET',
+        headers: {
+            'Accept': 'application/vnd.github+json',
+        },
+        cache: 'no-store',
+    });
+
+    if (!response.ok) {
+        throw new Error(`GitHub人物封面目录读取失败：HTTP ${response.status}`);
+    }
+
+    const payload = await response.json();
+    if (!Array.isArray(payload)) {
+        throw new Error('GitHub人物封面目录返回格式异常');
+    }
+
+    const imagePattern = /\.(png|jpe?g|webp)$/i;
+    const index = new Map();
+
+    payload.forEach(item => {
+        if (
+            item?.type === 'file' &&
+            typeof item?.name === 'string' &&
+            imagePattern.test(item.name)
+        ) {
+            index.set(item.name, {
+                name: item.name,
+                sha: item.sha || '',
+            });
+        }
+    });
+
+    galleryCoverIndexCache = index;
+    galleryCoverIndexFetchedAt = Date.now();
+    return index;
+}
+
+function applyCharacterCoverUrl(card, url) {
+    const state = card?._hibiyaGallery;
+    if (!card || !state || !url) return;
+
+    state.coverUrl = url;
+
+    if (Array.isArray(state.images) && state.images.length) {
+        state.images[0] = {
+            ...state.images[0],
+            name: state.coverFilename,
+            url,
+            cover: true,
+        };
+    }
+
+    // 同时更新人物列表缩略图、详情页大封面和封面缩略图。
+    card.querySelectorAll('.stx-book-thumb img, .stx-book-art img, .hibiya-gallery-thumb.is-cover img')
+        .forEach(img => {
+            const currentFilename = getGalleryFilenameFromUrl(img.getAttribute('src') || '');
+            if (currentFilename === state.coverFilename) {
+                img.src = url;
+            }
+        });
+}
+
+async function refreshCharacterCoverForCard(card) {
+    const state = card?._hibiyaGallery;
+    if (!state?.coverFilename) return false;
+
+    const index = await fetchCharacterCoverIndex(false);
+    const file = index.get(state.coverFilename);
+    if (!file) return false;
+
+    const base = state.coverBaseUrl || stripGalleryVersion(state.coverUrl);
+    state.coverBaseUrl = base;
+
+    const version = file.sha || Date.now();
+    const url = `${base}?v=${encodeURIComponent(version)}`;
+    applyCharacterCoverUrl(card, url);
+    return true;
+}
+
+async function refreshCharacterCoversForCards(cards, force = false) {
+    if (!Array.isArray(cards) || !cards.length) return;
+
+    try {
+        const index = await fetchCharacterCoverIndex(force);
+
+        cards.forEach(card => {
+            const state = card?._hibiyaGallery;
+            if (!state?.coverFilename) return;
+
+            const file = index.get(state.coverFilename);
+            if (!file) return;
+
+            const base = state.coverBaseUrl || stripGalleryVersion(state.coverUrl);
+            state.coverBaseUrl = base;
+            const version = file.sha || Date.now();
+            applyCharacterCoverUrl(
+                card,
+                `${base}?v=${encodeURIComponent(version)}`
+            );
+        });
+    } catch (error) {
+        // GitHub API 临时不可用时保留现有封面，不影响人物图鉴本体。
+        console.warn(`[${EXT}] character cover refresh failed`, error);
+    }
+}
+
+async function fetchGalleryFolderFiles(stem, force = false) {
+    if (!stem) return [];
+
+    if (galleryFolderCache.has(stem) && !force) {
+        return galleryFolderCache.get(stem);
+    }
+
+    const promise = (async () => {
+        const folder =
+            `${GALLERY_REPO.folder}/albums/${encodeURIComponent(stem)}`;
+
+        const api =
+            `https://api.github.com/repos/${GALLERY_REPO.owner}/${GALLERY_REPO.repo}/contents/${folder}?ref=${GALLERY_REPO.branch}`;
+
+        const response = await fetch(api, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/vnd.github+json',
+            },
+            cache: 'no-store',
+        });
+
+        if (response.status === 404) {
+            return [];
+        }
+
+        if (!response.ok) {
+            throw new Error(`GitHub图库目录读取失败：HTTP ${response.status}`);
+        }
+
+        const payload = await response.json();
+
+        if (!Array.isArray(payload)) {
+            throw new Error('GitHub图库目录返回格式异常');
+        }
+
+        return payload
+            .filter(item =>
+                item?.type === 'file' &&
+                typeof item?.name === 'string' &&
+                item.name !== '.gitkeep'
+            )
+            .map(item => ({
+                name: item.name,
+                sha: item.sha || '',
+            }));
+    })();
+
+    galleryFolderCache.set(stem, promise);
+
+    try {
+        return await promise;
+    } catch (error) {
+        galleryFolderCache.delete(stem);
+        throw error;
+    }
+}
+
+function galleryImageExists(url) {
+    return new Promise(resolve => {
+        const img = new Image();
+        let finished = false;
+
+        const done = value => {
+            if (finished) return;
+            finished = true;
+            img.onload = null;
+            img.onerror = null;
+            resolve(value);
+        };
+
+        img.onload = () => done(true);
+        img.onerror = () => done(false);
+        img.src = `${url}${url.includes('?') ? '&' : '?'}gallery_probe=${Date.now()}`;
+
+        setTimeout(() => done(false), 6000);
+    });
+}
+
+async function fallbackProbeGalleryFiles(stem) {
+    // v1.9.2 已允许任意文件名。
+    // 任意文件名无法通过“猜URL”方式可靠发现，因此图库发现以 GitHub 目录 API 为准。
+    // 保留此函数仅为向后兼容，不再实际使用。
+    return [];
+}
+
+async function discoverGalleryFiles(stem, force = false) {
+    let files = [];
+
+    try {
+        files = await fetchGalleryFolderFiles(stem, force);
+    } catch (error) {
+        console.warn(
+            `[${EXT}] GitHub gallery folder listing failed for ${stem}`,
+            error
+        );
+        throw error;
+    }
+
+    const imagePattern = /\.(png|jpe?g|webp)$/i;
+
+    return files
+        .map(item => {
+            // 兼容旧缓存结构（字符串）和新结构（{name, sha}）
+            if (typeof item === 'string') {
+                return { name: item, sha: '' };
+            }
+            return item || {};
+        })
+        .filter(item =>
+            typeof item.name === 'string' &&
+            imagePattern.test(item.name)
+        )
+        .map(item => {
+            const base =
+                `${GALLERY_CDN_BASE}albums/${encodeURIComponent(stem)}/${encodeURIComponent(item.name)}`;
+
+            return {
+                name: item.name,
+                sha: item.sha || '',
+                // GitHub每次文件内容改变都会产生新的 blob SHA。
+                // 加到查询参数里，避免 jsDelivr / WebView 继续显示旧缓存。
+                url: item.sha
+                    ? `${base}?v=${encodeURIComponent(item.sha)}`
+                    : `${base}?v=${Date.now()}`,
+            };
+        })
+        .sort((a, b) =>
+            a.name.localeCompare(
+                b.name,
+                'zh-CN',
+                {
+                    numeric: true,
+                    sensitivity: 'base',
+                }
+            )
+        );
+}
+
+function setGalleryPage(card, index) {
+    const state = card._hibiyaGallery;
+    if (!state) return;
+
+    const max = state.images.length;
+    const safeIndex = Math.max(0, Math.min(max - 1, Number(index) || 0));
+    state.index = safeIndex;
+
+    const coverPage = card.querySelector('.hibiya-gallery-cover-page');
+    const photoPage = card.querySelector('.hibiya-gallery-photo-page');
+    const photoImg = card.querySelector('.hibiya-gallery-photo-img');
+    const counter = card.querySelector('.hibiya-gallery-counter');
+    const prev = card.querySelector('.hibiya-gallery-prev');
+    const next = card.querySelector('.hibiya-gallery-next');
+    const controls = card.querySelector('.hibiya-gallery-controls');
+
+    const isCover = safeIndex === 0;
+
+    if (coverPage) coverPage.hidden = !isCover;
+    if (photoPage) photoPage.hidden = isCover;
+
+    if (!isCover && photoImg) {
+        const selected = state.images[safeIndex];
+        photoImg.src = selected.url;
+        photoImg.alt = `${state.name} 图片 ${safeIndex + 1}`;
+    }
+
+    if (counter) {
+        counter.textContent = `${safeIndex + 1} / ${max}`;
+    }
+
+    if (prev) prev.disabled = safeIndex <= 0;
+    if (next) next.disabled = safeIndex >= max - 1;
+
+    if (controls) {
+        controls.classList.toggle('is-single', max <= 1);
+    }
+
+    card.dataset.galleryPage = String(safeIndex);
+}
+
+function renderGalleryThumbnails(card) {
+    const state = card._hibiyaGallery;
+    const strip = card.querySelector('.hibiya-gallery-thumbs');
+    if (!state || !strip) return;
+
+    strip.innerHTML = '';
+
+    // 封面缩略图
+    const coverButton = document.createElement('button');
+    coverButton.type = 'button';
+    coverButton.className = 'hibiya-gallery-thumb is-cover';
+    coverButton.dataset.galleryIndex = '0';
+    coverButton.innerHTML =
+        `<img src="${state.coverUrl}" alt="${state.name} 封面">`;
+    strip.appendChild(coverButton);
+
+    state.images.slice(1).forEach((image, offset) => {
+        const index = offset + 1;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'hibiya-gallery-thumb';
+        button.dataset.galleryIndex = String(index);
+        button.innerHTML =
+            `<img src="${image.url}" alt="${state.name} 图片 ${index + 1}">`;
+        strip.appendChild(button);
+    });
+
+    strip.querySelectorAll('.hibiya-gallery-thumb').forEach(button => {
+        button.addEventListener('click', () => {
+            setGalleryPage(card, Number(button.dataset.galleryIndex));
+        });
+    });
+}
+
+function updateGalleryThumbActiveState(card) {
+    const state = card._hibiyaGallery;
+    if (!state) return;
+
+    card.querySelectorAll('.hibiya-gallery-thumb').forEach(button => {
+        button.classList.toggle(
+            'is-active',
+            Number(button.dataset.galleryIndex) === state.index
+        );
+    });
+}
+
+async function loadGalleryImagesForCard(card, force = false) {
+    const state = card._hibiyaGallery;
+    if (!state || (state.loaded && !force) || state.loading) return;
+
+    state.loading = true;
+
+    const loading = card.querySelector('.hibiya-gallery-loading');
+    const refresh = card.querySelector('.hibiya-gallery-refresh');
+
+    if (loading) {
+        loading.hidden = false;
+        loading.textContent = '正在读取图库…';
+    }
+    if (refresh) refresh.disabled = true;
+
+    try {
+        // 封面与相册使用同一套“内容变化 => URL变化”的缓存策略。
+        // 若 GitHub API 临时失败，仅跳过封面刷新，不阻断相册读取。
+        try {
+            await refreshCharacterCoverForCard(card);
+        } catch (error) {
+            console.warn(`[${EXT}] cover refresh failed for ${state.stem}`, error);
+        }
+
+        const extras = await discoverGalleryFiles(state.stem, force);
+
+        state.images = [
+            {
+                name: state.coverFilename,
+                url: state.coverUrl,
+                cover: true,
+            },
+            ...extras.filter(item => item.url !== state.coverUrl),
+        ];
+
+        state.loaded = true;
+        state.lastChecked = Date.now();
+        state.index = Math.min(state.index, state.images.length - 1);
+
+        renderGalleryThumbnails(card);
+        setGalleryPage(card, state.index);
+        updateGalleryThumbActiveState(card);
+
+        if (loading) {
+            loading.hidden = state.images.length > 1;
+            loading.textContent =
+                state.images.length > 1
+                    ? ''
+                    : '目前只有封面图';
+        }
+    } catch (error) {
+        console.error(`[${EXT}] gallery load failed`, error);
+
+        if (loading) {
+            loading.hidden = false;
+            loading.textContent = '图库读取失败，封面仍可正常查看';
+        }
+    } finally {
+        state.loading = false;
+        if (refresh) refresh.disabled = false;
+    }
+}
+
+function closeCharacterGallery(card) {
+    if (card?.tagName === 'DETAILS') {
+        card.open = false;
+    }
+}
+
+function upgradeCharacterGalleryCard(card) {
+    if (!card || card.dataset.galleryUpgraded === '1') return;
+
+    const name =
+        card.querySelector('.stx-book-name')?.textContent?.trim() ||
+        '人物';
+
+    const detail = card.querySelector(':scope > .stx-book-detail');
+    const coverImg =
+        detail?.querySelector('.stx-book-art img') ||
+        card.querySelector('.stx-book-thumb img');
+
+    if (!detail || !coverImg) return;
+
+    const coverUrl = coverImg.getAttribute('src') || '';
+    const coverFilename = decodeURIComponent(
+        coverUrl.split('/').pop()?.split('?')[0] || ''
+    );
+    const stem = getGalleryStemFromUrl(coverUrl);
+
+    const originalChildren = Array.from(detail.childNodes);
+
+    detail.innerHTML = '';
+    detail.classList.add('hibiya-gallery-detail');
+
+    const shell = document.createElement('div');
+    shell.className = 'hibiya-gallery-shell';
+
+    const header = document.createElement('div');
+    header.className = 'hibiya-gallery-header';
+    header.innerHTML = `
+        <button type="button" class="hibiya-gallery-back">← 返回人物图鉴</button>
+        <strong class="hibiya-gallery-name"></strong>
+        <button type="button" class="hibiya-gallery-refresh" title="重新读取GitHub图库">↻</button>
+    `;
+    header.querySelector('.hibiya-gallery-name').textContent = name;
+
+    const viewport = document.createElement('div');
+    viewport.className = 'hibiya-gallery-viewport';
+
+    const coverPage = document.createElement('div');
+    coverPage.className = 'hibiya-gallery-cover-page';
+
+    originalChildren.forEach(node => coverPage.appendChild(node));
+
+    const photoPage = document.createElement('div');
+    photoPage.className = 'hibiya-gallery-photo-page';
+    photoPage.hidden = true;
+    photoPage.innerHTML = `
+        <img class="hibiya-gallery-photo-img" alt="">
+    `;
+
+    viewport.appendChild(coverPage);
+    viewport.appendChild(photoPage);
+
+    const controls = document.createElement('div');
+    controls.className = 'hibiya-gallery-controls is-single';
+    controls.innerHTML = `
+        <button type="button" class="hibiya-gallery-nav hibiya-gallery-prev" aria-label="上一张">‹</button>
+        <span class="hibiya-gallery-counter">1 / 1</span>
+        <button type="button" class="hibiya-gallery-nav hibiya-gallery-next" aria-label="下一张">›</button>
+    `;
+
+    const thumbs = document.createElement('div');
+    thumbs.className = 'hibiya-gallery-thumbs';
+
+    const loading = document.createElement('div');
+    loading.className = 'hibiya-gallery-loading';
+    loading.textContent = '相册尚未读取';
+
+    shell.appendChild(header);
+    shell.appendChild(viewport);
+    shell.appendChild(controls);
+    shell.appendChild(thumbs);
+    shell.appendChild(loading);
+    detail.appendChild(shell);
+
+    card._hibiyaGallery = {
+        name,
+        stem,
+        coverUrl,
+        coverBaseUrl: stripGalleryVersion(coverUrl),
+        coverFilename,
+        images: [
+            {
+                name: coverFilename,
+                url: coverUrl,
+                cover: true,
+            },
+        ],
+        index: 0,
+        loaded: false,
+        loading: false,
+        lastChecked: 0,
+    };
+
+    card.dataset.galleryUpgraded = '1';
+
+    renderGalleryThumbnails(card);
+    setGalleryPage(card, 0);
+    updateGalleryThumbActiveState(card);
+
+    const back = card.querySelector('.hibiya-gallery-back');
+    const refresh = card.querySelector('.hibiya-gallery-refresh');
+    const prev = card.querySelector('.hibiya-gallery-prev');
+    const next = card.querySelector('.hibiya-gallery-next');
+
+    back?.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        closeCharacterGallery(card);
+    });
+
+    refresh?.addEventListener('click', async event => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        galleryFolderCache.delete(card._hibiyaGallery.stem);
+        clearCharacterCoverCache();
+        card._hibiyaGallery.loaded = false;
+        await loadGalleryImagesForCard(card, true);
+    });
+
+    prev?.addEventListener('click', event => {
+        event.preventDefault();
+        setGalleryPage(card, card._hibiyaGallery.index - 1);
+        updateGalleryThumbActiveState(card);
+    });
+
+    next?.addEventListener('click', event => {
+        event.preventDefault();
+        setGalleryPage(card, card._hibiyaGallery.index + 1);
+        updateGalleryThumbActiveState(card);
+    });
+
+    // 图片页支持鼠标滚轮横向/触摸板轻微切换不做自动处理，
+    // 避免误翻。仅支持按钮、缩略图和键盘方向键。
+    card.addEventListener('keydown', event => {
+        if (!card.open) return;
+
+        if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            setGalleryPage(card, card._hibiyaGallery.index - 1);
+            updateGalleryThumbActiveState(card);
+        }
+
+        if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            setGalleryPage(card, card._hibiyaGallery.index + 1);
+            updateGalleryThumbActiveState(card);
+        }
+    });
+
+    card.addEventListener('toggle', async () => {
+        if (!card.open) return;
+
+        // 同一人物分类里只展开一个人物，避免详情互相挤压。
+        const grid = card.closest('.stx-book-grid');
+        grid?.querySelectorAll(':scope > .stx-book-char[open]').forEach(other => {
+            if (other !== card) other.open = false;
+        });
+
+        const stale =
+            !card._hibiyaGallery.lastChecked ||
+            (Date.now() - card._hibiyaGallery.lastChecked) > 30000;
+
+        if (stale) {
+            galleryFolderCache.delete(card._hibiyaGallery.stem);
+            clearCharacterCoverCache();
+            card._hibiyaGallery.loaded = false;
+        }
+
+        await loadGalleryImagesForCard(card, stale);
+    });
+}
+
+async function refreshAllCharacterGalleries({ openOnly = false } = {}) {
+    // 清空相册与封面缓存。封面根目录只请求一次，然后统一刷新所有人物。
+    galleryFolderCache.clear();
+    clearCharacterCoverCache();
+
+    const host = document.getElementById('hibiya-status-host');
+    if (!host) return;
+
+    const cards = Array.from(host.querySelectorAll('.stx-book-char'))
+        .filter(card => card?._hibiyaGallery);
+
+    // 即使人物相册尚未打开，也刷新列表缩略图和详情封面。
+    await refreshCharacterCoversForCards(cards, true);
+
+    const targets = openOnly
+        ? cards.filter(card => card.open)
+        : cards.filter(card => card._hibiyaGallery.loaded || card.open);
+
+    for (const card of targets) {
+        try {
+            card._hibiyaGallery.loaded = false;
+            await loadGalleryImagesForCard(card, true);
+        } catch (error) {
+            console.warn(`[${EXT}] refresh gallery failed`, error);
+        }
+    }
+}
+
+function initCharacterGallery() {
+    const host = document.getElementById('hibiya-status-host');
+    if (!host) return;
+
+    const cards = Array.from(host.querySelectorAll('.stx-book-char'));
+    cards.forEach(card => {
+        upgradeCharacterGalleryCard(card);
+    });
+
+    // 面板首次创建/重新渲染时也主动检查封面版本。
+    // 30 秒内复用同一次 characters 根目录结果，避免频繁请求 GitHub API。
+    void refreshCharacterCoversForCards(
+        cards.filter(card => card?._hibiyaGallery),
+        false
+    );
+}
+
+
+// ============================================================
+// v2.2 近期重要日程
+// ============================================================
+
+const IMPORTANT_EVENTS = [
+    // 2026 关东大会东京预选
+    {date:'2026-04-12', type:'basketball', tournament:'关东大会东京预选', title:'关东大会东京预选 · 首个比赛日'},
+    {date:'2026-04-19', type:'basketball', tournament:'关东大会东京预选', title:'关东大会东京预选 · 后续比赛日'},
+    {date:'2026-04-26', type:'basketball', tournament:'关东大会东京预选', title:'关东大会东京预选 · 后续比赛日'},
+    {date:'2026-04-29', type:'basketball', tournament:'关东大会东京预选', title:'关东大会东京预选 · 后续比赛日'},
+    {date:'2026-05-03', type:'basketball', tournament:'关东大会东京预选', title:'关东大会东京预选 · 决赛阶段'},
+    {date:'2026-05-04', type:'basketball', tournament:'关东大会东京预选', title:'关东大会东京预选 · 决赛阶段'},
+    {date:'2026-05-05', type:'basketball', tournament:'关东大会东京预选', title:'关东大会东京预选 · 最终日'},
+
+    // 日比谷官方校内活动
+    {date:'2026-05-08', type:'school', title:'日比谷高校 · 体育大会'},
+    {date:'2026-06-18', type:'school', title:'日比谷高校 · 合唱祭'},
+    {date:'2026-09-12', type:'school', title:'第51回星陵祭 · 第1日'},
+    {date:'2026-09-13', type:'school', title:'第51回星陵祭 · 第2日'},
+
+    // 关东大会本大会：仅取得资格后出现
+    {date:'2026-06-06', type:'basketball', tournament:'关东大会', qualification:'关东大会', title:'关东大会 · 第1日（宇都宫）'},
+    {date:'2026-06-07', type:'basketball', tournament:'关东大会', qualification:'关东大会', title:'关东大会 · 第2日（宇都宫）'},
+
+    // Inter-High 东京预选
+    {date:'2026-05-24', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 首个比赛日'},
+    {date:'2026-05-31', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 后续比赛日'},
+    {date:'2026-06-07', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 后续比赛日'},
+    {date:'2026-06-14', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 后续比赛日'},
+    {date:'2026-06-20', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 后续比赛日'},
+    {date:'2026-06-21', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 后续比赛日'},
+    {date:'2026-06-26', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 最终四强阶段'},
+    {date:'2026-06-27', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 最终四强阶段'},
+    {date:'2026-06-28', type:'basketball', tournament:'Inter-High东京预选', title:'Inter-High东京预选 · 最终日'},
+
+    // 全国IH：取得资格后出现
+    {date:'2026-07-27', type:'basketball', tournament:'全国Inter-High', qualification:'全国Inter-High', title:'全国Inter-High · 开幕'},
+    {date:'2026-07-28', type:'basketball', tournament:'全国Inter-High', qualification:'全国Inter-High', title:'全国Inter-High · 比赛开始'},
+    {date:'2026-08-02', type:'basketball', tournament:'全国Inter-High', qualification:'全国Inter-High', title:'全国Inter-High · 最终日'},
+
+    // 秋季赛事
+    {date:'2026-10-18', type:'basketball', tournament:'新人战支部预选', title:'新人战支部预选 · 开始'},
+    {date:'2026-11-15', type:'basketball', tournament:'新人战支部预选', title:'新人战支部预选 · 最终日'},
+    {date:'2026-10-25', type:'basketball', tournament:'Winter Cup东京第二次预选', title:'Winter Cup东京第二次预选 · 开始'},
+    {date:'2026-11-08', type:'basketball', tournament:'Winter Cup东京第二次预选', title:'Winter Cup东京第二次预选 · 最终日'},
+
+    // Winter Cup全国赛：取得资格后出现
+    {date:'2026-12-23', type:'basketball', tournament:'Winter Cup全国赛', qualification:'Winter Cup全国赛', title:'Winter Cup全国赛 · 开始'},
+    {date:'2026-12-29', type:'basketball', tournament:'Winter Cup全国赛', qualification:'Winter Cup全国赛', title:'Winter Cup全国赛 · 最终日'},
+
+    // 2027
+    {date:'2027-01-09', type:'basketball', tournament:'新人战本大会', title:'新人战本大会 · 开始'},
+    {date:'2027-01-24', type:'basketball', tournament:'新人战本大会', title:'新人战本大会 · 最终日'},
+    {date:'2027-02-06', type:'basketball', tournament:'关东新人大会', qualification:'关东新人大会', title:'关东新人大会 · 第1日'},
+    {date:'2027-02-07', type:'basketball', tournament:'关东新人大会', qualification:'关东新人大会', title:'关东新人大会 · 第2日'},
+];
+
+function parseDateUtc(dateText) {
+    const match = String(dateText || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return null;
+
+    return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function daysBetweenDates(fromDate, toDate) {
+    const a = parseDateUtc(fromDate);
+    const b = parseDateUtc(toDate);
+    if (a === null || b === null) return null;
+    return Math.round((b - a) / 86400000);
+}
+
+function parseNameSet(value) {
+    const text = String(value ?? '').trim();
+    if (!text || /^(无|暂无|none|null)$/i.test(text)) return new Set();
+
+    return new Set(
+        text.split(/[、,，;；|/\n]+/)
+            .map(item => item.trim())
+            .filter(Boolean)
+    );
+}
+
+function nameSetContainsLoose(set, target) {
+    if (!target) return false;
+    for (const value of set) {
+        if (value === target || value.includes(target) || target.includes(value)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function tournamentMatches(a, b) {
+    const x = String(a ?? '').trim();
+    const y = String(b ?? '').trim();
+    if (!x || !y || x === '无' || y === '无') return false;
+    return x === y || x.includes(y) || y.includes(x);
+}
+
+function getVisibleImportantEvents(stat, limit = 6) {
+    const world = stat?.世界状态 || {};
+    const tournament = stat?.篮球赛事状态 || {};
+
+    const today = String(world.date || '');
+    if (!today) return [];
+
+    const eliminated = parseNameSet(tournament.eliminated_competitions);
+    const qualified = parseNameSet(tournament.qualified_competitions);
+
+    return IMPORTANT_EVENTS
+        .filter(event => {
+            const diff = daysBetweenDates(today, event.date);
+            if (diff === null || diff < 0) return false;
+
+            if (event.tournament) {
+                const eliminatedByList = nameSetContainsLoose(eliminated, event.tournament);
+                const eliminatedCurrent =
+                    tournamentMatches(tournament.competition, event.tournament) &&
+                    String(tournament.status || '') === '淘汰';
+
+                if (eliminatedByList || eliminatedCurrent) return false;
+            }
+
+            if (event.qualification) {
+                if (!nameSetContainsLoose(qualified, event.qualification)) return false;
+            }
+
+            return true;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .slice(0, limit)
+        .map(event => {
+            const diff = daysBetweenDates(today, event.date);
+            let title = event.title;
+            let subtitle = event.type === 'basketball' ? '篮球赛事' : '学校活动';
+
+            const sameTournament =
+                event.tournament &&
+                tournamentMatches(tournament.competition, event.tournament);
+
+            const sameNextDate =
+                sameTournament &&
+                String(tournament.next_match_date || '') === event.date;
+
+            if (sameNextDate) {
+                const round = String(tournament.round || '').trim();
+                const opponent = String(tournament.opponent || '').trim();
+
+                if (round && round !== '无') {
+                    title = `${event.tournament} · ${round}`;
+                }
+
+                if (opponent && opponent !== '无') {
+                    subtitle = `对阵 ${opponent} · 单场淘汰`;
+                }
+            }
+
+            return {
+                ...event,
+                diff,
+                displayTitle: title,
+                subtitle,
+            };
+        });
+}
+
+function renderImportantSchedule() {
+    const host = document.getElementById('hibiya-important-schedule');
+    const nextHost = document.getElementById('hibiya-next-important-event');
+    if (!host || !nextHost) return;
+
+    const stat = getLatestStatData();
+
+    if (!stat) {
+        nextHost.innerHTML = `<div class="hibiya-schedule-empty">暂无MVU数据。</div>`;
+        host.innerHTML = '';
+        return;
+    }
+
+    const events = getVisibleImportantEvents(stat, 6);
+
+    if (!events.length) {
+        nextHost.innerHTML = `<div class="hibiya-schedule-empty">当前没有已登记的未来重要日程。</div>`;
+        host.innerHTML = '';
+        return;
+    }
+
+    const first = events[0];
+    const distance =
+        first.diff === 0
+            ? '今天'
+            : first.diff === 1
+                ? '明天'
+                : `距离 ${first.diff} 天`;
+
+    nextHost.innerHTML = `
+        <div class="hibiya-next-event-date">${esc(first.date)}</div>
+        <div class="hibiya-next-event-main">${esc(first.displayTitle)}</div>
+        <div class="hibiya-next-event-meta">${esc(distance)} · ${esc(first.subtitle)}</div>
+    `;
+
+    host.innerHTML = events.slice(1).map(event => {
+        const distanceText =
+            event.diff === 0 ? '今天' :
+            event.diff === 1 ? '明天' :
+            `${event.diff}天`;
+
+        return `
+            <article class="hibiya-schedule-row">
+                <div class="hibiya-schedule-date">${esc(event.date.slice(5))}</div>
+                <div class="hibiya-schedule-content">
+                    <strong>${esc(event.displayTitle)}</strong>
+                    <span>${esc(event.subtitle)}</span>
+                </div>
+                <div class="hibiya-schedule-distance">${esc(distanceText)}</div>
+            </article>
+        `;
+    }).join('');
+}
+
+// ============================================================
+// 世界状态：直接用 STATUS_TEMPLATE + stat_data
+// ============================================================
+
+function ensureStatusTemplate() {
+    const host = document.getElementById('hibiya-status-host');
+    if (!host) return null;
+
+    if (!host.querySelector('.stx-wrap')) {
+        host.innerHTML = STATUS_TEMPLATE;
+    }
+
+    // STATUS_TEMPLATE 创建后把原单图人物详情升级成多图相册。
+    initCharacterGallery();
+
+    return host;
+}
+
+function renderWorldStatus() {
+    const host = ensureStatusTemplate();
+    if (!host) return;
+
+    renderImportantSchedule();
+
+    const stat = getLatestStatData();
+    const diagnostic = document.getElementById('hibiya-status-diagnostic');
+
+    if (!stat) {
+        if (diagnostic) diagnostic.textContent = mvuReady ? 'MVU：已连接 · 暂无 stat_data' : 'MVU：未连接';
+        host.querySelectorAll('[data-st-field]').forEach(el => {
+            const fallback = el.getAttribute('data-st-default') || '--';
+            el.textContent = fallback;
+        });
+        return;
+    }
+
+    if (diagnostic) diagnostic.textContent = 'MVU：已连接 · 直接读取最新楼层';
+
+    host.querySelectorAll('[data-st-field]').forEach(el => {
+        const path = el.getAttribute('data-st-field');
+        const value = getPath(stat, path);
+
+        if (value === undefined || value === null) {
+            el.textContent = el.getAttribute('data-st-default') || '--';
+            return;
+        }
+
+        if (typeof value === 'boolean') el.textContent = value ? '是' : '否';
+        else if (typeof value === 'object') el.textContent = JSON.stringify(value);
+        else el.textContent = String(value);
+    });
+}
+
+function startMvuRefreshLoop() {
+    if (refreshTimer) clearInterval(refreshTimer);
+
+    refreshTimer = setInterval(() => {
+        // 世界状态仍然保持实时刷新。
+        renderWorldStatus();
+
+        // 当前状态只做前端读取，不修改MVU。
+        renderCurrentStatus();
+
+        syncBasketballOutcomeTarget();
+        reconcileBasketballLifecycle();
+        reconcileAuthoritativeBasketballLedger();
+        renderBasketballControl(false);
+        renderRelationshipAutopilotUi();
+
+        // 重要：不要在定时器里反复 renderRelationEditor()。
+        // 否则用户正在输入 10 时，MVU 旧值 0 会再次覆盖输入框。
+    }, 1200);
+}
+
+
+// ============================================================
+// v2.1 当前状态：场景人物 + 关系变化历史
+// ============================================================
+
+function truncateStatusText(value, max = 90) {
+    const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+function getChatMessageText(message) {
+    if (!message || typeof message !== 'object') return '';
+
+    const candidates = [
+        message.mes,
+        message.message,
+        message.content,
+        message.text,
+    ];
+
+    for (const value of candidates) {
+        if (typeof value === 'string' && value.trim()) return value;
+    }
+
+    return '';
+}
+
+function stripNonNarrativeStatusText(value) {
+    let text = String(value ?? '');
+
+    // 去掉扩展/状态栏类HTML，避免五位女主姓名因为状态模板而被误判为“在场”。
+    text = text.replace(/<div[^>]*class=["'][^"']*\bstx-wrap\b[^"']*["'][^>]*>[\s\S]*$/i, '');
+    text = text.replace(/<details[^>]*class=["'][^"']*\bstx-fold\b[^"']*["'][^>]*>[\s\S]*?<\/details>/gi, '');
+
+    // 去掉常见后台/MVU块。
+    text = text.replace(/<!--[\s\S]*?-->/g, '');
+    text = text.replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi, '');
+    text = text.replace(/<stat_data[\s\S]*?<\/stat_data>/gi, '');
+    text = text.replace(/```(?:yaml|json|text)?\s*[\s\S]*?(?:世界状态|藤原千夏关系|白石澪关系|橘葵关系|三浦夏帆关系|御影玲奈关系)[\s\S]*?```/gi, '');
+
+    return text.trim();
+}
+
+function getStrictCurrentNarrativeText() {
+    const context = ctx();
+    const chat = Array.isArray(context?.chat) ? context.chat : [];
+    if (!chat.length) return '';
+
+    const visible = chat
+        .filter(message => !message?.is_system)
+        .slice(-2)
+        .map(getChatMessageText)
+        .map(stripNonNarrativeStatusText)
+        .filter(Boolean);
+
+    return visible.join('\n');
+}
+
+function normalizeSceneCharactersField(value) {
+    if (Array.isArray(value)) {
+        return {
+            present: true,
+            names: value.map(item => String(item ?? '').trim()).filter(Boolean),
+        };
+    }
+
+    if (value === undefined || value === null) {
+        return {
+            present: false,
+            names: [],
+        };
+    }
+
+    const text = String(value).trim();
+
+    if (!text) {
+        return {
+            present: true,
+            names: [],
+        };
+    }
+
+    if (/^(无|暂无|没有|none|null|\[\])$/i.test(text)) {
+        return {
+            present: true,
+            names: [],
+        };
+    }
+
+    return {
+        present: true,
+        names: text
+            .split(/[、,，;；|/\n]+/)
+            .map(item => item.trim())
+            .filter(Boolean),
+    };
+}
+
+function resolveRegisteredSceneCharacter(rawName) {
+    const token = String(rawName ?? '').trim();
+    if (!token) return null;
+
+    for (const [name, meta] of Object.entries(CHARACTER_META)) {
+        if (name === token) return name;
+
+        if ((meta.aliases || []).some(alias =>
+            alias === token || token.includes(alias)
+        )) {
+            return name;
+        }
+    }
+
+    return null;
+}
+
+function buildHeroineRelationSnapshot() {
+    const stat = getLatestStatData();
+    if (!stat) return {};
+
+    const result = {};
+
+    for (const name of HEROINES) {
+        const rel = stat?.[`${name}关系`] || {};
+
+        result[name] = {
+            closeness: clamp100(rel.closeness ?? 0),
+            trust: clamp100(rel.trust ?? 0),
+            romance: clamp100(rel.romance ?? 0),
+            stage: rel.relationship_stage ?? '陌生',
+            notes: String(rel.relationship_notes ?? ''),
+        };
+    }
+
+    return result;
+}
+
+async function ensureRelationshipHistoryBaseline() {
+    const current = buildHeroineRelationSnapshot();
+    if (!Object.keys(current).length) return false;
+
+    const last = state.relationshipLastSnapshot || {};
+    const hasBaseline = HEROINES.some(name => last?.[name]);
+
+    if (!hasBaseline) {
+        state.relationshipLastSnapshot = cloneData(current);
+        await saveStateToMetadata();
+    }
+
+    return true;
+}
+
+async function syncRelationshipHistoryBaselineWithoutLog() {
+    const current = buildHeroineRelationSnapshot();
+    if (!Object.keys(current).length) return false;
+
+    state.relationshipLastSnapshot = cloneData(current);
+    await saveStateToMetadata();
+    renderCurrentStatus();
+    return true;
+}
+
+function relationDeltaInfo(key, before, after) {
+    const labels = {
+        closeness: '亲近',
+        trust: '信任',
+        romance: '恋爱',
+    };
+
+    const a = Number(before?.[key] ?? 0);
+    const b = Number(after?.[key] ?? 0);
+
+    if (a === b) return null;
+
+    const delta = b - a;
+
+    return {
+        key,
+        label: labels[key] || key,
+        before: a,
+        after: b,
+        delta,
+        direction: delta > 0 ? 'up' : 'down',
+    };
+}
+
+function relationshipTrendSummary(deltas = [], stageChanged = false) {
+    const ups = deltas.filter(item => item?.direction === 'up').length;
+    const downs = deltas.filter(item => item?.direction === 'down').length;
+
+    if (ups > 0 && downs > 0) {
+        return {
+            kind: 'mixed',
+            label: stageChanged ? '混合变化 · 阶段变化' : '混合变化',
+        };
+    }
+
+    if (downs > 0) {
+        return {
+            kind: 'down',
+            label: stageChanged ? '关系恶化 · 阶段变化' : '关系恶化',
+        };
+    }
+
+    if (ups > 0) {
+        return {
+            kind: 'up',
+            label: stageChanged ? '关系升温 · 阶段变化' : '关系升温',
+        };
+    }
+
+    if (stageChanged) {
+        return {
+            kind: 'stage',
+            label: '关系阶段变化',
+        };
+    }
+
+    return {
+        kind: 'neutral',
+        label: '关系变化',
+    };
+}
+
+function currentWorldHistoryContext() {
+    const stat = getLatestStatData() || {};
+    const world = stat?.世界状态 || {};
+
+    return {
+        date: String(world.date ?? ''),
+        time: String(world.time ?? ''),
+        location: String(world.location ?? ''),
+        scene: String(world.current_scene ?? ''),
+    };
+}
+
+async function captureRelationshipChanges(source = '自然剧情') {
+    const current = buildHeroineRelationSnapshot();
+    if (!Object.keys(current).length) return false;
+
+    const previous = state.relationshipLastSnapshot || {};
+    const hasBaseline = HEROINES.some(name => previous?.[name]);
+
+    if (!hasBaseline) {
+        state.relationshipLastSnapshot = cloneData(current);
+        await saveStateToMetadata();
+        renderCurrentStatus();
+        return false;
+    }
+
+    const world = currentWorldHistoryContext();
+    const entries = [];
+
+    for (const name of HEROINES) {
+        const before = previous?.[name];
+        const after = current?.[name];
+
+        if (!before || !after) continue;
+
+        const changed =
+            Number(before.closeness) !== Number(after.closeness) ||
+            Number(before.trust) !== Number(after.trust) ||
+            Number(before.romance) !== Number(after.romance) ||
+            String(before.stage ?? '') !== String(after.stage ?? '');
+
+        if (!changed) continue;
+
+        const deltas = [
+            relationDeltaInfo('closeness', before, after),
+            relationDeltaInfo('trust', before, after),
+            relationDeltaInfo('romance', before, after),
+        ].filter(Boolean);
+
+        const stageChanged =
+            String(before.stage ?? '') !== String(after.stage ?? '');
+
+        const stageChange = stageChanged
+            ? {
+                before: before.stage || '—',
+                after: after.stage || '—',
+            }
+            : null;
+
+        // 向后兼容：继续保留changes文本；新版额外保存结构化deltas。
+        const changes = deltas.map(item => {
+            const sign = item.delta > 0 ? '+' : '';
+            return `${item.label} ${item.before}→${item.after} (${sign}${item.delta})`;
+        });
+
+        if (stageChange) {
+            changes.push(`阶段 ${stageChange.before}→${stageChange.after}`);
+        }
+
+        const trend = relationshipTrendSummary(deltas, stageChanged);
+
+        const notesChanged =
+            String(before.notes ?? '').trim() !== String(after.notes ?? '').trim();
+
+        const reason =
+            notesChanged && String(after.notes ?? '').trim()
+                ? truncateStatusText(after.notes, 110)
+                : truncateStatusText(world.scene, 110) || '本轮剧情互动';
+
+        entries.push({
+            id: `${Date.now()}-${name}-${entries.length}`,
+            name,
+            source,
+            date: world.date,
+            time: world.time,
+            location: truncateStatusText(world.location, 60),
+            scene: truncateStatusText(world.scene, 100),
+            reason,
+            changes,
+            deltas,
+            stageChange,
+            trend,
+            before: {
+                closeness: before.closeness,
+                trust: before.trust,
+                romance: before.romance,
+                stage: before.stage,
+            },
+            after: {
+                closeness: after.closeness,
+                trust: after.trust,
+                romance: after.romance,
+                stage: after.stage,
+            },
+        });
+    }
+
+    state.relationshipLastSnapshot = cloneData(current);
+
+    if (entries.length) {
+        state.relationshipHistory = [
+            ...(Array.isArray(state.relationshipHistory) ? state.relationshipHistory : []),
+            ...entries,
+        ].slice(-20);
+    }
+
+    await saveStateToMetadata();
+    renderCurrentStatus();
+
+    return entries.length > 0;
+}
+
+function findCurrentSceneCharacters() {
+    const stat = getLatestStatData() || {};
+    const world = stat?.世界状态 || {};
+
+    // v2.1.2起：MVU显式“当前在场人物”是最高且唯一权威来源。
+    const sceneField = normalizeSceneCharactersField(world?.scene_characters);
+
+    if (sceneField.present) {
+        const unique = new Map();
+
+        for (const rawName of sceneField.names) {
+            const resolved = resolveRegisteredSceneCharacter(rawName);
+            if (!resolved || unique.has(resolved)) continue;
+
+            unique.set(resolved, {
+                name: resolved,
+                meta: CHARACTER_META[resolved],
+                score: 100,
+                reasons: ['当前在场'],
+            });
+        }
+
+        return [...unique.values()];
+    }
+
+    // 兼容尚未升级MVU的旧聊天：
+    // 只看当前持续场景、current_scene、以及最新一组用户/AI回复。
+    // 不再扫描最近6条；攻略重点也绝不等于物理在场。
+    const worldScene = String(world?.current_scene ?? '');
+    const goal = state.sceneActive ? String(state.sceneGoal || '') : '';
+    const currentNarrative = getStrictCurrentNarrativeText();
+
+    const sources = [
+        { text: goal, weight: 8, tag: '持续场景' },
+        { text: worldScene, weight: 7, tag: '当前场景' },
+        { text: currentNarrative, weight: 4, tag: '当前剧情' },
+    ];
+
+    const found = [];
+
+    for (const [name, meta] of Object.entries(CHARACTER_META)) {
+        let score = 0;
+        const reasons = new Set();
+
+        for (const source of sources) {
+            if (!source.text) continue;
+
+            const hit = (meta.aliases || [name]).some(alias =>
+                alias && source.text.includes(alias)
+            );
+
+            if (hit) {
+                score += source.weight;
+                reasons.add(source.tag);
+            }
+        }
+
+        if (score > 0) {
+            found.push({
+                name,
+                meta,
+                score,
+                reasons: [...reasons],
+            });
+        }
+    }
+
+    return found
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'zh-CN'))
+        .slice(0, 8);
+}
+
+function currentCharacterRelationBadge(name) {
+    if (!HEROINES.includes(name)) return '';
+
+    const stat = getLatestStatData() || {};
+    const rel = stat?.[`${name}关系`] || {};
+
+    const stage = rel.relationship_stage ?? '陌生';
+    const c = clamp100(rel.closeness ?? 0);
+    const t = clamp100(rel.trust ?? 0);
+    const r = clamp100(rel.romance ?? 0);
+
+    return `${stage} · 亲${c} 信${t} 恋${r}`;
+}
+
+function renderCurrentPeoplePanel() {
+    const host = document.getElementById('hibiya-current-people');
+    const countEl = document.getElementById('hibiya-current-people-count');
+    if (!host) return;
+
+    const people = findCurrentSceneCharacters();
+
+    if (countEl) {
+        countEl.textContent = `${people.length}人`;
+    }
+
+    if (!people.length) {
+        host.innerHTML = `
+            <div class="hibiya-current-empty">
+                当前镜头中暂未识别到实际在场的已登记重要角色。
+            </div>
+        `;
+        return;
+    }
+
+    host.innerHTML = people.map(person => {
+        const badge = currentCharacterRelationBadge(person.name);
+        const reason = person.reasons.join(' · ');
+
+        return `
+            <article class="hibiya-current-person">
+                <div class="hibiya-current-person-top">
+                    <strong>${esc(person.name)}</strong>
+                    <span>${esc(reason)}</span>
+                </div>
+                <div class="hibiya-current-person-role">${esc(person.meta.role)}</div>
+                ${badge ? `<div class="hibiya-current-person-rel">${esc(badge)}</div>` : ''}
+            </article>
+        `;
+    }).join('');
+}
+
+function normalizeHistoryDeltas(entry) {
+    if (Array.isArray(entry?.deltas) && entry.deltas.length) {
+        return entry.deltas.filter(Boolean);
+    }
+
+    // 兼容 v2.1.0 已保存的旧字符串历史。
+    const results = [];
+    const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+
+    for (const text of changes) {
+        const match = String(text).match(
+            /^(亲近|信任|恋爱)\s+(-?\d+(?:\.\d+)?)→(-?\d+(?:\.\d+)?)\s+\(([+-]?\d+(?:\.\d+)?)\)$/
+        );
+
+        if (!match) continue;
+
+        const label = match[1];
+        const before = Number(match[2]);
+        const after = Number(match[3]);
+        const delta = Number(match[4]);
+
+        results.push({
+            key:
+                label === '亲近'
+                    ? 'closeness'
+                    : label === '信任'
+                        ? 'trust'
+                        : 'romance',
+            label,
+            before,
+            after,
+            delta,
+            direction: delta > 0 ? 'up' : 'down',
+        });
+    }
+
+    return results;
+}
+
+function normalizeHistoryStageChange(entry) {
+    if (entry?.stageChange?.before || entry?.stageChange?.after) {
+        return {
+            before: entry.stageChange.before || '—',
+            after: entry.stageChange.after || '—',
+        };
+    }
+
+    const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+
+    for (const text of changes) {
+        const match = String(text).match(/^阶段\s+(.+?)→(.+)$/);
+        if (match) {
+            return {
+                before: match[1],
+                after: match[2],
+            };
+        }
+    }
+
+    return null;
+}
+
+function renderRelationDeltaChip(delta) {
+    if (!delta) return '';
+
+    const up = delta.direction === 'up';
+    const sign = delta.delta > 0 ? '+' : '';
+    const arrow = up ? '↑' : '↓';
+    const cls = up ? 'is-up' : 'is-down';
+
+    return `
+        <span class="hibiya-rel-delta ${cls}">
+            <span class="hibiya-rel-delta-label">${esc(delta.label)}</span>
+            <span class="hibiya-rel-delta-values">${delta.before}→${delta.after}</span>
+            <strong>${sign}${delta.delta}</strong>
+            <span class="hibiya-rel-delta-arrow" aria-hidden="true">${arrow}</span>
+        </span>
+    `;
+}
+
+function renderStageChangeChip(stageChange) {
+    if (!stageChange) return '';
+
+    return `
+        <div class="hibiya-stage-change">
+            <span>关系阶段</span>
+            <strong>${esc(stageChange.before)}</strong>
+            <b>→</b>
+            <strong>${esc(stageChange.after)}</strong>
+        </div>
+    `;
+}
+
+function renderRelationshipHistory() {
+    const host = document.getElementById('hibiya-relation-history');
+    const countEl = document.getElementById('hibiya-history-count');
+    if (!host) return;
+
+    const history = Array.isArray(state.relationshipHistory)
+        ? [...state.relationshipHistory].reverse()
+        : [];
+
+    if (countEl) countEl.textContent = `${history.length}条`;
+
+    if (!history.length) {
+        host.innerHTML = `
+            <div class="hibiya-current-empty">
+                暂无关系变化记录。第一次读取当前MVU只会建立比较基线，不会把既有数值误记成“本轮变化”。
+            </div>
+        `;
+        return;
+    }
+
+    host.innerHTML = history.map(entry => {
+        const when = [entry.date, entry.time].filter(Boolean).join(' ');
+        const deltas = normalizeHistoryDeltas(entry);
+        const stageChange = normalizeHistoryStageChange(entry);
+
+        const trend =
+            entry?.trend?.kind
+                ? entry.trend
+                : relationshipTrendSummary(deltas, !!stageChange);
+
+        const deltaHtml = deltas.length
+            ? `<div class="hibiya-history-deltas">${deltas.map(renderRelationDeltaChip).join('')}</div>`
+            : '';
+
+        const stageHtml = renderStageChangeChip(stageChange);
+
+        return `
+            <article class="hibiya-history-item" data-trend="${esc(trend.kind)}">
+                <div class="hibiya-history-head">
+                    <div class="hibiya-history-title">
+                        <strong>${esc(entry.name)}</strong>
+                        <span class="hibiya-history-trend is-${esc(trend.kind)}">${esc(trend.label)}</span>
+                    </div>
+                    <span class="hibiya-history-source">${esc(entry.source || '剧情')}</span>
+                </div>
+
+                ${when ? `<div class="hibiya-history-time">${esc(when)}</div>` : ''}
+
+                ${deltaHtml}
+                ${stageHtml}
+
+                <div class="hibiya-history-reason">
+                    <span>依据</span>
+                    <p>${esc(entry.reason || entry.scene || '本轮剧情互动')}</p>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
+function renderCurrentStatus() {
+    const stat = getLatestStatData() || {};
+    const world = stat?.世界状态 || {};
+
+    const timeEl = document.getElementById('hibiya-current-time');
+    const placeEl = document.getElementById('hibiya-current-place');
+    const sceneEl = document.getElementById('hibiya-current-scene-summary');
+
+    if (timeEl) {
+        timeEl.textContent = [world.date, world.weekday, world.time]
+            .filter(Boolean)
+            .join(' · ') || '—';
+    }
+
+    if (placeEl) {
+        placeEl.textContent = String(world.location ?? '—');
+    }
+
+    if (sceneEl) {
+        sceneEl.textContent =
+            state.sceneActive && state.sceneGoal
+                ? `持续场景：${state.sceneGoal}`
+                : String(world.current_scene ?? '—');
+    }
+
+    renderCurrentPeoplePanel();
+    renderRelationshipHistory();
+}
+
+
+// ============================================================
+// v2.2 篮球控制
+// ============================================================
+
+let basketballDataDirty = false;
+let basketballTournamentDirty = false;
+let tournamentEditorOriginalCompetition = '';
+let basketballPlayDirty = false;
+let basketballDataHasSavedSnapshot = false;
+let basketballPlayHasSavedPreset = false;
+
+function nonNegativeInt(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.round(n));
+}
+
+
+function clampInt(value, min, max) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return min;
+    return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function parseWorldDateTime(stat) {
+    const world = stat?.世界状态 || {};
+    const date = String(world.date || '').trim();
+    const time = String(world.time || '').trim();
+
+    const dm = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const tm = time.match(/^(\d{1,2}):(\d{2})/);
+
+    if (!dm || !tm) return null;
+
+    return new Date(
+        Number(dm[1]),
+        Number(dm[2]) - 1,
+        Number(dm[3]),
+        Number(tm[1]),
+        Number(tm[2]),
+        0,
+        0
+    );
+}
+
+function parseMatchDateTime(tournament) {
+    const date = String(tournament?.next_match_date || '').trim();
+    const time = String(tournament?.next_match_time || '').trim();
+
+    const dm = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const tm = time.match(/^(\d{1,2}):(\d{2})$/);
+
+    if (!dm || !tm) return null;
+
+    return new Date(
+        Number(dm[1]),
+        Number(dm[2]) - 1,
+        Number(dm[3]),
+        Number(tm[1]),
+        Number(tm[2]),
+        0,
+        0
+    );
+}
+
+function formatDurationMs(ms) {
+    const safe = Math.max(0, Math.floor(ms / 60000));
+    const days = Math.floor(safe / (24 * 60));
+    const hours = Math.floor((safe % (24 * 60)) / 60);
+    const minutes = safe % 60;
+    return `${days}天 ${hours}小时 ${minutes}分钟`;
+}
+
+function getBasketballLockState(view = getBasketballViewState()) {
+    const active = !!view.active;
+    const pending = !!state.basketballStartPending;
+    const ending = !!state.basketballEnding;
+
+    return {
+        active,
+        pending,
+        ending,
+        matchControlsEnabled: active && !ending,
+
+        // v2.7.1：
+        // pending不再有资格把“开始比赛”永久锁死。
+        // 新版开始按钮会直接建立正式比赛状态，因此只要尚未active就允许重新开始。
+        startEnabled:
+            !active &&
+            !ending &&
+            String(view.tournament?.status || '') !== '晋级' &&
+            !isCompetitionActuallyBlocked(
+                String(view.tournament?.competition || view.competition || ''),
+                view.tournament
+            ),
+        endEnabled: active && !ending,
+    };
+}
+
+function setControlDisabled(el, disabled) {
+    if (!el) return;
+    el.disabled = !!disabled;
+    el.classList.toggle('is-cooled', !!disabled);
+}
+
+function randomUnit() {
+    try {
+        if (window.crypto?.getRandomValues) {
+            const arr = new Uint32Array(1);
+            window.crypto.getRandomValues(arr);
+            return arr[0] / 4294967296;
+        }
+    } catch {}
+    return Math.random();
+}
+
+function parseQuarterIndex(period) {
+    const text = String(period || '').trim();
+
+    if (/第一节|第1节|Q1|1Q/i.test(text)) return 1;
+    if (/第二节|第2节|Q2|2Q/i.test(text)) return 2;
+    if (/第三节|第3节|Q3|3Q/i.test(text)) return 3;
+    if (/第四节|第4节|Q4|4Q/i.test(text)) return 4;
+    if (/加时|OT/i.test(text)) return 5;
+
+    return null;
+}
+
+function parseClockMinutes(clock) {
+    const text = String(clock || '').trim();
+    const match = text.match(/^(\d{1,2}):(\d{2})$/);
+    if (!match) return null;
+
+    return Number(match[1]) + Number(match[2]) / 60;
+}
+
+function estimateRemainingMinutes(match) {
+    const quarter = parseQuarterIndex(match?.period);
+    const clock = parseClockMinutes(match?.clock);
+
+    if (quarter === 5) {
+        return clock ?? 2.5;
+    }
+
+    if (quarter && clock !== null) {
+        return Math.max(0, (4 - quarter) * 10 + clock);
+    }
+
+    // 如果MVU还没有精确节次/时钟，按半场左右作为中性估计。
+    return 20;
+}
+
+function estimateHibiyaWinProbability(match) {
+    const h = nonNegativeInt(match?.hibiya_score ?? 0);
+    const o = nonNegativeInt(match?.opponent_score ?? 0);
+    const diff = h - o;
+    const remaining = estimateRemainingMinutes(match);
+    const stamina = clampInt(match?.player_stamina ?? 98, 0, 100);
+
+    // 时间越少，当前分差的影响越大。
+    // 半场左右落后20分约为15%左右，符合本项目导演自动模拟的参考尺度。
+    const scale = Math.max(2.8, 3 + remaining * 0.425);
+    let logit = diff / scale;
+
+    // 陈予哲体能只作为轻微修正，不让主角一个人的体能覆盖球队整体局势。
+    logit += ((stamina - 50) / 50) * 0.22;
+
+    let p = 1 / (1 + Math.exp(-logit));
+
+    // 永远保留极小的爆冷/翻车概率。
+    p = Math.max(0.005, Math.min(0.995, p));
+
+    return {
+        probability: p,
+        remainingMinutes: remaining,
+        scoreDiff: diff,
+    };
+}
+
+function basketballStartPromptText(view) {
+    const now = parseWorldDateTime(view.stat);
+    const target = parseMatchDateTime(view.tournament);
+
+    if (!target) {
+        return {
+            title: '进入本场比赛',
+            message:
+                '当前赛事还没有设置精确开赛时间。是否跳过中间非必要剧情，直接推进到本场比赛即将开始的节点？',
+            durationText: '开赛时间未精确设定',
+        };
+    }
+
+    if (!now) {
+        return {
+            title: '进入本场比赛',
+            message:
+                '无法从当前MVU读取完整世界时间。是否仍然直接推进到本场比赛即将开始的节点？',
+            durationText: '当前时间无法计算',
+        };
+    }
+
+    const diff = target.getTime() - now.getTime();
+
+    if (diff > 0) {
+        const durationText = formatDurationMs(diff);
+        return {
+            title: '进入本场比赛',
+            durationText: `距离比赛开始还有 ${durationText}`,
+            message:
+                `距离本场比赛开始还有 ${durationText}。是否跳过中间剧情，直接进入本场比赛？`,
+        };
+    }
+
+    return {
+        title: '进入本场比赛',
+        durationText: '已到或超过计划开赛时间',
+        message:
+            '当前世界时间已经到达或超过本场计划开赛时间。是否直接推进到本场比赛开始节点？',
+    };
+}
+
+function showBasketballConfirm({title, badge = '', message, yesText = '是', noText = '否'}) {
+    return new Promise(resolve => {
+        const modal = document.getElementById('hibiya-bball-confirm-modal');
+        const titleEl = document.getElementById('hibiya-bball-confirm-title');
+        const badgeEl = document.getElementById('hibiya-bball-confirm-badge');
+        const textEl = document.getElementById('hibiya-bball-confirm-text');
+        const yesBtn = document.getElementById('hibiya-bball-confirm-yes');
+        const noBtn = document.getElementById('hibiya-bball-confirm-no');
+
+        if (!modal || !titleEl || !textEl || !yesBtn || !noBtn) {
+            resolve(window.confirm(message));
+            return;
+        }
+
+        titleEl.textContent = title || '确认';
+        textEl.textContent = message || '';
+        badgeEl.textContent = badge || '';
+        badgeEl.hidden = !badge;
+
+        yesBtn.textContent = yesText;
+        noBtn.textContent = noText;
+
+        modal.hidden = false;
+
+        let settled = false;
+
+        const finish = value => {
+            if (settled) return;
+            settled = true;
+            modal.hidden = true;
+            yesBtn.removeEventListener('click', onYes);
+            noBtn.removeEventListener('click', onNo);
+            resolve(value);
+        };
+
+        const onYes = () => finish(true);
+        const onNo = () => finish(false);
+
+        yesBtn.addEventListener('click', onYes);
+        noBtn.addEventListener('click', onNo);
+    });
+}
+
+
+function chineseWeekdayFromDate(dateText) {
+    const match = String(dateText || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return '';
+
+    const d = new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3])
+    );
+
+    return ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];
+}
+
+function resolveDirectStartWorldTime(view) {
+    const stat = view.stat || {};
+    const world = stat?.世界状态 || {};
+
+    const currentDate = String(world.date || '').trim();
+    const currentTime = String(world.time || '').trim();
+
+    const targetDate =
+        String(view.tournament?.next_match_date || '').trim();
+    const targetTime =
+        String(view.tournament?.next_match_time || '').trim();
+
+    const now = parseWorldDateTime(stat);
+    const target = parseMatchDateTime(view.tournament);
+
+    // 只有计划开赛时间确实在未来时才向前跳。
+    // 如果已到/超过开赛时间，绝不把世界时间倒退。
+    if (target && now && target.getTime() > now.getTime()) {
+        return {
+            date: targetDate,
+            time: targetTime,
+            weekday: chineseWeekdayFromDate(targetDate),
+            skippedForward: true,
+        };
+    }
+
+    // 当前MVU缺少完整时间时，但赛事已经有明确日期/时间，
+    // 也允许直接进入该计划开赛节点。
+    if ((!now) && targetDate && targetTime) {
+        return {
+            date: targetDate,
+            time: targetTime,
+            weekday: chineseWeekdayFromDate(targetDate),
+            skippedForward: true,
+        };
+    }
+
+    return {
+        date: currentDate,
+        time: currentTime,
+        weekday: String(world.weekday || '').trim(),
+        skippedForward: false,
+    };
+}
+
+function buildFreshBasketballLedgerForDirectStart(view) {
+    return {
+        matchKey: basketballMatchKey(view),
+        ledgerId: `match-${Date.now()}`,
+        competition: view.competition,
+        round: view.round,
+        opponent: view.opponent,
+        active: true,
+        adoptedExistingMatch: false,
+        values: {
+            hibiya_score: 0,
+            opponent_score: 0,
+            player_points: 0,
+            player_rebounds: 0,
+            player_assists: 0,
+            player_steals: 0,
+            player_blocks: 0,
+            player_turnovers: 0,
+            player_fouls: 0,
+            player_stamina: 98,
+        },
+        manualSnapshot: null,
+        updatedAt: Date.now(),
+    };
+}
+
+async function enterBasketballMatchImmediately(view) {
+    const resolvedTime = resolveDirectStartWorldTime(view);
+
+    const competition = String(view.competition || '当前赛事');
+    const round =
+        String(view.round || '第一轮') === '无'
+            ? '第一轮'
+            : String(view.round || '第一轮');
+    const opponent = String(view.opponent || '当前对手');
+
+    const matchType =
+        competition.includes('练习')
+            ? '练习赛'
+            : competition.includes('队内')
+                ? '队内对抗'
+                : '正式比赛';
+
+    const paths = {
+        '当前比赛状态.active': true,
+        '当前比赛状态.competition': competition,
+        '当前比赛状态.match_type': matchType,
+        '当前比赛状态.round': round,
+        '当前比赛状态.result': '进行中',
+        '当前比赛状态.opponent': opponent,
+        '当前比赛状态.period': '第一节',
+        '当前比赛状态.clock': '10:00',
+        '当前比赛状态.hibiya_score': 0,
+        '当前比赛状态.opponent_score': 0,
+        '当前比赛状态.player_points': 0,
+        '当前比赛状态.player_rebounds': 0,
+        '当前比赛状态.player_assists': 0,
+        '当前比赛状态.player_steals': 0,
+        '当前比赛状态.player_blocks': 0,
+        '当前比赛状态.player_turnovers': 0,
+        '当前比赛状态.player_fouls': 0,
+        '当前比赛状态.player_stamina': 98,
+        '当前比赛状态.match_notes': '比赛已正式开始，从第一节10:00、0:0开始。',
+
+        '篮球赛事状态.competition': competition,
+        '篮球赛事状态.round': round,
+        '篮球赛事状态.opponent': opponent,
+        '篮球赛事状态.opponent_locked': true,
+        '篮球赛事状态.status': '比赛中',
+
+        '陈予哲当前状态.basketball_status':
+            `${competition} ${round} vs ${opponent}，比赛进行中`,
+
+        '世界状态.current_scene':
+            `${competition} · ${round}：日比谷高校 vs ${opponent}，第一节比赛正式开始`,
+    };
+
+    if (resolvedTime.date) {
+        paths['世界状态.date'] = resolvedTime.date;
+    }
+    if (resolvedTime.time) {
+        paths['世界状态.time'] = resolvedTime.time;
+    }
+    if (resolvedTime.weekday) {
+        paths['世界状态.weekday'] = resolvedTime.weekday;
+    }
+
+    const ok = await updateMvu(paths);
+    if (!ok) return false;
+
+    // 开始按钮本身就是正式开赛动作，不再等待AI把active改成true。
+    state.basketballStartPending = false;
+    state.basketballEnding = false;
+    state.basketballOutcomeTarget = null;
+    state.basketballProcessedEvents = [];
+
+    ensureTournamentCurrentRun(
+        getBasketballViewState()
+    );
+
+    state.basketballPostgamePreview = null;
+
+    state.basketballPostgameCustomStats = {
+        player_points: 0,
+        player_rebounds: 0,
+        player_assists: 0,
+        player_steals: 0,
+        player_blocks: 0,
+        player_turnovers: 0,
+        player_fouls: 0,
+        player_stamina: 40,
+    };
+
+    const refreshedView = getBasketballViewState();
+
+    state.basketballLedger = {
+        ...buildFreshBasketballLedgerForDirectStart({
+            ...view,
+            active: true,
+            competition,
+            round,
+            opponent,
+        }),
+        matchKey: `${competition}||${round}||${opponent}`,
+    };
+
+    basketballDataDirty = false;
+    basketballPlayDirty = false;
+    basketballDataHasSavedSnapshot = true;
+
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+
+    renderBasketballControl(true);
+    renderCurrentStatus();
+    renderWorldStatus();
+
+    notify('本场比赛已直接开始，比赛内控制已解锁。', 'success');
+
+    return {
+        ok: true,
+        competition,
+        round,
+        opponent,
+        resolvedTime,
+    };
+}
+
+async function requestStartBasketballMatch() {
+    const conflict = directorOneShotConflictReason({ source: 'basketball' });
+    if (conflict) { notify(conflict, 'warning'); return false; }
+    if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+        notify('请先退出女主幕后视角再直接开始正式比赛，避免比赛时间跳转覆盖主角返回锚点。', 'warning');
+        return false;
+    }
+    if (state.sceneActive && !state.sceneClosing) {
+        notify('当前有持续场景锁定。直接开始比赛会跳转时间，请先结束当前持续场景。', 'warning');
+        return false;
+    }
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.startEnabled) {
+        notify('当前比赛已经开始或正在结束，不能重复开始。', 'warning');
+        return false;
+    }
+
+    if (!view.opponent || view.opponent === '无') {
+        notify('请先在赛事信息中确定并锁定本场对手。', 'warning');
+        return false;
+    }
+
+    const info = basketballStartPromptText(view);
+
+    const accepted = await showBasketballConfirm({
+        title: info.title,
+        badge: info.durationText,
+        message:
+            `${info.message}\n\n` +
+            `选择“是”后，系统会直接把世界推进到正式开球时点，并立刻进入第一节10:00、0:0；不会再停在赛前等待哨声。`,
+        yesText: '是，直接开始比赛',
+        noText: '否，继续当前剧情',
+    });
+
+    if (!accepted) {
+        // 兼容旧版本曾经遗留的pending锁。
+        if (state.basketballStartPending) {
+            state.basketballStartPending = false;
+            await saveStateToMetadata();
+            renderBasketballControl(true);
+        }
+        return false;
+    }
+
+    // 先清掉旧版本可能遗留的pending死锁。
+    state.basketballStartPending = false;
+    await saveStateToMetadata();
+
+    const started = await enterBasketballMatchImmediately(view);
+    if (!started) {
+        state.basketballStartPending = false;
+        await saveStateToMetadata();
+        renderBasketballControl(true);
+        notify('直接开始比赛时写入MVU失败，开始按钮已恢复可用。', 'error');
+        return false;
+    }
+
+    // 此时比赛已经是active=true。
+    // AI只负责从“已经正式开赛”后的第一个回合开始写，禁止再次赛前拖延。
+    await executeOneShot(
+        `【比赛已经正式开始｜禁止再次等待开赛】` +
+        `导演台已经完成时间跳转、正式开球和比赛状态初始化。` +
+        `当前赛事：${started.competition}；轮次：${started.round}；对手：${started.opponent}。` +
+        `现在的客观事实是：第一节10:00，日比谷0:0对手，比赛已经正式计时。` +
+        `下一段正文必须直接从开球后的第一个实际比赛回合继续。` +
+        `禁止再写“哨声还没响”“裁判仍未开球”“双方继续等待”“赛前准备”“再等一下”或重新经历跳球前流程。` +
+        `可以用一句极短的“哨声响起/球被抛起”作为开场连接，但同一回复必须马上进入实际持球、跑位、攻防回合。` +
+        `当前比赛状态.active已经是true，不得改回false，除非比赛真正终场。`,
+        true
+    );
+
+    return true;
+}
+
+
+function normalizeBasketballClock(value, period = '第一节') {
+    const text = String(value || '').trim();
+    const match = text.match(/^(\d{1,2}):([0-5]\d)$/);
+
+    if (!match) return null;
+
+    const minutes = Number(match[1]);
+    const seconds = Number(match[2]);
+    const isOvertime = String(period || '').includes('加时');
+    const maxMinutes = isOvertime ? 5 : 10;
+
+    if (minutes < 0 || minutes > maxMinutes) return null;
+    if (minutes === maxMinutes && seconds !== 0) return null;
+
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function readBasketballSnapshotEditor() {
+    const period =
+        String(document.getElementById('hibiya-edit-match-period')?.value || '第一节');
+
+    const rawClock =
+        String(document.getElementById('hibiya-edit-match-clock')?.value || '').trim();
+
+    const clock = normalizeBasketballClock(rawClock, period);
+
+    return {
+        period,
+        rawClock,
+        clock,
+        hibiya_score:
+            nonNegativeInt(document.getElementById('hibiya-edit-hibiya-score')?.value),
+        opponent_score:
+            nonNegativeInt(document.getElementById('hibiya-edit-opponent-score')?.value),
+        player_points:
+            nonNegativeInt(document.getElementById('hibiya-edit-player-points')?.value),
+        player_rebounds:
+            nonNegativeInt(document.getElementById('hibiya-edit-player-rebounds')?.value),
+        player_assists:
+            nonNegativeInt(document.getElementById('hibiya-edit-player-assists')?.value),
+        player_steals:
+            nonNegativeInt(document.getElementById('hibiya-edit-player-steals')?.value),
+        player_blocks:
+            nonNegativeInt(document.getElementById('hibiya-edit-player-blocks')?.value),
+        player_turnovers:
+            nonNegativeInt(document.getElementById('hibiya-edit-player-turnovers')?.value),
+        player_fouls:
+            nonNegativeInt(document.getElementById('hibiya-edit-player-fouls')?.value),
+        player_stamina:
+            clampInt(document.getElementById('hibiya-edit-player-stamina')?.value, 0, 100),
+    };
+}
+
+function currentSavedBasketballSnapshot(view = getBasketballViewState()) {
+    const ledger = state.basketballLedger;
+    const stored = ledger?.manualSnapshot;
+
+    if (stored && typeof stored === 'object') {
+        return cloneData(stored);
+    }
+
+    const authoritative = getAuthoritativeBasketballValues(view);
+    const period = String(view.match?.period || '第一节');
+
+    return {
+        period,
+        clock:
+            normalizeBasketballClock(view.match?.clock || '10:00', period) ||
+            (period.includes('加时') ? '05:00' : '10:00'),
+        ...cloneData(authoritative),
+        savedAt: null,
+    };
+}
+
+function buildBasketballSnapshotPrompt(snapshot, view) {
+    const score =
+        `日比谷 ${nonNegativeInt(snapshot.hibiya_score)} : ` +
+        `${nonNegativeInt(snapshot.opponent_score)} ${view.opponent || '对手'}`;
+
+    const stats =
+        `${nonNegativeInt(snapshot.player_points)}分 ` +
+        `${nonNegativeInt(snapshot.player_rebounds)}板 ` +
+        `${nonNegativeInt(snapshot.player_assists)}助 ` +
+        `${nonNegativeInt(snapshot.player_steals)}断 ` +
+        `${nonNegativeInt(snapshot.player_blocks)}帽 ` +
+        `${nonNegativeInt(snapshot.player_turnovers)}失误 ` +
+        `${nonNegativeInt(snapshot.player_fouls)}犯规`;
+
+    return [
+        '【硬性比赛快照｜只从这一刻之后继续】',
+        `当前节次：${snapshot.period}`,
+        `比赛剩余时间：${snapshot.clock}`,
+        `当前比分：${score}`,
+        `陈予哲当前累计数据：${stats}；体能${clampInt(snapshot.player_stamina ?? 98,0,100)}/100。`,
+        '',
+        '【最高优先级约束】',
+        '- 上述快照代表此前整场比赛已经真实发生完毕。不要解释、回放、补演或重新模拟这些分数和统计是怎么产生的。',
+        '- 下一段正文只能从这个快照所在的下一瞬间向后继续，绝对禁止重新回到比赛开场、跳球、之前节次或任何更早比赛节点。',
+        `- 在新的有效得分真正发生以前，正文若出现明确比分，第一处及之后都必须保持为“${score}”。`,
+        '- 禁止输出任何与当前快照不一致的具体比分，也禁止引用旧聊天中曾经出现过的历史比分数字。',
+        `- 当前节次必须是“${snapshot.period}”，当前计时基线必须是“${snapshot.clock}”；不得擅自退回更早节次或更早比赛节点。`,
+        '- 比赛时钟可以正常向下推进，也可以因合理剧情压缩推进到更晚的比赛时点，但绝对不能倒退。',
+        '- 已存在的PTS/REB/AST/STL/BLK/TOV/PF属于历史累计值。本轮没有新增对应事件时必须原样保留。',
+        '- 新发生的篮球事件只通过本轮HIBIYA_BBALL_DELTA报告新增量，由导演台单写入账本做加法；不要自行重算累计总数。',
+        '- 正文不得提到快照、导演台、MVU、账本、DELTA或这些后台规则。',
+    ].join('\n');
+}
+
+async function runBasketballDataFromSavedFacts() {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.matchControlsEnabled) {
+        notify('只有比赛进行中才能运行比赛快照。', 'warning');
+        return false;
+    }
+
+    if (basketballDataDirty) {
+        notify('当前比赛快照有未保存修改，请先点“保存”。', 'warning');
+        return false;
+    }
+
+    const snapshot = currentSavedBasketballSnapshot(view);
+
+    if (!snapshot?.savedAt) {
+        notify('请先保存一次节次、比赛时间、比分和个人数据，再点击运行。', 'warning');
+        return false;
+    }
+
+    const normalizedClock =
+        normalizeBasketballClock(snapshot.clock, snapshot.period);
+
+    if (!normalizedClock) {
+        notify('保存的比赛时间无效，请重新填写并保存。', 'warning');
+        return false;
+    }
+
+    snapshot.clock = normalizedClock;
+
+    await executeOneShot(
+        buildBasketballSnapshotPrompt(snapshot, view),
+        true
+    );
+
+    return true;
+}
+
+function resetBasketballDataEditor() {
+    basketballDataDirty = false;
+    renderBasketballControl(true);
+    notify('比赛快照已恢复为当前权威账本与最新比赛时点。', 'info');
+}
+
+function readBasketballPlayEditor() {
+    return {
+        form: String(document.getElementById('hibiya-play-form')?.value || '手感正常'),
+        offense: String(document.getElementById('hibiya-play-offense')?.value || '自动'),
+        defense: String(document.getElementById('hibiya-play-defense')?.value || '自动'),
+        guaranteed: !!document.getElementById('hibiya-play-guaranteed')?.checked,
+    };
+}
+
+function writeBasketballPlayEditor(preset) {
+    const setValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+    };
+
+    setValue('hibiya-play-form', preset?.form || '手感正常');
+    setValue('hibiya-play-offense', preset?.offense || '自动');
+    setValue('hibiya-play-defense', preset?.defense || '自动');
+
+    const toggle = document.getElementById('hibiya-play-guaranteed');
+    if (toggle) toggle.checked = !!preset?.guaranteed;
+}
+
+async function saveBasketballPlayPreset() {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.matchControlsEnabled) {
+        notify('只有比赛进行中才能保存比赛编辑。', 'warning');
+        return false;
+    }
+
+    state.basketballPlayPreset = {
+        ...readBasketballPlayEditor(),
+        savedAt: Date.now(),
+    };
+
+    basketballPlayDirty = false;
+    basketballPlayHasSavedPreset = true;
+
+    await saveStateToMetadata();
+    renderBasketballControl(true);
+
+    notify('比赛编辑配置已保存；点击“运行”才会执行一次。', 'success');
+    return true;
+}
+
+function resetBasketballPlayEditor() {
+    const preset = state.basketballPlayPreset?.savedAt
+        ? state.basketballPlayPreset
+        : DEFAULT_STATE.basketballPlayPreset;
+
+    writeBasketballPlayEditor(preset);
+    basketballPlayDirty = false;
+    renderBasketballControl(true);
+    notify('比赛编辑已恢复为最后保存配置。', 'info');
+}
+
+
+const GUARANTEED_AUTO_OFFENSE_RESULTS = [
+    '陈予哲通过一次符合篮球统计标准的传球助攻队友完成得分',
+    '日比谷通过陈予哲参与的合理团队配合制造高质量机会并完成得分；不要求陈予哲本人得分或获得助攻',
+    '陈予哲利用合理个人进攻完成一次有效得分',
+    '陈予哲通过持球吸引防守后把球处理到正确位置，最终由队友完成得分',
+    '日比谷通过转换、掩护或无球配合完成一次成功进攻；陈予哲可以是发起、牵制或终结角色',
+];
+
+const GUARANTEED_AUTO_DEFENSE_RESULTS = [
+    '日比谷形成高质量投篮干扰，并由本方控制防守篮板',
+    '陈予哲或队友有效干扰对方传球路线，最终迫使对方失误并让日比谷获得球权',
+    '日比谷通过合理夹击或轮转迫使对方仓促处理球，最终防守成功并获得球权',
+    '陈予哲完成一次符合统计标准的抢断',
+    '陈予哲完成一次合法盖帽，并由日比谷最终控制球权',
+    '陈予哲成功卡位或干扰对方争抢篮板，最终由日比谷获得防守篮板；不要求该篮板记在陈予哲名下',
+];
+
+function pickRandomItem(items) {
+    if (!Array.isArray(items) || !items.length) return '';
+    const index = Math.floor(randomUnit() * items.length);
+    return items[Math.max(0, Math.min(items.length - 1, index))];
+}
+
+function resolveGuaranteedAutoObjectives(preset) {
+    if (!preset?.guaranteed) {
+        return {offense: null, defense: null};
+    }
+
+    return {
+        offense:
+            preset.offense === '自动'
+                ? pickRandomItem(GUARANTEED_AUTO_OFFENSE_RESULTS)
+                : null,
+        defense:
+            preset.defense === '自动'
+                ? pickRandomItem(GUARANTEED_AUTO_DEFENSE_RESULTS)
+                : null,
+    };
+}
+
+function buildPlayDirective(preset) {
+    const guaranteed = !!preset.guaranteed;
+    const autoObjectives = resolveGuaranteedAutoObjectives(preset);
+
+    const statusRule =
+        preset.form === '进入Zone形态'
+            ? '陈予哲在本次执行过程中进入“Zone形态”：这里只指现实竞技中的极致心流——注意力高度集中、阅读比赛和动作衔接达到个人最佳区间；不得出现超能力、时间减速、突破身体上限或黑子篮球式Zone。'
+            : `陈予哲本次执行的手感状态为“${preset.form}”，只影响合理命中/处理球表现，不改变其基础能力上限。`;
+
+    let successRule;
+
+    if (!guaranteed) {
+        successRule =
+            '作者未开启“100%成功”。进攻与防守选择都依据当前局面、能力、体能、对手和篮球常识进行真实概率判断，可以成功也可以失败；选择“自动”时由AI自由决定合理方式。';
+    } else {
+        const offenseTarget =
+            preset.offense === '自动'
+                ? `系统本次随机分配的成功进攻目标：${autoObjectives.offense}`
+                : preset.offense === '助攻'
+                    ? '成功进攻目标：陈予哲必须完成一次符合现实篮球统计标准的助攻，具体助攻方式不限'
+                    : `成功进攻目标：所选“${preset.offense}”战术必须成功`;
+
+        const defenseTarget =
+            preset.defense === '自动'
+                ? `系统本次随机分配的成功防守目标：${autoObjectives.defense}`
+                : `成功防守目标：所选“${preset.defense}”必须成功`;
+
+        successRule = [
+            '作者已开启“100%成功”。本次进攻侧与防守侧两个目标都必须在同一段合理比赛因果中实现，不能只完成一个。',
+            offenseTarget,
+            defenseTarget,
+        ].join('\n');
+    }
+
+    const assistRule =
+        preset.offense === '助攻'
+            ? '- “助攻”不限定具体方式：突破分球、挡拆传球、转换传球、传内、传外、高位策应等都可以；只有最终符合现实AST统计标准时才给陈予哲增加1次助攻。'
+            : '- 团队进攻成功不等于陈予哲必须刷个人数据；只有真实符合统计标准时才增加得分、助攻等数据。';
+
+    return [
+        '【一次性比赛编辑｜只作用于接下来这一段比赛】',
+        statusRule,
+        `进攻战术：${preset.offense}`,
+        `防守战术：${preset.defense}`,
+        successRule,
+        '- 进攻与防守指令彼此不冲突，可以安排在连续或相邻的攻防回合中，并由AI选择最自然的先后顺序。',
+        '- 当进攻与防守都选择“自动”且开启100%成功时，系统分别随机分配一个成功进攻目标和一个成功防守目标；两者都必须实现。',
+        '- “成功”不要求陈予哲本人一定得分、抢断、盖帽或拿篮板。可以通过助攻队友得分、牵制/传导让队友完成得分、高质量干扰后由队友收篮板、破坏传球迫使对方失误等方式实现团队成功。',
+        assistRule,
+        '- 100%成功不允许跳过篮球过程：仍需写出合理站位、传导、对抗、出手/防守与结果。',
+        '- “传外/传内/高位策应/手递手”等战术成功只代表战术目的与传导有效实现，不自动等于队友必然命中；“造犯规”成功意味着真实造成对手犯规。',
+        '- “干扰投篮”成功意味着形成高质量有效干扰；若本次100%要求防守侧成功，则最终必须产生对日比谷有利的实际防守结果，但不要求记成陈予哲个人抢断/盖帽。',
+        '- 本指令执行一次后自动消费，不得在后续轮次自行重复。',
+        '- 正文不得提到比赛编辑、100%成功、随机分配、导演命令或后台系统。'
+    ].join('\n');
+}
+
+async function runBasketballPlayPreset() {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.matchControlsEnabled) {
+        notify('只有比赛进行中才能运行比赛编辑。', 'warning');
+        return false;
+    }
+
+    if (basketballPlayDirty) {
+        notify('当前比赛编辑有未保存修改，请先点“保存”。', 'warning');
+        return false;
+    }
+
+    if (!state.basketballPlayPreset?.savedAt) {
+        notify('请先保存比赛编辑配置。', 'warning');
+        return false;
+    }
+
+    const preset = cloneData(state.basketballPlayPreset);
+
+    await executeOneShot(buildPlayDirective(preset), true);
+
+    // 一次性：后台执行指令由 one-shot prompt 自动消费。
+    // 但保存的UI配置保留，方便用户再次手动点击运行。
+    return true;
+}
+
+function estimateAutomaticSimulation(view) {
+    const authoritativeMatch = {
+        ...view.match,
+        ...getAuthoritativeBasketballValues(view),
+    };
+    const estimate = estimateHibiyaWinProbability(authoritativeMatch);
+    const roll = randomUnit();
+    const win = roll < estimate.probability;
+
+    return {
+        ...estimate,
+        roll,
+        result: win ? '胜' : '负',
+    };
+}
+
+async function requestAutomaticEndBasketballMatch() {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.endEnabled) {
+        notify('当前没有可自动结束的进行中比赛。', 'warning');
+        return false;
+    }
+
+    const previewState =
+        postgamePreviewValidation(view);
+
+    if (!previewState.ready) {
+        notify(
+            `${previewState.reason} 请先生成/修改并保存赛后个人数据。`,
+            'warning'
+        );
+        return false;
+    }
+
+    const sim = estimateAutomaticSimulation(view);
+    const percent = Math.round(sim.probability * 1000) / 10;
+    const resultWord = sim.result === '胜' ? '日比谷获胜' : '日比谷失利';
+
+    const accepted = await showBasketballConfirm({
+        title: '自动模拟至终场',
+        badge: `当前估算胜率 ${percent}%`,
+        message:
+            `将根据当前比分、剩余比赛时间与陈予哲体能抽取最终胜负。` +
+            `本次随机结果已确定为“${resultWord}”。确认后会直接生成合理终场事实，并让AI压缩补写到终场。`,
+        yesText: '是，模拟并结束比赛',
+        noText: '否，继续比赛',
+    });
+
+    if (!accepted) return false;
+
+    return finalizeBasketballResultImmediately(sim.result, 'auto_simulation');
+}
+
+async function reconcileBasketballLifecycle() {
+    const view = getBasketballViewState();
+    const ledger = state.basketballLedger;
+
+    // 旧pending兼容
+    if (state.basketballStartPending) {
+        state.basketballStartPending = false;
+        await saveStateToMetadata();
+    }
+
+    if (!ledger?.active) {
+        return;
+    }
+
+    const rawResult = String(view.match?.result || '').trim();
+
+    // 只有出现明确终场赛果，才允许关闭扩展账本。
+    // 单纯raw active=false完全忽略，因为MVU已经证明会误写这个字段。
+    if (
+        view.rawActive === false &&
+        (rawResult === '胜' || rawResult === '负')
+    ) {
+        ledger.active = false;
+        ledger.finalResult = rawResult;
+        ledger.updatedAt = Date.now();
+        state.basketballLedger = ledger;
+        state.basketballEnding = false;
+        state.basketballOutcomeTarget = null;
+
+        registerNaturalTournamentFinishIfNeeded(view);
+
+        await saveStateToMetadata();
+        await applyPersistentPrompt();
+        renderBasketballControl(true);
+    }
+}
+
+
+const BASKETBALL_CUMULATIVE_FIELDS = [
+    'hibiya_score',
+    'opponent_score',
+    'player_points',
+    'player_rebounds',
+    'player_assists',
+    'player_steals',
+    'player_blocks',
+    'player_turnovers',
+    'player_fouls',
+];
+
+const BASKETBALL_DELTA_FIELDS = [
+    'hibiya_score',
+    'opponent_score',
+    'player_points',
+    'player_rebounds',
+    'player_assists',
+    'player_steals',
+    'player_blocks',
+    'player_turnovers',
+    'player_fouls',
+];
+
+function basketballMatchKey(view = getBasketballViewState()) {
+    const competition = String(view.competition || '无').trim();
+    const round = String(view.round || '无').trim();
+    const opponent = String(view.opponent || '无').trim();
+
+    return `${competition}||${round}||${opponent}`;
+}
+
+function readCumulativeBasketballValues(match = {}) {
+    const result = {};
+
+    for (const field of BASKETBALL_CUMULATIVE_FIELDS) {
+        result[field] = nonNegativeInt(match?.[field] ?? 0);
+    }
+
+    result.player_stamina = clampInt(match?.player_stamina ?? 98, 0, 100);
+    return result;
+}
+
+function buildBasketballLedgerFromView(view = getBasketballViewState()) {
+    return {
+        matchKey: basketballMatchKey(view),
+        active: !!view.active,
+        values: readCumulativeBasketballValues(view.match),
+        updatedAt: Date.now(),
+    };
+}
+
+function ensureBasketballLedger(view = getBasketballViewState()) {
+    const ledger = state.basketballLedger;
+
+    if (!view.active) {
+        return ledger;
+    }
+
+    // v2.6：比赛进行中绝不因为赛事/轮次/对手文本轻微变化而重建账本。
+    // 新账本只能由“真正开始一场新比赛”生命周期显式创建。
+    if (ledger?.active && ledger?.values) {
+        ledger.matchKey = basketballMatchKey(view);
+        ledger.competition = view.competition;
+        ledger.round = view.round;
+        ledger.opponent = view.opponent;
+        state.basketballLedger = ledger;
+        return ledger;
+    }
+
+    // 兼容升级时已经在比赛中的旧聊天：没有账本时仅收养一次当前MVU基线。
+    state.basketballLedger = {
+        ...buildBasketballLedgerFromView(view),
+        ledgerId: `adopted-${Date.now()}`,
+        competition: view.competition,
+        round: view.round,
+        opponent: view.opponent,
+        adoptedExistingMatch: true,
+    };
+
+    return state.basketballLedger;
+}
+
+function getAuthoritativeBasketballValues(view = getBasketballViewState()) {
+    if (view.active) {
+        const ledger = ensureBasketballLedger(view);
+        if (ledger?.values) {
+            return {
+                ...readCumulativeBasketballValues(view.match),
+                ...cloneData(ledger.values),
+            };
+        }
+    }
+
+    return readCumulativeBasketballValues(view.match);
+}
+
+function buildBasketballLedgerAuthorityLines() {
+    const view = getBasketballViewState();
+    if (!state.basketballLedger?.active) return [];
+
+    const ledger = state.basketballLedger;
+    const v = ledger.values || {};
+    const manualSnapshot = ledger.manualSnapshot;
+
+    const period =
+        manualSnapshot?.period ||
+        String(view.match?.period || '当前节次');
+
+    const clock =
+        manualSnapshot?.clock ||
+        normalizeBasketballClock(view.match?.clock || '', period) ||
+        String(view.match?.clock || '当前时间');
+
+    return [
+        '',
+        '【当前篮球权威状态｜本轮最高优先级】',
+        `当前节次：${period}`,
+        `当前剩余时间：${clock}`,
+        `当前比分：日比谷 ${nonNegativeInt(v.hibiya_score)} : ${nonNegativeInt(v.opponent_score)} ${view.opponent || '对手'}`,
+        `陈予哲累计：PTS=${nonNegativeInt(v.player_points)}；REB=${nonNegativeInt(v.player_rebounds)}；AST=${nonNegativeInt(v.player_assists)}；STL=${nonNegativeInt(v.player_steals)}；BLK=${nonNegativeInt(v.player_blocks)}；TOV=${nonNegativeInt(v.player_turnovers)}；PF=${nonNegativeInt(v.player_fouls)}；体能=${clampInt(v.player_stamina ?? 98,0,100)}/100`,
+        '- 以上就是“现在这一刻”的客观比赛事实，优先级高于旧聊天、旧楼层、世界书里的泛化规则和模型自己的推算。',
+        '- 下一段只能从这个时点向后继续；不得回到更早节次、比赛开场或历史回合。',
+        '- 没有新事件的累计字段必须原样保持；有新事件时只报告本轮DELTA，由导演台加到上述基线上。',
+        '- 正文无需频繁报分。若确实报出具体比分，必须等于当前权威比分或由当前权威比分加上本轮已发生有效得分后的正确新比分。',
+        '- 不得引用旧聊天中任何已经失效的具体比分数字。',
+    ];
+}
+
+
+function basketballLedgerEventSignature(text) {
+    const raw = String(text || '');
+    let hash = 2166136261;
+
+    for (let i = 0; i < raw.length; i += 1) {
+        hash ^= raw.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+
+    return `e${(hash >>> 0).toString(16)}`;
+}
+
+function parseBasketballDeltaComments(text) {
+    const source = String(text || '');
+    const patterns = [
+        /<!--\s*HIBIYA_BBALL_DELTA\s*:\s*(\{[\s\S]*?\})\s*-->/gi,
+        /<HIBIYA_BBALL_DELTA>\s*(\{[\s\S]*?\})\s*<\/HIBIYA_BBALL_DELTA>/gi,
+        /\[HIBIYA_BBALL_DELTA\]\s*(\{[\s\S]*?\})\s*\[\/HIBIYA_BBALL_DELTA\]/gi,
+    ];
+
+    const items = [];
+    const seenRaw = new Set();
+
+    for (const regex of patterns) {
+        let match;
+        while ((match = regex.exec(source))) {
+            const raw = match[0];
+            if (seenRaw.has(raw)) continue;
+            seenRaw.add(raw);
+
+            try {
+                const parsed = JSON.parse(match[1]);
+                if (!parsed || typeof parsed !== 'object') continue;
+
+                const delta = {};
+                for (const field of BASKETBALL_DELTA_FIELDS) {
+                    delta[field] = Math.max(0, Number(parsed[field] ?? 0) || 0);
+                }
+
+                if (parsed.player_stamina_delta !== undefined) {
+                    delta.player_stamina_delta =
+                        Math.max(-100, Math.min(100, Number(parsed.player_stamina_delta) || 0));
+                }
+
+                items.push({delta, raw});
+            } catch (error) {
+                console.warn(`[${EXT}] basketball delta parse failed`, error, match[1]);
+            }
+        }
+    }
+
+    return items;
+}
+
+function getLatestAssistantNarrativeMessage() {
+    const context = ctx();
+    const chat = Array.isArray(context?.chat) ? context.chat : [];
+
+    for (let i = chat.length - 1; i >= 0; i -= 1) {
+        const message = chat[i];
+        if (!message || message.is_system || message.is_user) continue;
+
+        const text = getChatMessageText(message);
+        if (!text) continue;
+
+        return {
+            index: i,
+            text,
+        };
+    }
+
+    return null;
+}
+
+async function writeBasketballLedgerToLatestMvu(ledger, source = 'ledger') {
+    if (!ledger?.values) return false;
+
+    const view = getBasketballViewState();
+    if (!view.active) return false;
+
+    ledger.matchKey = basketballMatchKey(view);
+    ledger.competition = view.competition;
+    ledger.round = view.round;
+    ledger.opponent = view.opponent;
+
+    const paths = {
+        '当前比赛状态.active': true,
+        '当前比赛状态.result': '进行中',
+        '篮球赛事状态.status': '比赛中',
+    };
+
+    for (const field of BASKETBALL_CUMULATIVE_FIELDS) {
+        paths[`当前比赛状态.${field}`] =
+            nonNegativeInt(ledger.values[field] ?? 0);
+    }
+
+    paths['当前比赛状态.player_stamina'] =
+        clampInt(ledger.values.player_stamina ?? 98, 0, 100);
+
+    const current = readCumulativeBasketballValues(view.match);
+    const differs =
+        !view.rawActive ||
+        String(view.match?.result || '') !== '进行中' ||
+        String(view.tournament?.status || '') !== '比赛中' ||
+        BASKETBALL_CUMULATIVE_FIELDS.some(field =>
+            current[field] !== paths[`当前比赛状态.${field}`]
+        ) ||
+        current.player_stamina !== paths['当前比赛状态.player_stamina'];
+
+    if (!differs) return false;
+
+    const variables = getLatestMvuData();
+    if (!variables?.stat_data) return false;
+
+    const next = cloneData(variables);
+    for (const [path, value] of Object.entries(paths)) {
+        setPath(next.stat_data, path, value);
+    }
+
+    try {
+        await replaceLatestMvuData(next);
+        console.info(`[${EXT}] basketball ledger reconciled (${source})`, paths);
+        renderBasketballControl(true);
+        renderWorldStatus();
+        return true;
+    } catch (error) {
+        console.error(`[${EXT}] basketball ledger write failed`, error);
+        return false;
+    }
+}
+
+async function reconcileBasketballLedgerMonotonic() {
+    const view = getBasketballViewState();
+    const ledger = state.basketballLedger;
+
+    // 没有扩展侧活动账本时，不主动“猜”一场正在进行的比赛。
+    if (!ledger?.active || !ledger?.values) {
+        return false;
+    }
+
+    // v2.8：比赛累计数据实行“单写入者”。
+    // active=true期间，MVU中的比分/个人统计只是一份镜像，
+    // 绝不能反向合并进权威账本，否则会和DELTA重复计分。
+    ledger.matchKey = basketballMatchKey(view);
+    ledger.competition = ledger.competition || view.competition;
+    ledger.round = ledger.round || view.round;
+    ledger.opponent = ledger.opponent || view.opponent;
+    ledger.updatedAt = Date.now();
+
+    state.basketballLedger = ledger;
+    await saveStateToMetadata();
+
+    // 任何MVU清零/错写，统一由账本覆盖回去。
+    await writeBasketballLedgerToLatestMvu(ledger, 'single-writer-mirror');
+    return true;
+}
+
+async function processHiddenBasketballEventDelta() {
+    const view = getBasketballViewState();
+    if (!view.active) return false;
+
+    const latestMessage = getLatestAssistantNarrativeMessage();
+    if (!latestMessage) return false;
+
+    const parsed = parseBasketballDeltaComments(latestMessage.text);
+    if (!parsed.length) return false;
+
+    const ledger = ensureBasketballLedger(view);
+    if (!ledger) return false;
+
+    let applied = false;
+
+    for (const item of parsed) {
+        const signature =
+            basketballLedgerEventSignature(
+                `${latestMessage.index}|${ledger.ledgerId || 'active-match'}|${item.raw}`
+            );
+
+        if (state.basketballProcessedEvents.includes(signature)) {
+            continue;
+        }
+
+        for (const field of BASKETBALL_DELTA_FIELDS) {
+            ledger.values[field] =
+                nonNegativeInt(ledger.values[field] ?? 0) +
+                nonNegativeInt(item.delta[field] ?? 0);
+        }
+
+        if (item.delta.player_stamina_delta !== undefined) {
+            ledger.values.player_stamina = clampInt(
+                Number(ledger.values.player_stamina ?? 98) +
+                    Number(item.delta.player_stamina_delta || 0),
+                0,
+                100
+            );
+        }
+
+        state.basketballProcessedEvents.push(signature);
+        state.basketballProcessedEvents =
+            state.basketballProcessedEvents.slice(-80);
+
+        ledger.lastDelta = cloneData(item.delta);
+        ledger.lastDeltaMessageIndex = latestMessage.index;
+        ledger.lastDeltaAppliedAt = Date.now();
+
+        // 手动快照只负责锁定“运行”的起点。
+        // 一旦运行后真正发生了新的篮球事件，就释放快照，
+        // 后续节次/时钟重新跟随自然比赛推进。
+        if (ledger.manualSnapshot?.savedAt) {
+            ledger.manualSnapshot = null;
+        }
+
+        applied = true;
+    }
+
+    if (!applied) return false;
+
+    ledger.updatedAt = Date.now();
+    state.basketballLedger = ledger;
+
+    await saveStateToMetadata();
+    await writeBasketballLedgerToLatestMvu(ledger, 'hidden-event-delta');
+
+    return true;
+}
+
+async function reconcileAuthoritativeBasketballLedger() {
+    const ledger = state.basketballLedger;
+
+    if (!ledger?.active || !ledger?.values) {
+        return;
+    }
+
+    // v2.8单写入者：
+    // 1. 当前回复的隐藏DELTA是唯一自动增量来源；
+    // 2. 从不再读取MVU累计值来“补高”账本；
+    // 3. 最后把账本镜像回MVU。
+    await processHiddenBasketballEventDelta();
+
+    await writeBasketballLedgerToLatestMvu(
+        state.basketballLedger,
+        'single-writer-authority'
+    );
+}
+
+function syncBasketballLedgerFromManualSave(snapshot = null) {
+    const view = getBasketballViewState();
+    if (!view.active) return false;
+
+    const previousLedger = state.basketballLedger;
+    const nextSnapshot = snapshot || readBasketballSnapshotEditor();
+
+    if (!nextSnapshot.clock) {
+        return false;
+    }
+
+    state.basketballLedger = {
+        matchKey: basketballMatchKey(view),
+        competition: view.competition,
+        round: view.round,
+        opponent: view.opponent,
+        ledgerId: previousLedger?.ledgerId || `match-${Date.now()}`,
+        active: true,
+        adoptedExistingMatch: false,
+        values: {
+            hibiya_score: nonNegativeInt(nextSnapshot.hibiya_score),
+            opponent_score: nonNegativeInt(nextSnapshot.opponent_score),
+            player_points: nonNegativeInt(nextSnapshot.player_points),
+            player_rebounds: nonNegativeInt(nextSnapshot.player_rebounds),
+            player_assists: nonNegativeInt(nextSnapshot.player_assists),
+            player_steals: nonNegativeInt(nextSnapshot.player_steals),
+            player_blocks: nonNegativeInt(nextSnapshot.player_blocks),
+            player_turnovers: nonNegativeInt(nextSnapshot.player_turnovers),
+            player_fouls: nonNegativeInt(nextSnapshot.player_fouls),
+            player_stamina: clampInt(nextSnapshot.player_stamina, 0, 100),
+        },
+        manualSnapshot: {
+            period: nextSnapshot.period,
+            clock: nextSnapshot.clock,
+            hibiya_score: nonNegativeInt(nextSnapshot.hibiya_score),
+            opponent_score: nonNegativeInt(nextSnapshot.opponent_score),
+            player_points: nonNegativeInt(nextSnapshot.player_points),
+            player_rebounds: nonNegativeInt(nextSnapshot.player_rebounds),
+            player_assists: nonNegativeInt(nextSnapshot.player_assists),
+            player_steals: nonNegativeInt(nextSnapshot.player_steals),
+            player_blocks: nonNegativeInt(nextSnapshot.player_blocks),
+            player_turnovers: nonNegativeInt(nextSnapshot.player_turnovers),
+            player_fouls: nonNegativeInt(nextSnapshot.player_fouls),
+            player_stamina: clampInt(nextSnapshot.player_stamina, 0, 100),
+            savedAt: Date.now(),
+        },
+        updatedAt: Date.now(),
+    };
+
+    return true;
+}
+
+function getBasketballViewState() {
+    const stat = getLatestStatData() || {};
+    const match = stat?.当前比赛状态 || {};
+    const tournament = stat?.篮球赛事状态 || {};
+
+    const rawActive = !!match.active;
+
+    // v2.8：只要扩展账本明确仍处于本场比赛中，
+    // MVU偶发把active写回false也不能结束比赛。
+    const ledgerActive = !!state.basketballLedger?.active;
+    const active = ledgerActive || rawActive;
+
+    const competition =
+        active && (
+            state.basketballLedger?.competition ||
+            (match.competition && match.competition !== '无' ? match.competition : '')
+        )
+            ? (
+                state.basketballLedger?.competition ||
+                match.competition
+            )
+            : tournament.competition || '无';
+
+    const round =
+        active && (
+            state.basketballLedger?.round ||
+            (match.round && match.round !== '无' ? match.round : '')
+        )
+            ? (
+                state.basketballLedger?.round ||
+                match.round
+            )
+            : tournament.round || '无';
+
+    const opponent =
+        active && (
+            state.basketballLedger?.opponent ||
+            (match.opponent && match.opponent !== '无' ? match.opponent : '')
+        )
+            ? (
+                state.basketballLedger?.opponent ||
+                match.opponent
+            )
+            : tournament.opponent || '无';
+
+    return {
+        stat,
+        match,
+        tournament,
+        rawActive,
+        ledgerActive,
+        active,
+        competition,
+        round,
+        opponent,
+    };
+}
+
+function basketballOutcomeTargetText() {
+    const target = state.basketballOutcomeTarget;
+    if (!target) return '无赛果导演目标';
+
+    const resultText = target.result === '胜' ? '最终获胜' : '最终失利';
+    return `${resultText} · ${target.competition || '当前比赛'} · ${target.round || '当前轮次'} · vs ${target.opponent || '当前对手'}`;
+}
+
+function renderBasketballControl(force = false) {
+    const root = document.getElementById('hibiya-basketball-page');
+    if (!root) return;
+
+    const view = getBasketballViewState();
+    const {match, tournament, active, competition, round, opponent} = view;
+
+    renderTournamentHistory();
+    const locks = getBasketballLockState(view);
+
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value ?? '—';
+    };
+
+    setText('hibiya-bball-competition', competition || '无');
+    setText('hibiya-bball-round', round || '无');
+    setText('hibiya-bball-opponent', opponent || '无');
+    setText('hibiya-bball-kind', match.match_type || (active ? '比赛' : '待赛'));
+    setText(
+        'hibiya-bball-status',
+        state.basketballEnding
+            ? '正在模拟至终场'
+            : state.basketballStartPending
+                ? '旧版开赛状态恢复中'
+                : active
+                    ? '比赛进行中'
+                    : (tournament.status || '待赛')
+    );
+    setText(
+        'hibiya-bball-lock',
+        tournament.opponent_locked ? '对手已锁定' : '对手未锁定'
+    );
+    setText('hibiya-bball-outcome-target', basketballOutcomeTargetText());
+
+    setText('hibiya-tournament-view-competition', tournament.competition || competition || '无');
+    setText('hibiya-tournament-view-round', tournament.round || round || '无');
+    setText('hibiya-tournament-view-opponent', tournament.opponent || opponent || '无');
+    setText('hibiya-tournament-view-status', tournament.status || '无');
+    setText('hibiya-tournament-view-lock', tournament.opponent_locked ? '已锁定' : '未锁定');
+    setText(
+        'hibiya-tournament-view-datetime',
+        [tournament.next_match_date, tournament.next_match_time].filter(Boolean).join(' · ') || '未确定'
+    );
+
+    const tournamentBadge = document.getElementById('hibiya-tournament-lock-badge');
+    if (tournamentBadge) {
+        tournamentBadge.textContent =
+            tournament.opponent_locked ? '对手已锁定 · 自动维护' : '自动维护';
+    }
+
+    const autoOpponentButton =
+        document.getElementById('hibiya-bball-auto-opponent');
+
+    if (autoOpponentButton) {
+        autoOpponentButton.textContent =
+            String(tournament.status || '') === '晋级'
+                ? '自动确定并锁定下一轮对手'
+                : '自动确定并锁定对手';
+
+        const currentCompetition =
+            String(tournament.competition || competition || '').trim();
+
+        setControlDisabled(
+            autoOpponentButton,
+            active ||
+            isCompetitionActuallyBlocked(currentCompetition, tournament)
+        );
+    }
+
+    const runTournamentInfoButton =
+        document.getElementById('hibiya-bball-run-tournament-info');
+
+    if (runTournamentInfoButton) {
+        const currentCompetition =
+            String(tournament.competition || competition || '').trim();
+
+        const canRunTournamentInfo =
+            !active &&
+            !!tournament.opponent_locked &&
+            !!tournament.opponent &&
+            tournament.opponent !== '无' &&
+            !isCompetitionActuallyBlocked(currentCompetition, tournament);
+
+        setControlDisabled(
+            runTournamentInfoButton,
+            !canRunTournamentInfo
+        );
+    }
+
+    const authoritative = getAuthoritativeBasketballValues(view);
+    const scoreHome = nonNegativeInt(authoritative.hibiya_score ?? 0);
+    const scoreAway = nonNegativeInt(authoritative.opponent_score ?? 0);
+    setText('hibiya-bball-score-display', `${scoreHome} : ${scoreAway}`);
+
+    // 共享冷却：两个比赛内栏目完全由同一状态控制。
+    document
+        .querySelectorAll('#hibiya-basketball-page [data-match-control]')
+        .forEach(el => setControlDisabled(el, !locks.matchControlsEnabled));
+
+    // 开始/结束是独立状态机按钮。
+    setControlDisabled(
+        document.getElementById('hibiya-bball-start-match'),
+        !locks.startEnabled
+    );
+    const postgameReady =
+        postgamePreviewValidation(view).ready;
+
+    // v3.5：保存赛后数据后才允许真正提交赛果。
+    setControlDisabled(
+        document.getElementById('hibiya-bball-end-match'),
+        !locks.endEnabled || !postgameReady
+    );
+
+    const hasOpponent = opponent && opponent !== '无';
+
+    setControlDisabled(
+        document.getElementById('hibiya-bball-win'),
+        !(locks.matchControlsEnabled && hasOpponent && postgameReady)
+    );
+    setControlDisabled(
+        document.getElementById('hibiya-bball-lose'),
+        !(locks.matchControlsEnabled && hasOpponent && postgameReady)
+    );
+
+    const postgameMode =
+        document.getElementById('hibiya-postgame-stats-mode');
+    if (postgameMode) {
+        setControlDisabled(
+            postgameMode,
+            !locks.matchControlsEnabled
+        );
+    }
+
+    const samePreview =
+        samePostgamePreviewMatch(
+            state.basketballPostgamePreview,
+            view
+        );
+
+    document
+        .querySelectorAll('#hibiya-postgame-custom-wrap input')
+        .forEach(el =>
+            setControlDisabled(
+                el,
+                !locks.matchControlsEnabled ||
+                (
+                    state.basketballPostgameStatsMode === '自动生成' &&
+                    !samePreview
+                )
+            )
+        );
+
+    setControlDisabled(
+        document.getElementById('hibiya-postgame-generate'),
+        !locks.matchControlsEnabled
+    );
+    setControlDisabled(
+        document.getElementById('hibiya-postgame-reset'),
+        !locks.matchControlsEnabled
+    );
+    setControlDisabled(
+        document.getElementById('hibiya-postgame-save'),
+        !locks.matchControlsEnabled
+    );
+
+    syncPostgameStatsEditor(false);
+
+    const cooledPanels = document.querySelectorAll(
+        '#hibiya-basketball-page [data-match-panel]'
+    );
+    cooledPanels.forEach(panel => {
+        panel.classList.toggle('is-cooled-panel', !locks.matchControlsEnabled);
+    });
+
+    if ((basketballDataDirty || basketballTournamentDirty || basketballPlayDirty) && !force) {
+        return;
+    }
+
+    const fill = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value ?? '';
+    };
+
+    // 完整比赛快照：节次 / 时间 / 比分 / 个人数据
+    const savedSnapshot = state.basketballLedger?.manualSnapshot;
+    const snapshotPeriod =
+        savedSnapshot?.period ||
+        String(match.period || '第一节');
+
+    const snapshotClock =
+        savedSnapshot?.clock ||
+        normalizeBasketballClock(match.clock || '10:00', snapshotPeriod) ||
+        (String(snapshotPeriod).includes('加时') ? '05:00' : '10:00');
+
+    fill('hibiya-edit-match-period', snapshotPeriod);
+    fill('hibiya-edit-match-clock', snapshotClock);
+
+    fill('hibiya-edit-hibiya-score', scoreHome);
+    fill('hibiya-edit-opponent-score', scoreAway);
+    fill('hibiya-edit-player-points', nonNegativeInt(authoritative.player_points ?? 0));
+    fill('hibiya-edit-player-rebounds', nonNegativeInt(authoritative.player_rebounds ?? 0));
+    fill('hibiya-edit-player-assists', nonNegativeInt(authoritative.player_assists ?? 0));
+    fill('hibiya-edit-player-steals', nonNegativeInt(authoritative.player_steals ?? 0));
+    fill('hibiya-edit-player-blocks', nonNegativeInt(authoritative.player_blocks ?? 0));
+    fill('hibiya-edit-player-turnovers', nonNegativeInt(authoritative.player_turnovers ?? 0));
+    fill('hibiya-edit-player-fouls', nonNegativeInt(authoritative.player_fouls ?? 0));
+    fill('hibiya-edit-player-stamina', clampInt(authoritative.player_stamina ?? 98, 0, 100));
+
+    // 赛事编辑只有展开时才同步输入框。
+    if (isTournamentEditorOpen() && !basketballTournamentDirty) {
+        fillTournamentEditorFromCurrent();
+    }
+
+    // 比赛编辑：始终显示最后保存配置。
+    writeBasketballPlayEditor(
+        state.basketballPlayPreset?.savedAt
+            ? state.basketballPlayPreset
+            : DEFAULT_STATE.basketballPlayPreset
+    );
+
+    basketballDataDirty = false;
+    basketballTournamentDirty = false;
+    basketballPlayDirty = false;
+}
+
+async function saveBasketballNumbers() {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.matchControlsEnabled) {
+        notify('比赛未开始或正在收束，当前比赛快照处于冷却状态。', 'warning');
+        return false;
+    }
+
+    const snapshot = readBasketballSnapshotEditor();
+
+    if (!snapshot.clock) {
+        const max = snapshot.period.includes('加时') ? '05:00' : '10:00';
+        notify(
+            `比赛时间格式无效。请输入 MM:SS，${snapshot.period}可用范围为 00:00～${max}。`,
+            'warning'
+        );
+        return false;
+    }
+
+    const paths = {
+        '当前比赛状态.period': snapshot.period,
+        '当前比赛状态.clock': snapshot.clock,
+        '当前比赛状态.hibiya_score': snapshot.hibiya_score,
+        '当前比赛状态.opponent_score': snapshot.opponent_score,
+        '当前比赛状态.player_points': snapshot.player_points,
+        '当前比赛状态.player_rebounds': snapshot.player_rebounds,
+        '当前比赛状态.player_assists': snapshot.player_assists,
+        '当前比赛状态.player_steals': snapshot.player_steals,
+        '当前比赛状态.player_blocks': snapshot.player_blocks,
+        '当前比赛状态.player_turnovers': snapshot.player_turnovers,
+        '当前比赛状态.player_fouls': snapshot.player_fouls,
+        '当前比赛状态.player_stamina': snapshot.player_stamina,
+        '当前比赛状态.match_notes':
+            `作者手动确认比赛快照：${snapshot.period} ${snapshot.clock}，` +
+            `日比谷${snapshot.hibiya_score}:${snapshot.opponent_score}对手；` +
+            `陈予哲${snapshot.player_points}分${snapshot.player_rebounds}板` +
+            `${snapshot.player_assists}助${snapshot.player_steals}断${snapshot.player_blocks}帽。`,
+    };
+
+    const ledgerOk = syncBasketballLedgerFromManualSave(snapshot);
+    if (!ledgerOk) {
+        notify('保存比赛快照失败。', 'error');
+        return false;
+    }
+
+    await saveStateToMetadata();
+
+    const ok = await updateMvu(paths);
+    if (!ok) return false;
+
+    basketballDataDirty = false;
+    basketballDataHasSavedSnapshot = true;
+
+    renderBasketballControl(true);
+    renderImportantSchedule();
+
+    notify(
+        `比赛快照已保存：${snapshot.period} ${snapshot.clock} · ` +
+        `${snapshot.hibiya_score}:${snapshot.opponent_score}。点击“运行”将只从这一刻之后继续。`,
+        'success'
+    );
+
+    return true;
+}
+
+
+
+// ============================================================
+// v2.7 赛事快捷选择 / 动态对手池
+// ============================================================
+
+const TOURNAMENT_SELECT_OPTIONS = [
+    '自动',
+    '关东大会东京预选',
+    '关东大会',
+    'Inter-High东京预选',
+    '全国Inter-High',
+    '新人战支部预选',
+    'Winter Cup东京第二次预选',
+    'Winter Cup全国赛',
+    '新人战本大会',
+    '关东新人大会',
+    '自定义',
+];
+
+const ROUND_SELECT_OPTIONS = [
+    '自动',
+    '第一轮',
+    '第二轮',
+    '第三轮',
+    '第四轮',
+    '第五轮',
+    '第六轮',
+    '16强',
+    '八强赛',
+    '四强赛',
+    '半决赛',
+    '决赛',
+    '自定义',
+];
+
+const TOKYO_OPPONENT_POOL = [
+    '八王子学園八王子高等学校',
+    '國學院大學久我山高等学校',
+    '帝京高等学校',
+    '実践学園高等学校',
+    '成立学園高等学校',
+    '早稲田実業学校高等部',
+    '豊島学院高等学校',
+    '日本大学第三高等学校',
+    '専修大学附属高等学校',
+    '日本大学豊山高等学校',
+];
+
+const KANTO_OPPONENT_POOL = [
+    '山梨学院高等学校',
+    '日本航空高等学校',
+    '正智深谷高等学校',
+    '柏市立柏高等学校',
+    'つくば秀英高等学校',
+    '横浜清風高等学校',
+    '星槎国際高等学校湘南',
+    '東海大学付属相模高等学校',
+    '土浦日本大学高等学校',
+    '埼玉栄高等学校',
+];
+
+const NATIONAL_OPPONENT_POOL = [
+    '福岡大学附属大濠高等学校',
+    '福岡第一高等学校',
+    '東山高等学校',
+    '鳥取城北高等学校',
+    '開志国際高等学校',
+    '北陸高等学校',
+    '仙台大学附属明成高等学校',
+    '中部大学第一高等学校',
+    '帝京長岡高等学校',
+    '藤枝明誠高等学校',
+];
+
+const TOURNAMENT_AUTO_DATES = {
+    '关东大会东京预选': [
+        '2026-04-12','2026-04-19','2026-04-26','2026-04-29',
+        '2026-05-03','2026-05-04','2026-05-05',
+    ],
+    '关东大会': [
+        '2026-06-06','2026-06-07',
+    ],
+    'Inter-High东京预选': [
+        '2026-05-24','2026-05-31','2026-06-07','2026-06-14',
+        '2026-06-20','2026-06-21','2026-06-26','2026-06-27','2026-06-28',
+    ],
+    '全国Inter-High': [
+        '2026-07-28','2026-07-29','2026-07-30','2026-07-31','2026-08-01','2026-08-02',
+    ],
+    '新人战支部预选': [
+        '2026-10-18','2026-11-15',
+    ],
+    'Winter Cup东京第二次预选': [
+        '2026-10-25','2026-11-08',
+    ],
+    'Winter Cup全国赛': [
+        '2026-12-23','2026-12-24','2026-12-25','2026-12-26',
+        '2026-12-27','2026-12-28','2026-12-29',
+    ],
+    '新人战本大会': [
+        '2027-01-09','2027-01-24',
+    ],
+    '关东新人大会': [
+        '2027-02-06','2027-02-07',
+    ],
+};
+
+
+// v3.2 项目内部自动赛历。
+// 日期遵循本项目已确定赛事窗口；具体开赛时刻用于RP世界时间推进，
+// 不宣称是现实官方某场比赛的精确开球时间。
+const TOURNAMENT_ROUND_SCHEDULES = {
+    '关东大会东京预选': {
+        '第一轮': ['2026-04-12','12:00'],
+        '第二轮': ['2026-04-19','12:00'],
+        '第三轮': ['2026-04-26','12:00'],
+        '第四轮': ['2026-04-29','13:30'],
+        '16强': ['2026-04-29','13:30'],
+        '八强赛': ['2026-05-03','13:30'],
+        '四强赛': ['2026-05-04','13:30'],
+        '半决赛': ['2026-05-04','13:30'],
+        '决赛': ['2026-05-05','15:00'],
+    },
+    '关东大会': {
+        '第一轮': ['2026-06-06','12:00'],
+        '第二轮': ['2026-06-06','15:00'],
+        '八强赛': ['2026-06-06','15:00'],
+        '四强赛': ['2026-06-07','10:30'],
+        '半决赛': ['2026-06-07','10:30'],
+        '决赛': ['2026-06-07','15:00'],
+    },
+    'Inter-High东京预选': {
+        '第一轮': ['2026-05-24','12:00'],
+        '第二轮': ['2026-05-31','12:00'],
+        '第三轮': ['2026-06-07','12:00'],
+        '第四轮': ['2026-06-14','12:00'],
+        '16强': ['2026-06-20','13:30'],
+        '八强赛': ['2026-06-21','13:30'],
+        '四强赛': ['2026-06-26','13:30'],
+        '半决赛': ['2026-06-27','13:30'],
+        '决赛': ['2026-06-28','15:00'],
+    },
+    '全国Inter-High': {
+        '第一轮': ['2026-07-28','12:00'],
+        '第二轮': ['2026-07-29','12:00'],
+        '第三轮': ['2026-07-30','12:00'],
+        '16强': ['2026-07-30','15:00'],
+        '八强赛': ['2026-07-31','13:30'],
+        '半决赛': ['2026-08-01','13:30'],
+        '决赛': ['2026-08-02','15:00'],
+    },
+    '新人战支部预选': {
+        '第一轮': ['2026-10-18','12:00'],
+        '第二轮': ['2026-10-25','12:00'],
+        '第三轮': ['2026-11-01','12:00'],
+        '四强赛': ['2026-11-08','13:30'],
+        '半决赛': ['2026-11-08','13:30'],
+        '决赛': ['2026-11-15','15:00'],
+    },
+    'Winter Cup东京第二次预选': {
+        '第一轮': ['2026-10-25','12:00'],
+        '第二轮': ['2026-11-01','12:00'],
+        '四强赛': ['2026-11-07','13:30'],
+        '半决赛': ['2026-11-07','13:30'],
+        '决赛': ['2026-11-08','15:00'],
+    },
+    'Winter Cup全国赛': {
+        '第一轮': ['2026-12-23','12:00'],
+        '第二轮': ['2026-12-24','12:00'],
+        '第三轮': ['2026-12-25','12:00'],
+        '16强': ['2026-12-26','13:30'],
+        '八强赛': ['2026-12-27','13:30'],
+        '半决赛': ['2026-12-28','13:30'],
+        '决赛': ['2026-12-29','15:00'],
+    },
+    '新人战本大会': {
+        '第一轮': ['2027-01-09','12:00'],
+        '第二轮': ['2027-01-10','12:00'],
+        '16强': ['2027-01-16','12:00'],
+        '八强赛': ['2027-01-17','13:30'],
+        '半决赛': ['2027-01-23','13:30'],
+        '决赛': ['2027-01-24','15:00'],
+    },
+    '关东新人大会': {
+        '第一轮': ['2027-02-06','12:00'],
+        '第二轮': ['2027-02-06','15:00'],
+        '四强赛': ['2027-02-07','10:30'],
+        '半决赛': ['2027-02-07','10:30'],
+        '决赛': ['2027-02-07','15:00'],
+    },
+};
+
+const AUTO_MATCH_TIME_SLOTS = [
+    '09:00',
+    '10:30',
+    '12:00',
+    '13:30',
+    '15:00',
+    '16:30',
+];
+
+
+function isCompetitionEliminated(competition, tournament = getBasketballViewState().tournament) {
+    const name = String(competition || '').trim();
+    if (!name || name === '无') return false;
+    return nameSetContainsLoose(
+        parseNameSet(tournament?.eliminated_competitions),
+        name
+    );
+}
+
+function isCompetitionActuallyBlocked(competition, tournament = getBasketballViewState().tournament) {
+    const name = String(competition || '').trim();
+    if (!name || name === '无') return false;
+
+    if (isCompetitionEliminated(name, tournament)) return true;
+
+    return (
+        tournamentMatches(tournament?.competition, name) &&
+        String(tournament?.status || '') === '赛事结束'
+    );
+}
+
+function firstRoundForCompetition() {
+    return '第一轮';
+}
+
+function automaticScheduleForTournament(competition, round, view = getBasketballViewState()) {
+    const comp = String(competition || '').trim();
+    const r = String(round || '').trim() || '第一轮';
+
+    const direct = TOURNAMENT_ROUND_SCHEDULES?.[comp]?.[r];
+    if (direct) {
+        return {date: direct[0], time: direct[1], source: 'round-map'};
+    }
+
+    const dates = TOURNAMENT_AUTO_DATES[comp] || [];
+    const worldDate = String(view.stat?.世界状态?.date || '').trim();
+
+    const date =
+        dates.find(item => !worldDate || item >= worldDate) ||
+        dates[dates.length - 1] ||
+        String(view.tournament?.next_match_date || '').trim();
+
+    return {
+        date,
+        time: automaticMatchTime(comp, r, '', date),
+        source: dates.length ? 'tournament-window' : 'fallback',
+    };
+}
+
+function resolveAutomaticRoundForCompetition(competition, currentCompetition = '') {
+    const nextCompetition = String(competition || '').trim();
+    const existingCompetition = String(currentCompetition || '').trim();
+    const view = getBasketballViewState();
+
+    if (
+        nextCompetition &&
+        existingCompetition &&
+        tournamentMatches(nextCompetition, existingCompetition)
+    ) {
+        const currentRound =
+            String(view.tournament?.round || view.round || '').trim();
+
+        if (currentRound && currentRound !== '无') return currentRound;
+    }
+
+    return firstRoundForCompetition(nextCompetition);
+}
+
+function resetTournamentEditorForCompetitionSwitch() {
+    const competition = tournamentEditorSelectedCompetition();
+
+    const roundSelect = document.getElementById('hibiya-edit-round-select');
+    const opponentSelect = document.getElementById('hibiya-edit-opponent-select');
+    const opponentCustom = document.getElementById('hibiya-edit-opponent-custom');
+    const dateMode = document.getElementById('hibiya-edit-date-mode');
+    const timeMode = document.getElementById('hibiya-edit-time-mode');
+    const statusSelect = document.getElementById('hibiya-edit-tournament-status');
+    const dateInput = document.getElementById('hibiya-edit-next-match-date');
+    const timeInput = document.getElementById('hibiya-edit-next-match-time');
+
+    if (roundSelect) roundSelect.value = '自动';
+    if (dateMode) dateMode.value = '自动';
+    if (timeMode) timeMode.value = '自动';
+    if (statusSelect) statusSelect.value = '自动';
+    if (dateInput) dateInput.value = '';
+    if (timeInput) timeInput.value = '';
+
+    renderOpponentSelectForTournament();
+
+    if (opponentSelect) opponentSelect.value = '自动';
+    if (opponentCustom) opponentCustom.value = '';
+
+    syncTournamentEditorConditionalUi();
+
+    notify(
+        `已切换到“${competition}”：上一赛事的淘汰状态、旧轮次、旧对手和旧赛程不会继承。`,
+        'info'
+    );
+}
+
+function tournamentPoolKind(competition) {
+    const text = String(competition || '');
+
+    if (
+        text.includes('东京预选') ||
+        text.includes('东京第二次预选') ||
+        text.includes('新人战支部预选') ||
+        text.includes('新人战本大会')
+    ) {
+        return '东京';
+    }
+
+    if (
+        text === '关东大会' ||
+        text.includes('关东新人')
+    ) {
+        return '关东';
+    }
+
+    if (
+        text.includes('全国Inter-High') ||
+        text.includes('Winter Cup全国赛')
+    ) {
+        return '全国';
+    }
+
+    return '东京';
+}
+
+function getOpponentPoolForTournament(competition) {
+    const kind = tournamentPoolKind(competition);
+
+    if (kind === '关东') return [...KANTO_OPPONENT_POOL];
+    if (kind === '全国') return [...NATIONAL_OPPONENT_POOL];
+    return [...TOKYO_OPPONENT_POOL];
+}
+
+function fillSelectOptions(select, values, selectedValue) {
+    if (!select) return;
+
+    select.innerHTML = values
+        .map(value => `<option value="${esc(value)}">${esc(value)}</option>`)
+        .join('');
+
+    if (selectedValue && values.includes(selectedValue)) {
+        select.value = selectedValue;
+    }
+}
+
+function setConditionalFieldVisible(id, visible) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !visible;
+}
+
+function tournamentEditorSelectedCompetition() {
+    const mode = String(
+        document.getElementById('hibiya-edit-competition-select')?.value || '自动'
+    );
+
+    if (mode === '自定义') {
+        return String(
+            document.getElementById('hibiya-edit-competition-custom')?.value || ''
+        ).trim();
+    }
+
+    if (mode === '自动') {
+        return resolveAutomaticCompetition();
+    }
+
+    return mode;
+}
+
+function resolveAutomaticCompetition() {
+    const view = getBasketballViewState();
+
+    if (view.competition && view.competition !== '无') {
+        return view.competition;
+    }
+
+    const stat = getLatestStatData() || {};
+    const events = getVisibleImportantEvents(stat, 12)
+        .filter(event => event.type === 'basketball' && event.tournament);
+
+    return events[0]?.tournament || '关东大会东京预选';
+}
+
+function resolveAutomaticRound() {
+    const view = getBasketballViewState();
+
+    if (view.round && view.round !== '无') {
+        return view.round;
+    }
+
+    return '第一轮';
+}
+
+
+const CHINESE_ROUND_DIGITS = ['一','二','三','四','五','六','七','八','九','十'];
+
+function nextTournamentRoundLabel(round) {
+    const current = String(round || '').trim();
+
+    const special = {
+        '16强': '八强赛',
+        '八强赛': '半决赛',
+        '四强赛': '决赛',
+        '半决赛': '决赛',
+        '决赛': null,
+    };
+
+    if (Object.prototype.hasOwnProperty.call(special, current)) {
+        return special[current];
+    }
+
+    const match = current.match(/^第([一二三四五六七八九十]+)轮$/);
+    if (match) {
+        const index = CHINESE_ROUND_DIGITS.indexOf(match[1]);
+        if (index >= 0 && index < CHINESE_ROUND_DIGITS.length - 1) {
+            return `第${CHINESE_ROUND_DIGITS[index + 1]}轮`;
+        }
+    }
+
+    if (!current || current === '无') return '第一轮';
+
+    // 自定义赛事无法可靠推断命名时，至少明确进入“下一轮”，
+    // 绝不回退到第一轮。
+    return '下一轮';
+}
+
+function nextScheduledTournamentDateForAdvance(competition, view = getBasketballViewState()) {
+    const dates = TOURNAMENT_AUTO_DATES[competition] || [];
+    if (!dates.length) {
+        return String(view.tournament?.next_match_date || '').trim();
+    }
+
+    const worldDate = String(view.stat?.世界状态?.date || '').trim();
+    const alreadyScheduled = String(view.tournament?.next_match_date || '').trim();
+
+    // 如果系统已经提前维护出一个未来比赛日，优先保留，不要多跳一轮。
+    if (
+        alreadyScheduled &&
+        (!worldDate || alreadyScheduled > worldDate)
+    ) {
+        return alreadyScheduled;
+    }
+
+    if (!worldDate) {
+        const currentDate = String(view.tournament?.next_match_date || '').trim();
+        if (currentDate) {
+            return dates.find(date => date > currentDate) || '';
+        }
+        return dates[0] || '';
+    }
+
+    return dates.find(date => date > worldDate) || '';
+}
+
+function buildPostWinTournamentAdvance(view = getBasketballViewState()) {
+    const competition = String(view.competition || view.tournament?.competition || '').trim();
+    const completedRound =
+        String(view.match?.round || view.round || view.tournament?.round || '').trim();
+
+    const nextRound = nextTournamentRoundLabel(completedRound);
+
+    if (!nextRound) {
+        return {
+            finished: true,
+            competition,
+            completedRound,
+            nextRound: completedRound || '决赛',
+            nextDate: '',
+        };
+    }
+
+    const nextSchedule =
+        automaticScheduleForTournament(competition, nextRound, view);
+
+    return {
+        finished: false,
+        competition,
+        completedRound,
+        nextRound,
+        nextDate: nextSchedule.date,
+        nextTime: nextSchedule.time,
+    };
+}
+
+function tournamentNeedsLegacyRoundAdvance(view = getBasketballViewState()) {
+    const status = String(view.tournament?.status || '').trim();
+    const lastResult = String(view.tournament?.last_result || view.match?.result || '').trim();
+    const tournamentRound = String(view.tournament?.round || '').trim();
+    const completedRound = String(view.match?.round || '').trim();
+
+    return (
+        !view.active &&
+        lastResult === '胜' &&
+        status === '晋级' &&
+        completedRound &&
+        tournamentRound === completedRound
+    );
+}
+
+function nextAutomaticTournamentDate(competition) {
+    const stat = getLatestStatData() || {};
+    const today = String(stat?.世界状态?.date || '');
+    const dates = TOURNAMENT_AUTO_DATES[competition] || [];
+
+    if (!dates.length) {
+        const current = String(stat?.篮球赛事状态?.next_match_date || '').trim();
+        return current;
+    }
+
+    if (!today) return dates[0];
+
+    return dates.find(date => date >= today) || dates[dates.length - 1];
+}
+
+function stableStringHash(text) {
+    let hash = 0;
+
+    for (const ch of String(text || '')) {
+        hash = ((hash << 5) - hash + ch.charCodeAt(0)) | 0;
+    }
+
+    return Math.abs(hash);
+}
+
+function automaticMatchTime(competition, round, opponent, date) {
+    const seed = stableStringHash(
+        `${competition}|${round}|${opponent}|${date}`
+    );
+
+    return AUTO_MATCH_TIME_SLOTS[seed % AUTO_MATCH_TIME_SLOTS.length];
+}
+
+function randomOpponentFromPool(competition, exclude = '') {
+    let pool = getOpponentPoolForTournament(competition);
+
+    if (exclude && pool.length > 1) {
+        pool = pool.filter(name => name !== exclude);
+    }
+
+    if (!pool.length) return '无';
+
+    const index = Math.floor(randomUnit() * pool.length);
+    return pool[Math.max(0, Math.min(pool.length - 1, index))];
+}
+
+function renderOpponentSelectForTournament(selectedOpponent = '') {
+    const select = document.getElementById('hibiya-edit-opponent-select');
+    const competition = tournamentEditorSelectedCompetition();
+    const pool = getOpponentPoolForTournament(competition);
+
+    const values = [
+        '自动',
+        ...pool,
+        '自定义',
+    ];
+
+    let selected = selectedOpponent;
+
+    if (!values.includes(selected)) {
+        selected = selectedOpponent && selectedOpponent !== '无'
+            ? '自定义'
+            : '自动';
+    }
+
+    fillSelectOptions(select, values, selected);
+
+    const label = document.getElementById('hibiya-opponent-pool-label');
+    if (label) {
+        label.textContent =
+            `${tournamentPoolKind(competition)}赛事候选池 · 10所真实高校`;
+    }
+
+    const custom = document.getElementById('hibiya-edit-opponent-custom');
+    if (custom && selected === '自定义' && selectedOpponent && selectedOpponent !== '无') {
+        custom.value = selectedOpponent;
+    }
+
+    setConditionalFieldVisible(
+        'hibiya-edit-opponent-custom-wrap',
+        selected === '自定义'
+    );
+}
+
+function syncTournamentEditorConditionalUi() {
+    const competitionMode = String(
+        document.getElementById('hibiya-edit-competition-select')?.value || '自动'
+    );
+    const roundMode = String(
+        document.getElementById('hibiya-edit-round-select')?.value || '自动'
+    );
+    const opponentMode = String(
+        document.getElementById('hibiya-edit-opponent-select')?.value || '自动'
+    );
+    const dateMode = String(
+        document.getElementById('hibiya-edit-date-mode')?.value || '自动'
+    );
+    const timeMode = String(
+        document.getElementById('hibiya-edit-time-mode')?.value || '自动'
+    );
+
+    setConditionalFieldVisible(
+        'hibiya-edit-competition-custom-wrap',
+        competitionMode === '自定义'
+    );
+    setConditionalFieldVisible(
+        'hibiya-edit-round-custom-wrap',
+        roundMode === '自定义'
+    );
+    setConditionalFieldVisible(
+        'hibiya-edit-opponent-custom-wrap',
+        opponentMode === '自定义'
+    );
+    setConditionalFieldVisible(
+        'hibiya-edit-next-match-date-wrap',
+        dateMode === '自定义'
+    );
+    setConditionalFieldVisible(
+        'hibiya-edit-next-match-time-wrap',
+        timeMode === '自定义'
+    );
+
+    const autoDatePreview = document.getElementById('hibiya-auto-date-preview');
+    const autoTimePreview = document.getElementById('hibiya-auto-time-preview');
+
+    const competition = tournamentEditorSelectedCompetition();
+    const round =
+        roundMode === '自定义'
+            ? String(document.getElementById('hibiya-edit-round-custom')?.value || '').trim()
+            : roundMode === '自动'
+                ? resolveAutomaticRound()
+                : roundMode;
+
+    let opponent;
+
+    if (opponentMode === '自定义') {
+        opponent =
+            String(document.getElementById('hibiya-edit-opponent-custom')?.value || '').trim();
+    } else if (opponentMode === '自动') {
+        opponent = '保存时随机分配';
+    } else {
+        opponent = opponentMode;
+    }
+
+    const schedule =
+        automaticScheduleForTournament(
+            competition,
+            round,
+            getBasketballViewState()
+        );
+
+    if (autoDatePreview) {
+        autoDatePreview.textContent =
+            dateMode === '自动'
+                ? `自动：${schedule.date || '由系统确定'}`
+                : '自定义日期';
+    }
+
+    if (autoTimePreview) {
+        autoTimePreview.textContent =
+            timeMode === '自动'
+                ? `自动：${schedule.time || '由系统确定'}（按项目赛历）`
+                : '自定义时间';
+    }
+}
+
+function isTournamentEditorOpen() {
+    const editor = document.getElementById('hibiya-tournament-editor');
+    return !!editor && !editor.hidden;
+}
+
+function fillTournamentEditorFromCurrent() {
+    const view = getBasketballViewState();
+    const tournament = view.tournament || {};
+
+    const competition = tournament.competition || view.competition || '无';
+    const round = tournament.round || view.round || '无';
+    const opponent = tournament.opponent || view.opponent || '无';
+
+    const competitionSelect =
+        document.getElementById('hibiya-edit-competition-select');
+    fillSelectOptions(
+        competitionSelect,
+        TOURNAMENT_SELECT_OPTIONS,
+        TOURNAMENT_SELECT_OPTIONS.includes(competition)
+            ? competition
+            : competition === '无'
+                ? '自动'
+                : '自定义'
+    );
+
+    const competitionCustom =
+        document.getElementById('hibiya-edit-competition-custom');
+    if (
+        competitionCustom &&
+        competition &&
+        competition !== '无' &&
+        !TOURNAMENT_SELECT_OPTIONS.includes(competition)
+    ) {
+        competitionCustom.value = competition;
+    }
+
+    const roundSelect =
+        document.getElementById('hibiya-edit-round-select');
+    fillSelectOptions(
+        roundSelect,
+        ROUND_SELECT_OPTIONS,
+        ROUND_SELECT_OPTIONS.includes(round)
+            ? round
+            : round === '无'
+                ? '自动'
+                : '自定义'
+    );
+
+    const roundCustom =
+        document.getElementById('hibiya-edit-round-custom');
+    if (
+        roundCustom &&
+        round &&
+        round !== '无' &&
+        !ROUND_SELECT_OPTIONS.includes(round)
+    ) {
+        roundCustom.value = round;
+    }
+
+    renderOpponentSelectForTournament(opponent);
+
+    const dateMode = document.getElementById('hibiya-edit-date-mode');
+    const timeMode = document.getElementById('hibiya-edit-time-mode');
+
+    if (dateMode) {
+        dateMode.value =
+            state.tournamentSchedulePreference?.dateMode === '自定义'
+                ? '自定义'
+                : '自动';
+    }
+
+    if (timeMode) {
+        timeMode.value =
+            state.tournamentSchedulePreference?.timeMode === '自定义'
+                ? '自定义'
+                : '自动';
+    }
+
+    const dateInput = document.getElementById('hibiya-edit-next-match-date');
+    const timeInput = document.getElementById('hibiya-edit-next-match-time');
+
+    if (dateInput) dateInput.value = tournament.next_match_date || '';
+    if (timeInput) timeInput.value = tournament.next_match_time || '';
+
+    const statusSelect =
+        document.getElementById('hibiya-edit-tournament-status');
+    if (statusSelect) {
+        statusSelect.value =
+            tournament.status && tournament.status !== '无'
+                ? tournament.status
+                : '自动';
+    }
+
+    tournamentEditorOriginalCompetition = String(competition || '').trim();
+    syncTournamentEditorConditionalUi();
+    basketballTournamentDirty = false;
+}
+
+function setTournamentEditorOpen(open) {
+    const editor = document.getElementById('hibiya-tournament-editor');
+    const readOnly = document.getElementById('hibiya-tournament-readonly');
+    const readOnlyActions = document.getElementById('hibiya-tournament-readonly-actions');
+
+    if (!editor) return;
+
+    editor.hidden = !open;
+
+    if (readOnly) {
+        readOnly.classList.toggle('is-editing', !!open);
+    }
+
+    if (readOnlyActions) {
+        readOnlyActions.hidden = !!open;
+    }
+
+    if (open) {
+        fillTournamentEditorFromCurrent();
+    } else {
+        basketballTournamentDirty = false;
+    }
+}
+
+function cancelTournamentEditor() {
+    fillTournamentEditorFromCurrent();
+    setTournamentEditorOpen(false);
+    notify('未保存的赛事修改已取消。', 'info');
+}
+
+async function saveTournamentEditor() {
+    const view = getBasketballViewState();
+    const oldCompetition =
+        String(view.tournament?.competition || '').trim();
+
+    const competitionMode = String(
+        document.getElementById('hibiya-edit-competition-select')?.value || '自动'
+    );
+
+    const competition =
+        competitionMode === '自定义'
+            ? String(document.getElementById('hibiya-edit-competition-custom')?.value || '').trim()
+            : competitionMode === '自动'
+                ? resolveAutomaticCompetition()
+                : competitionMode;
+
+    if (!competition || competition === '无') {
+        notify('赛事无法确定，请选择具体赛事或填写自定义赛事。', 'warning');
+        return false;
+    }
+
+    const competitionChanged =
+        !!oldCompetition &&
+        oldCompetition !== '无' &&
+        !tournamentMatches(oldCompetition, competition);
+
+    const eliminatedHere =
+        isCompetitionEliminated(competition, view.tournament);
+
+    const roundMode = String(
+        document.getElementById('hibiya-edit-round-select')?.value || '自动'
+    );
+
+    const round =
+        roundMode === '自定义'
+            ? String(document.getElementById('hibiya-edit-round-custom')?.value || '').trim()
+            : roundMode === '自动'
+                ? (
+                    competitionChanged
+                        ? firstRoundForCompetition(competition)
+                        : resolveAutomaticRoundForCompetition(competition, oldCompetition)
+                )
+                : roundMode;
+
+    const opponentMode = String(
+        document.getElementById('hibiya-edit-opponent-select')?.value || '自动'
+    );
+
+    let opponent = '无';
+
+    if (!eliminatedHere) {
+        if (opponentMode === '自定义') {
+            opponent = String(document.getElementById('hibiya-edit-opponent-custom')?.value || '').trim();
+        } else if (opponentMode === '自动') {
+            opponent = randomOpponentFromPool(
+                competition,
+                competitionChanged ? '' : String(view.opponent || '')
+            );
+        } else {
+            opponent = opponentMode;
+        }
+
+        if (!opponent || opponent === '无') {
+            notify('对手无法确定，请重新选择。', 'warning');
+            return false;
+        }
+    }
+
+    const dateMode = String(
+        document.getElementById('hibiya-edit-date-mode')?.value || '自动'
+    );
+    const timeMode = String(
+        document.getElementById('hibiya-edit-time-mode')?.value || '自动'
+    );
+
+    const schedule =
+        automaticScheduleForTournament(
+            competition,
+            round || '第一轮',
+            view
+        );
+
+    const nextDate =
+        dateMode === '自定义'
+            ? String(document.getElementById('hibiya-edit-next-match-date')?.value || '').trim()
+            : schedule.date;
+
+    const nextTime =
+        timeMode === '自定义'
+            ? String(document.getElementById('hibiya-edit-next-match-time')?.value || '').trim()
+            : schedule.time;
+
+    const statusMode = String(
+        document.getElementById('hibiya-edit-tournament-status')?.value || '自动'
+    );
+
+    const status =
+        eliminatedHere
+            ? '淘汰'
+            : competitionChanged
+                ? '待赛'
+                : statusMode === '自动'
+                    ? (view.active ? '比赛中' : '待赛')
+                    : (
+                        statusMode === '淘汰' && !eliminatedHere
+                            ? '待赛'
+                            : statusMode
+                    );
+
+    state.tournamentSchedulePreference = {
+        dateMode: dateMode === '自定义' ? '自定义' : '自动',
+        timeMode: timeMode === '自定义' ? '自定义' : '自动',
+    };
+    await saveStateToMetadata();
+
+    const paths = {
+        '篮球赛事状态.competition': competition,
+        '篮球赛事状态.round': round || '第一轮',
+        '篮球赛事状态.opponent': eliminatedHere ? '无' : opponent,
+        '篮球赛事状态.opponent_locked': eliminatedHere ? false : true,
+        '篮球赛事状态.next_match_date': eliminatedHere ? '' : (nextDate || ''),
+        '篮球赛事状态.next_match_time': eliminatedHere ? '' : (nextTime || ''),
+        '篮球赛事状态.status': status,
+    };
+
+    if (competitionChanged) {
+        paths['篮球赛事状态.last_result'] = '无';
+    }
+
+    if (view.active) {
+        paths['当前比赛状态.competition'] = competition;
+        paths['当前比赛状态.round'] = round || '第一轮';
+        paths['当前比赛状态.opponent'] = eliminatedHere ? '无' : opponent;
+    }
+
+    const ok = await updateMvu(paths);
+    if (!ok) return false;
+
+    if (competitionChanged) {
+        state.tournamentCurrentRun = null;
+        await saveStateToMetadata();
+    }
+
+    basketballTournamentDirty = false;
+    tournamentEditorOriginalCompetition = competition;
+    setTournamentEditorOpen(false);
+    renderBasketballControl(true);
+    renderImportantSchedule();
+
+    if (eliminatedHere) {
+        notify(`“${competition}”在当前世界线中已经被淘汰。`, 'warning');
+    } else {
+        notify(
+            competitionChanged
+                ? `已切换到“${competition}”：${round} · ${nextDate || '日期待定'} ${nextTime || ''}。旧赛事状态已隔离。`
+                : `赛事信息已保存：${round} · ${nextDate || '日期待定'} ${nextTime || ''}。`,
+            'success'
+        );
+    }
+
+    return true;
+}
+
+async function autoDetermineAndLockOpponent() {
+    const view = getBasketballViewState();
+
+    if (view.active) {
+        notify('比赛正在进行中，不能为下一场重新确定对手。', 'warning');
+        return false;
+    }
+
+    const competition =
+        String(view.tournament?.competition || view.competition || '').trim() ||
+        resolveAutomaticCompetition();
+
+    if (!competition || competition === '无') {
+        notify('先确定赛事名称。', 'warning');
+        return false;
+    }
+
+    if (isCompetitionEliminated(competition, view.tournament)) {
+        notify(`日比谷已经从“${competition}”淘汰；请切换到其他赛事。`, 'warning');
+        return false;
+    }
+
+    if (
+        String(view.tournament?.status || '') === '赛事结束' &&
+        tournamentMatches(view.tournament?.competition, competition)
+    ) {
+        notify('当前赛事已经结束，请切换到其他赛事。', 'warning');
+        return false;
+    }
+
+    const staleElimination =
+        String(view.tournament?.status || '') === '淘汰' &&
+        !isCompetitionEliminated(competition, view.tournament);
+
+    let round = String(view.tournament?.round || view.round || '').trim();
+
+    if (tournamentNeedsLegacyRoundAdvance(view)) {
+        round = nextTournamentRoundLabel(view.match?.round || round);
+
+        if (!round) {
+            await updateMvu({
+                '篮球赛事状态.status': '赛事结束',
+                '篮球赛事状态.opponent': '无',
+                '篮球赛事状态.opponent_locked': false,
+                '篮球赛事状态.next_match_date': '',
+                '篮球赛事状态.next_match_time': '',
+            });
+            renderBasketballControl(true);
+            notify('上一轮已经是决赛，本赛事已结束。', 'info');
+            return false;
+        }
+    }
+
+    if (!round || round === '无' || staleElimination) {
+        round = staleElimination
+            ? firstRoundForCompetition(competition)
+            : resolveAutomaticRoundForCompetition(
+                competition,
+                view.tournament?.competition
+            );
+    }
+
+    const previousOpponent =
+        tournamentMatches(view.match?.competition, competition)
+            ? String(view.match?.opponent || '').trim()
+            : '';
+
+    const opponent =
+        randomOpponentFromPool(competition, previousOpponent);
+
+    if (!opponent || opponent === '无') {
+        notify('当前赛事没有可用的自动对手候选。', 'warning');
+        return false;
+    }
+
+    const schedule =
+        automaticScheduleForTournament(competition, round, view);
+
+    const pref =
+        state.tournamentSchedulePreference ||
+        DEFAULT_STATE.tournamentSchedulePreference;
+
+    const nextDate =
+        pref.dateMode === '自定义' &&
+        !staleElimination &&
+        String(view.tournament?.next_match_date || '').trim()
+            ? String(view.tournament.next_match_date).trim()
+            : schedule.date;
+
+    const nextTime =
+        pref.timeMode === '自定义' &&
+        !staleElimination &&
+        String(view.tournament?.next_match_time || '').trim()
+            ? String(view.tournament.next_match_time).trim()
+            : schedule.time;
+
+    const paths = {
+        '篮球赛事状态.competition': competition,
+        '篮球赛事状态.round': round,
+        '篮球赛事状态.opponent': opponent,
+        '篮球赛事状态.opponent_locked': true,
+        '篮球赛事状态.next_match_date': nextDate || '',
+        '篮球赛事状态.next_match_time': nextTime || '',
+        '篮球赛事状态.status': '待赛',
+        '陈予哲当前状态.basketball_status':
+            `${competition} ${round}对手已确定：${opponent}，进入备赛阶段`,
+    };
+
+    if (staleElimination) {
+        paths['篮球赛事状态.last_result'] = '无';
+    }
+
+    const ok = await updateMvu(paths);
+    if (!ok) return false;
+
+    renderBasketballControl(true);
+    renderImportantSchedule();
+
+    notify(
+        `已为${competition} ${round}分配并锁定：${opponent}；赛程自动更新为 ${nextDate || '待定'} ${nextTime || ''}`,
+        'success'
+    );
+
+    return true;
+}
+
+async function runTournamentInfoForPreparation() {
+    const conflict = directorOneShotConflictReason({ source: 'basketball' });
+    if (conflict) { notify(conflict, 'warning'); return false; }
+    if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+        notify('请先退出女主幕后视角再运行赛前信息，避免备赛主线与幕后镜头互相覆盖。', 'warning');
+        return false;
+    }
+    const view = getBasketballViewState();
+    const tournament = view.tournament || {};
+
+    if (view.active) {
+        notify('比赛已经开始，赛事信息运行只用于赛前备赛剧情。', 'warning');
+        return false;
+    }
+
+    const status = String(tournament.status || '').trim();
+
+    const competition =
+        String(tournament.competition || view.competition || '').trim();
+
+    if (isCompetitionEliminated(competition, tournament)) {
+        notify(`当前“${competition}”已经被淘汰，没有可运行的备赛信息。`, 'warning');
+        return false;
+    }
+
+    if (
+        status === '赛事结束' &&
+        tournamentMatches(tournament.competition, competition)
+    ) {
+        notify('当前赛事已经结束，没有可运行的下一轮备赛信息。', 'warning');
+        return false;
+    }
+    const round =
+        String(tournament.round || view.round || '').trim();
+    const opponent =
+        String(tournament.opponent || view.opponent || '').trim();
+    const date =
+        String(tournament.next_match_date || '').trim();
+    const time =
+        String(tournament.next_match_time || '').trim();
+
+    if (
+        !competition ||
+        competition === '无' ||
+        !round ||
+        round === '无' ||
+        !opponent ||
+        opponent === '无' ||
+        !tournament.opponent_locked
+    ) {
+        notify('请先确定并锁定下一轮对手，再运行赛事信息。', 'warning');
+        return false;
+    }
+
+    const ok = await updateMvu({
+        '篮球赛事状态.status': '待赛',
+        '陈予哲当前状态.basketball_status':
+            `${competition} ${round} vs ${opponent} 已公布，正在备赛`,
+    });
+
+    if (!ok) return false;
+
+    const scheduleText =
+        [date, time].filter(Boolean).join(' ') || '比赛时间尚未完全确定';
+
+    const instruction = [
+        '【下一轮赛事信息已公开｜进入正常备赛剧情】',
+        `赛事：${competition}`,
+        `轮次：${round}`,
+        `下一轮对手：${opponent}`,
+        `下一场时间：${scheduleText}`,
+        '',
+        '- 以上信息已经通过赛事组织方、学校篮球部、教练或正常赛程渠道成为日比谷篮球部可以合理得知的事实。',
+        '- 下一段继续“当前正常剧情”，不要直接跳到比赛日，也不要启动比赛；当前比赛active必须保持false。',
+        '- 让合理知情的篮球部成员、教练和相关人员自然得知下一轮对手，并产生有内容的备赛互动。',
+        '- 可以展开录像/资料分析、对手特点讨论、针对性训练、战术安排、轮换思考、训练后的校园日常，以及角色之间自然的关系互动。',
+        '- 不要求一条回复把整个备赛期全部演完。保持正常时间推进，让备赛可以持续多个场景和多个聊天轮次。',
+        '- 如果当前场景与篮球部距离较远，不要瞬移所有人到体育馆；应通过消息、通知、放学后的集合或最近的自然转场让信息进入剧情。',
+        '- 只有合理应该知道该赛事信息的NPC才默认知情；普通无关学生不会凭空知道内部战术和教练安排。',
+        '- 不要替陈予哲做重要决定。可以代行普通确认、听取安排、训练中的低风险常规动作。',
+        '- 本次只是“公布对手并进入备赛”，绝对不要吹开场哨、不要跳到正式比赛、不要把下一轮提前打掉。',
+        '- 正文不得提到运行按钮、导演台、MVU或后台规则。',
+    ].join('\n');
+
+    await executeOneShot(instruction, true);
+
+    renderBasketballControl(true);
+    renderWorldStatus();
+
+    notify(
+        `已运行${round}赛事信息：${opponent}。接下来进入正常备赛剧情。`,
+        'success'
+    );
+
+    return true;
+}
+
+
+function remainingRegulationMinutes(view) {
+    const ledger = state.basketballLedger;
+    const snapshot = ledger?.manualSnapshot;
+
+    const period =
+        String(snapshot?.period || view.match?.period || '第四节');
+    const clockText =
+        String(snapshot?.clock || view.match?.clock || '00:00');
+
+    const clock = parseClockMinutes(clockText);
+    if (clock === null) return 0;
+
+    const quarterMap = {
+        '第一节': 1,
+        '第二节': 2,
+        '第三节': 3,
+        '第四节': 4,
+    };
+
+    if (period.includes('加时')) return Math.max(0, clock);
+
+    const q = quarterMap[period];
+    if (!q) return Math.max(0, clock);
+
+    return Math.max(0, (4 - q) * 10 + clock);
+}
+
+
+const POSTGAME_STAT_FIELDS = [
+    'player_points',
+    'player_rebounds',
+    'player_assists',
+    'player_steals',
+    'player_blocks',
+    'player_turnovers',
+    'player_fouls',
+];
+
+function readPostgameCustomStats() {
+    const value = id =>
+        nonNegativeInt(document.getElementById(id)?.value);
+
+    return {
+        player_points: value('hibiya-postgame-points'),
+        player_rebounds: value('hibiya-postgame-rebounds'),
+        player_assists: value('hibiya-postgame-assists'),
+        player_steals: value('hibiya-postgame-steals'),
+        player_blocks: value('hibiya-postgame-blocks'),
+        player_turnovers: value('hibiya-postgame-turnovers'),
+        player_fouls: value('hibiya-postgame-fouls'),
+        player_stamina: clampInt(
+            document.getElementById('hibiya-postgame-stamina')?.value ?? 40,
+            0,
+            100
+        ),
+    };
+}
+
+function writePostgameCustomStats(values = {}) {
+    const pairs = {
+        'hibiya-postgame-points': values.player_points,
+        'hibiya-postgame-rebounds': values.player_rebounds,
+        'hibiya-postgame-assists': values.player_assists,
+        'hibiya-postgame-steals': values.player_steals,
+        'hibiya-postgame-blocks': values.player_blocks,
+        'hibiya-postgame-turnovers': values.player_turnovers,
+        'hibiya-postgame-fouls': values.player_fouls,
+        'hibiya-postgame-stamina': values.player_stamina,
+    };
+
+    for (const [id, value] of Object.entries(pairs)) {
+        const el = document.getElementById(id);
+        if (el) el.value = value ?? 0;
+    }
+}
+
+function syncPostgameStatsEditor(fillFromCurrent = false) {
+    const view = getBasketballViewState();
+    const modeSelect = document.getElementById('hibiya-postgame-stats-mode');
+    const customWrap = document.getElementById('hibiya-postgame-custom-wrap');
+
+    if (modeSelect) {
+        modeSelect.value =
+            state.basketballPostgameStatsMode === '自定义'
+                ? '自定义'
+                : '自动生成';
+    }
+
+    // v3.5：自动/自定义都显示最终数据框。
+    if (customWrap) customWrap.hidden = false;
+
+    const preview = state.basketballPostgamePreview;
+    const sameMatch = samePostgamePreviewMatch(preview, view);
+
+    if (sameMatch && preview?.stats) {
+        writePostgameCustomStats(preview.stats);
+    } else if (state.basketballPostgameStatsMode === '自定义') {
+        let values = state.basketballPostgameCustomStats || currentPostgameBaseline(view);
+
+        if (fillFromCurrent) {
+            values = currentPostgameBaseline(view);
+            state.basketballPostgameCustomStats = cloneData(values);
+        }
+
+        writePostgameCustomStats(values);
+    } else {
+        clearPostgameEditorFields();
+    }
+
+    updatePostgamePreviewUi(view);
+}
+
+
+function currentPostgameBaseline(view = getBasketballViewState()) {
+    const current = getAuthoritativeBasketballValues(view);
+
+    return {
+        player_points: nonNegativeInt(current.player_points),
+        player_rebounds: nonNegativeInt(current.player_rebounds),
+        player_assists: nonNegativeInt(current.player_assists),
+        player_steals: nonNegativeInt(current.player_steals),
+        player_blocks: nonNegativeInt(current.player_blocks),
+        player_turnovers: nonNegativeInt(current.player_turnovers),
+        player_fouls: nonNegativeInt(current.player_fouls),
+        player_stamina: clampInt(current.player_stamina ?? 98, 0, 100),
+    };
+}
+
+function clearPostgameEditorFields() {
+    [
+        'hibiya-postgame-points',
+        'hibiya-postgame-rebounds',
+        'hibiya-postgame-assists',
+        'hibiya-postgame-steals',
+        'hibiya-postgame-blocks',
+        'hibiya-postgame-turnovers',
+        'hibiya-postgame-fouls',
+        'hibiya-postgame-stamina',
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+}
+
+function samePostgamePreviewMatch(preview, view = getBasketballViewState()) {
+    if (!preview) return false;
+    return String(preview.matchKey || '') === String(basketballMatchKey(view) || '');
+}
+
+function postgamePreviewValidation(view = getBasketballViewState()) {
+    const preview = state.basketballPostgamePreview;
+
+    if (!preview || !samePostgamePreviewMatch(preview, view)) {
+        return {ready: false, reason: '尚未生成/建立本场赛后数据。'};
+    }
+
+    if (!preview.confirmed) {
+        return {ready: false, reason: '赛后数据已生成或修改，但还没有保存确认。'};
+    }
+
+    const current = getAuthoritativeBasketballValues(view);
+    const validation = validateCustomPostgameStats(preview.stats || {}, current);
+
+    if (!validation.ok) {
+        return {
+            ready: false,
+            reason: '实时比赛数据已经超过已保存的赛后预览，请重新生成或修改后再次保存。',
+        };
+    }
+
+    return {ready: true, reason: '赛后数据已保存，可以提交赛果。'};
+}
+
+function updatePostgamePreviewUi(view = getBasketballViewState()) {
+    const preview = state.basketballPostgamePreview;
+    const sameMatch = samePostgamePreviewMatch(preview, view);
+    const validation = postgamePreviewValidation(view);
+    const status = document.getElementById('hibiya-postgame-preview-status');
+
+    if (status) {
+        status.classList.toggle('is-ready', validation.ready);
+        status.classList.toggle('is-dirty', sameMatch && !validation.ready);
+
+        if (!sameMatch) {
+            status.textContent =
+                state.basketballPostgameStatsMode === '自动生成'
+                    ? '尚未生成自动赛后数据预览。'
+                    : '自定义赛后数据尚未保存。';
+        } else {
+            status.textContent = validation.ready
+                ? '✓ 赛后数据已保存确认，下方赛果按钮与“结束比赛·自动模拟”已解锁。'
+                : `● ${validation.reason}`;
+        }
+    }
+
+    const generateButton = document.getElementById('hibiya-postgame-generate');
+    if (generateButton) {
+        generateButton.textContent =
+            state.basketballPostgameStatsMode === '自动生成'
+                ? (sameMatch ? '重新生成预览' : '生成自动预览')
+                : '填入当前数据';
+    }
+}
+
+async function generatePostgameStatsPreview() {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.matchControlsEnabled) {
+        notify('只有比赛进行中才能准备赛后个人数据。', 'warning');
+        return false;
+    }
+
+    let stats;
+    let source;
+
+    if (state.basketballPostgameStatsMode === '自定义') {
+        stats = currentPostgameBaseline(view);
+        source = '自定义';
+    } else {
+        // 预览只生成个人数据，不提前锁定胜负。
+        const simulation = estimateAutomaticSimulation(view);
+        const projectedFinal =
+            simulateForcedTerminalSnapshot(simulation.result, view).final;
+
+        stats = simulateAutomaticPlayerFinalStats(
+            simulation.result,
+            view,
+            projectedFinal
+        );
+        source = '自动生成';
+    }
+
+    state.basketballPostgamePreview = {
+        matchKey: basketballMatchKey(view),
+        source,
+        stats: cloneData(stats),
+        confirmed: false,
+        generatedAt: Date.now(),
+    };
+
+    state.basketballPostgameCustomStats = cloneData(stats);
+
+    await saveStateToMetadata();
+    writePostgameCustomStats(stats);
+    updatePostgamePreviewUi(view);
+
+    notify(
+        source === '自动生成'
+            ? '已生成赛后个人数据预览。你可以直接修改，确认后点击“保存赛后数据”。'
+            : '已填入当前实时累计数据，请补全最终值后保存。',
+        'success'
+    );
+    return true;
+}
+
+async function savePostgameStatsPreview() {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.matchControlsEnabled) {
+        notify('当前比赛不能保存赛后数据。', 'warning');
+        return false;
+    }
+
+    const stats = readPostgameCustomStats();
+    const current = getAuthoritativeBasketballValues(view);
+    const validation = validateCustomPostgameStats(stats, current);
+
+    if (!validation.ok) {
+        notify(validation.message, 'warning');
+        return false;
+    }
+
+    state.basketballPostgameCustomStats = cloneData(stats);
+    state.basketballPostgamePreview = {
+        matchKey: basketballMatchKey(view),
+        source: state.basketballPostgameStatsMode,
+        stats: cloneData(stats),
+        confirmed: true,
+        generatedAt: state.basketballPostgamePreview?.generatedAt || Date.now(),
+        confirmedAt: Date.now(),
+    };
+
+    await saveStateToMetadata();
+    renderBasketballControl(true);
+
+    notify(
+        '赛后个人数据已保存。现在可以直接胜/负，或使用“结束比赛·自动模拟”。',
+        'success'
+    );
+    return true;
+}
+
+async function resetPostgameStatsPreview() {
+    const view = getBasketballViewState();
+    state.basketballPostgamePreview = null;
+
+    if (state.basketballPostgameStatsMode === '自定义') {
+        const baseline = currentPostgameBaseline(view);
+        state.basketballPostgameCustomStats = cloneData(baseline);
+        writePostgameCustomStats(baseline);
+    } else {
+        clearPostgameEditorFields();
+    }
+
+    await saveStateToMetadata();
+    updatePostgamePreviewUi(view);
+    notify('赛后数据预览已重置。', 'info');
+    return true;
+}
+
+function markPostgamePreviewDirty() {
+    const view = getBasketballViewState();
+    const stats = readPostgameCustomStats();
+
+    state.basketballPostgameCustomStats = cloneData(stats);
+    state.basketballPostgamePreview = {
+        matchKey: basketballMatchKey(view),
+        source: state.basketballPostgameStatsMode,
+        stats: cloneData(stats),
+        confirmed: false,
+        generatedAt: state.basketballPostgamePreview?.generatedAt || Date.now(),
+    };
+
+    updatePostgamePreviewUi(view);
+}
+
+function validateCustomPostgameStats(custom, current) {
+    for (const field of POSTGAME_STAT_FIELDS) {
+        if (
+            nonNegativeInt(custom[field]) <
+            nonNegativeInt(current[field])
+        ) {
+            return {
+                ok: false,
+                field,
+                message:
+                    '自定义赛后数据不能小于本场已经确认的实时累计数据。',
+            };
+        }
+    }
+
+    return {ok: true};
+}
+
+function randomIntInclusive(min, max) {
+    const low = Math.ceil(min);
+    const high = Math.floor(max);
+    if (high <= low) return low;
+    return low + Math.floor(randomUnit() * (high - low + 1));
+}
+
+function simulateAutomaticPlayerFinalStats(result, view, finalScore) {
+    const current = getAuthoritativeBasketballValues(view);
+    const remaining = Math.max(0, remainingRegulationMinutes(view));
+
+    const currentCoreSum =
+        nonNegativeInt(current.player_points) +
+        nonNegativeInt(current.player_rebounds) +
+        nonNegativeInt(current.player_assists) +
+        nonNegativeInt(current.player_steals) +
+        nonNegativeInt(current.player_blocks);
+
+    // 如果比赛已经进行了相当一段时间但统计仍接近全0，
+    // 视为“此前没有追踪个人数据”，自动补成合理完整赛后数据，
+    // 而不是把0当作真实表现。
+    const likelyUntracked =
+        currentCoreSum <= 1 &&
+        (
+            remaining <= 25 ||
+            nonNegativeInt(current.hibiya_score) >= 15
+        );
+
+    const teamPoints = Math.max(
+        1,
+        nonNegativeInt(finalScore.hibiya_score)
+    );
+
+    let targetPoints;
+
+    if (likelyUntracked) {
+        // 常态18%~39%球队得分，约8%机会出现爆发局。
+        let share = 0.18 + randomUnit() * 0.21;
+
+        if (randomUnit() < 0.08) {
+            share = 0.40 + randomUnit() * 0.18;
+        }
+
+        targetPoints = Math.round(teamPoints * share);
+    } else {
+        const scoringPerMinute =
+            0.28 + randomUnit() * 0.55;
+
+        targetPoints =
+            nonNegativeInt(current.player_points) +
+            Math.round(remaining * scoringPerMinute);
+    }
+
+    targetPoints = Math.max(
+        nonNegativeInt(current.player_points),
+        Math.min(teamPoints, targetPoints)
+    );
+
+    const generateCountingStat = (
+        currentValue,
+        fullMin,
+        fullMax,
+        perMinuteMin,
+        perMinuteMax
+    ) => {
+        const currentInt = nonNegativeInt(currentValue);
+
+        if (likelyUntracked) {
+            return Math.max(
+                currentInt,
+                randomIntInclusive(fullMin, fullMax)
+            );
+        }
+
+        const add = Math.round(
+            remaining *
+            (perMinuteMin + randomUnit() * (perMinuteMax - perMinuteMin))
+        );
+
+        return Math.max(currentInt, currentInt + add);
+    };
+
+    let rebounds = generateCountingStat(
+        current.player_rebounds,
+        4, 11,
+        0.07, 0.18
+    );
+    let assists = generateCountingStat(
+        current.player_assists,
+        2, 9,
+        0.05, 0.14
+    );
+    let steals = generateCountingStat(
+        current.player_steals,
+        0, 4,
+        0.01, 0.05
+    );
+    let blocks = generateCountingStat(
+        current.player_blocks,
+        0, 3,
+        0.005, 0.035
+    );
+    let turnovers = generateCountingStat(
+        current.player_turnovers,
+        1, 5,
+        0.015, 0.06
+    );
+    let fouls = generateCountingStat(
+        current.player_fouls,
+        1, 4,
+        0.01, 0.045
+    );
+
+    // 小概率出现双十级的非得分统计，但不机械刷三双。
+    if (likelyUntracked && randomUnit() < 0.10) {
+        if (randomUnit() < 0.52) rebounds = Math.max(rebounds, randomIntInclusive(10, 14));
+        else assists = Math.max(assists, randomIntInclusive(10, 12));
+    }
+
+    const currentStamina =
+        clampInt(current.player_stamina ?? 98, 0, 100);
+
+    const stamina =
+        likelyUntracked
+            ? randomIntInclusive(28, 58)
+            : clampInt(
+                currentStamina -
+                Math.max(1, Math.round(remaining * (0.7 + randomUnit() * 0.7))),
+                8,
+                100
+            );
+
+    return {
+        player_points: targetPoints,
+        player_rebounds: rebounds,
+        player_assists: assists,
+        player_steals: steals,
+        player_blocks: blocks,
+        player_turnovers: turnovers,
+        player_fouls: Math.min(5, fouls),
+        player_stamina: stamina,
+    };
+}
+
+function resolveTerminalPlayerStats(result, view, finalScore) {
+    const validation = postgamePreviewValidation(view);
+
+    if (!validation.ready) {
+        return {
+            ok: false,
+            message:
+                `${validation.reason} 请先在“本轮赛果控制”生成/填写数据并保存确认。`,
+        };
+    }
+
+    const preview = state.basketballPostgamePreview;
+
+    return {
+        ok: true,
+        mode:
+            preview.source === '自动生成'
+                ? '自动预览已确认'
+                : '自定义已确认',
+        stats: cloneData(preview.stats),
+    };
+}
+
+function buildFinalGameReactionInstruction({
+    result,
+    competition,
+    round,
+    opponent,
+    final,
+    tier,
+}) {
+    const resultWord =
+        result === '胜' ? '获胜' : '失利';
+
+    const socialRules = {
+        normal: [
+            '- 赛后重点放在队内、现场和学校熟人层面的正常讨论，不要制造全国级热度。',
+        ],
+        notable: [
+            '- 赛后应出现校内和东京高中篮球圈的明显讨论，现场短视频/赛事账号或熟人社媒可以出现一定传播。',
+        ],
+        star: [
+            '- 赛后必须体现明显的高中篮球圈传播：现场剪辑、赛事账号、TikTok/Instagram/X上的短视频和评论会持续扩散，并有媒体或篮球相关账号主动关注。',
+            '- 可以有赛后采访、其他球队教练或球员认真讨论陈予哲，并在后续比赛针对他准备。',
+        ],
+        explosive: [
+            '- 这是明显出圈的比赛。TikTok、Instagram、X等平台应出现大量现场片段、剪辑、转发和讨论；东京乃至全国高中篮球圈都会注意。',
+            '- 赛后应有真实的采访/媒体请求、球探或篮球相关人士关注；其他强校教练、青年体系或俱乐部相关人员会主动打听，但必须遵守现实制度。',
+        ],
+        historic: [
+            '- 这是足以形成轰动的异常表现。赛后社交媒体传播必须成为明确余波：多个角度的现场视频、剪辑、讨论串、赛事媒体报道会快速扩散。',
+            '- 媒体采访、篮球圈专业讨论、青年队/B.LEAGUE体系/大学及其他教练球探的关注都应明显出现，并延续到之后数日；现实招募和转学规则仍必须遵守。',
+        ],
+    };
+
+    return [
+        '',
+        '【本场人物与社会反应必须落地】',
+        `终场：日比谷 ${final.hibiya_score}:${final.opponent_score} ${opponent}，日比谷${resultWord}。`,
+        `陈予哲：${final.player_points}分 ${final.player_rebounds}板 ${final.player_assists}助 ${final.player_steals}断 ${final.player_blocks}帽 ${final.player_turnovers}失误 ${final.player_fouls}犯规。`,
+        `表现等级：${tier.label}。`,
+        '- 补写终场过程时不能只写陈予哲和持球者。至少自然覆盖：场上队友/对手、替补席/教练、现场观众三层中的两层；重大节点应出现真实声浪、安静、嘘声、掌声、替补席起身或对方调整。',
+        '- 终场后必须有对本场数据的具体认知：队友、教练和对手对其表现的评价要和真实统计相匹配，不能面对高分/全面数据仍像普通比赛一样无动于衷。',
+        '- 如果有合理已经到场的核心女角色，可以描写她们看完整场后的具体反应；不要为了反应戏突然把原本不在场的人瞬移进看台。',
+        ...(socialRules[tier.id] || socialRules.normal),
+        '- 外界反应只与真实表现和赛事重要性匹配，不得为了爽感让普通一场10分比赛全国爆火；反过来，真正40分、50分级别的异常表现也不能被所有人当成平平无奇。',
+        '- 正文不得提到表现等级、后台阈值、导演台或自动生成数据。',
+    ].join('\n');
+}
+
+function simulateForcedTerminalSnapshot(result, view) {
+    const current = getAuthoritativeBasketballValues(view);
+    const minutes = Math.max(0.2, remainingRegulationMinutes(view));
+
+    let home = nonNegativeInt(current.hibiya_score);
+    let away = nonNegativeInt(current.opponent_score);
+
+    // 剩余阶段双方合理增量，保守处理，避免突然刷几十上百分。
+    const expectedEach = Math.max(1, Math.round(minutes * 1.45));
+    const variance = Math.max(1, Math.round(minutes * 0.35));
+
+    let homeAdd = Math.max(
+        0,
+        expectedEach + Math.floor((randomUnit() * 2 - 1) * variance)
+    );
+    let awayAdd = Math.max(
+        0,
+        expectedEach + Math.floor((randomUnit() * 2 - 1) * variance)
+    );
+
+    let finalHome = home + homeAdd;
+    let finalAway = away + awayAdd;
+
+    if (result === '胜') {
+        if (finalHome <= finalAway) {
+            finalHome = finalAway + 1 + Math.floor(randomUnit() * 6);
+        }
+    } else {
+        if (finalAway <= finalHome) {
+            finalAway = finalHome + 1 + Math.floor(randomUnit() * 6);
+        }
+    }
+
+    const period =
+        String(view.match?.period || '').includes('加时')
+            ? String(view.match?.period || '加时赛')
+            : '第四节';
+
+    return {
+        start: {
+            period: String(
+                state.basketballLedger?.manualSnapshot?.period ||
+                view.match?.period ||
+                '当前节次'
+            ),
+            clock: String(
+                state.basketballLedger?.manualSnapshot?.clock ||
+                view.match?.clock ||
+                '当前时间'
+            ),
+            hibiya_score: home,
+            opponent_score: away,
+        },
+        final: {
+            period,
+            clock: '00:00',
+            hibiya_score: finalHome,
+            opponent_score: finalAway,
+            player_points: nonNegativeInt(current.player_points),
+            player_rebounds: nonNegativeInt(current.player_rebounds),
+            player_assists: nonNegativeInt(current.player_assists),
+            player_steals: nonNegativeInt(current.player_steals),
+            player_blocks: nonNegativeInt(current.player_blocks),
+            player_turnovers: nonNegativeInt(current.player_turnovers),
+            player_fouls: nonNegativeInt(current.player_fouls),
+            player_stamina: clampInt(
+                Math.max(0, Number(current.player_stamina ?? 98) - Math.max(1, Math.round(minutes * 0.8))),
+                0,
+                100
+            ),
+        },
+    };
+}
+
+async function finalizeBasketballResultImmediately(result, source = 'forced_result') {
+    const conflict = directorOneShotConflictReason({ source: 'basketball' });
+    if (conflict) { notify(conflict, 'warning'); return false; }
+    if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+        notify('请先返回陈予哲主线再固定比赛终场，避免幕后镜头与比赛账本时间线冲突。', 'warning');
+        return false;
+    }
+    const view = getBasketballViewState();
+
+    if (!state.basketballLedger?.active) {
+        notify('当前没有正在进行的比赛。', 'warning');
+        return false;
+    }
+
+    const snapshot = simulateForcedTerminalSnapshot(result, view);
+
+    const resolvedStats =
+        resolveTerminalPlayerStats(
+            result,
+            view,
+            snapshot.final
+        );
+
+    if (!resolvedStats.ok) {
+        notify(resolvedStats.message || '赛后个人数据无效。', 'warning');
+        return false;
+    }
+
+    const final = {
+        ...snapshot.final,
+        ...resolvedStats.stats,
+    };
+
+    // 自定义分数若高于原自动终场队分，自动抬高球队终场分数，
+    // 再保证最终赛果仍符合“胜/负”。
+    if (final.player_points > final.hibiya_score) {
+        final.hibiya_score =
+            final.player_points +
+            randomIntInclusive(8, 24);
+
+        if (
+            result === '负' &&
+            final.opponent_score <= final.hibiya_score
+        ) {
+            final.opponent_score =
+                final.hibiya_score +
+                randomIntInclusive(1, 8);
+        }
+
+        if (
+            result === '胜' &&
+            final.hibiya_score <= final.opponent_score
+        ) {
+            final.hibiya_score =
+                final.opponent_score +
+                randomIntInclusive(1, 8);
+        }
+    }
+
+    const competition = String(view.competition || '当前赛事');
+    const opponent = String(view.opponent || '当前对手');
+    const completedRound =
+        String(
+            view.match?.round ||
+            view.round ||
+            view.tournament?.round ||
+            '当前轮次'
+        );
+
+    const postWin =
+        result === '胜'
+            ? buildPostWinTournamentAdvance(view)
+            : null;
+
+    const nextTournamentStatus =
+        result === '胜'
+            ? (
+                postWin.finished
+                    ? '赛事结束'
+                    : '晋级'
+            )
+            : '淘汰';
+
+    const paths = {
+        '当前比赛状态.active': false,
+        '当前比赛状态.result': result,
+        '当前比赛状态.period': final.period,
+        '当前比赛状态.clock': final.clock,
+        '当前比赛状态.hibiya_score': final.hibiya_score,
+        '当前比赛状态.opponent_score': final.opponent_score,
+        '当前比赛状态.player_points': final.player_points,
+        '当前比赛状态.player_rebounds': final.player_rebounds,
+        '当前比赛状态.player_assists': final.player_assists,
+        '当前比赛状态.player_steals': final.player_steals,
+        '当前比赛状态.player_blocks': final.player_blocks,
+        '当前比赛状态.player_turnovers': final.player_turnovers,
+        '当前比赛状态.player_fouls': final.player_fouls,
+        '当前比赛状态.player_stamina': final.player_stamina,
+        '当前比赛状态.match_notes':
+            `终场：${competition} vs ${opponent}，最终` +
+            `${final.hibiya_score}:${final.opponent_score}，日比谷${result === '胜' ? '获胜' : '失利'}；` +
+            `陈予哲${final.player_points}分${final.player_rebounds}板${final.player_assists}助` +
+            `${final.player_steals}断${final.player_blocks}帽。`,
+        '篮球赛事状态.last_result': result,
+
+        // 当前比赛结束以后，赛事层立即切换到“下一轮”。
+        // 当前比赛状态仍保留本场已完成轮次，作为历史记录。
+        '篮球赛事状态.round':
+            result === '胜'
+                ? postWin.nextRound
+                : (view.tournament?.round || view.round || '无'),
+        '篮球赛事状态.opponent':
+            result === '胜' ? '无' : opponent,
+        '篮球赛事状态.opponent_locked':
+            result === '胜' ? false : !!view.tournament?.opponent_locked,
+        '篮球赛事状态.next_match_date':
+            result === '胜' ? (postWin.nextDate || '') : (view.tournament?.next_match_date || ''),
+        '篮球赛事状态.next_match_time':
+            result === '胜'
+                ? (postWin.nextTime || '')
+                : (view.tournament?.next_match_time || ''),
+        '篮球赛事状态.status':
+            nextTournamentStatus,
+
+        '陈予哲当前状态.basketball_status':
+            result === '胜'
+                ? (
+                    postWin.finished
+                        ? `${competition} 已完成，日比谷本轮获胜`
+                        : `${competition} ${postWin.nextRound}待赛，下一轮对手尚未确定`
+                )
+                : `${competition} vs ${opponent} 已终场，日比谷失利`,
+        '世界状态.current_scene':
+            `${competition} · ${view.round || '当前轮次'}：日比谷高校 vs ${opponent}，比赛终场`,
+    };
+
+    if (result === '负') {
+        const existing =
+            String(view.tournament?.eliminated_competitions || '无')
+                .split('、')
+                .map(x => x.trim())
+                .filter(x => x && x !== '无');
+
+        if (!existing.includes(competition)) existing.push(competition);
+
+        paths['篮球赛事状态.eliminated_competitions'] =
+            existing.length ? existing.join('、') : '无';
+    }
+
+    const ok = await updateMvu(paths);
+    if (!ok) return false;
+
+    state.basketballLedger.values = {
+        ...state.basketballLedger.values,
+        hibiya_score: final.hibiya_score,
+        opponent_score: final.opponent_score,
+        player_points: final.player_points,
+        player_rebounds: final.player_rebounds,
+        player_assists: final.player_assists,
+        player_steals: final.player_steals,
+        player_blocks: final.player_blocks,
+        player_turnovers: final.player_turnovers,
+        player_fouls: final.player_fouls,
+        player_stamina: final.player_stamina,
+    };
+    state.basketballLedger.active = false;
+    state.basketballLedger.finalResult = result;
+    state.basketballLedger.finalizedAt = Date.now();
+    state.basketballLedger.manualSnapshot = null;
+
+    const performanceTier =
+        basketballPerformanceTier(final);
+
+    state.basketballLastGameImpact = {
+        competition,
+        round: completedRound,
+        opponent,
+        result,
+        finalScore: `${final.hibiya_score}:${final.opponent_score}`,
+        stats: {
+            player_points: final.player_points,
+            player_rebounds: final.player_rebounds,
+            player_assists: final.player_assists,
+            player_steals: final.player_steals,
+            player_blocks: final.player_blocks,
+            player_turnovers: final.player_turnovers,
+            player_fouls: final.player_fouls,
+        },
+        tier: performanceTier,
+        statsMode: resolvedStats.mode,
+        createdAt: Date.now(),
+    };
+
+    registerTournamentFinishedGame({
+        view,
+        result,
+        final,
+        completedRound,
+        nextStatus: nextTournamentStatus,
+    });
+
+    state.basketballEnding = false;
+    state.basketballOutcomeTarget = null;
+
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderBasketballControl(true);
+    renderWorldStatus();
+
+    const resultWord = result === '胜' ? '获胜' : '失利';
+
+    const instruction = [
+        '【固定终场事实｜只补写从当前局面到终场的过程】',
+        `原起点：${snapshot.start.period} ${snapshot.start.clock}，日比谷 ${snapshot.start.hibiya_score}:${snapshot.start.opponent_score} ${opponent}。`,
+        `固定终场：${final.period} 00:00，日比谷 ${final.hibiya_score}:${final.opponent_score} ${opponent}，日比谷${resultWord}。`,
+        '- 导演台已经把比赛正式终场写入世界事实。你不能再继续停留在原节次，也不能改变上述固定终场比分和结果。',
+        '- 本回复只需要用压缩但合理的方式补写“原起点 → 终场”之间的剩余比赛过程。',
+        '- 保留少量关键攻防、暂停、追分或稳住局面的节点即可，不要逐回合打完整个剩余时间。',
+        '- 同一回复必须出现终场哨并完成比赛后的即时反应。',
+        `- 陈予哲固定终场数据：${final.player_points}分 / ${final.player_rebounds}篮板 / ${final.player_assists}助攻 / ${final.player_steals}抢断 / ${final.player_blocks}盖帽 / ${final.player_turnovers}失误 / ${final.player_fouls}犯规。剩余过程必须与这套最终统计相容。`,
+        '- 不得回到比赛更早阶段，不得引用旧聊天中过时的比分。',
+        buildFinalGameReactionInstruction({
+            result,
+            competition,
+            round: String(view.round || '当前轮次'),
+            opponent,
+            final,
+            tier: performanceTier,
+        }),
+        '- 正文不得提到固定终场、导演台或后台规则。',
+    ].join('\n');
+
+    await executeOneShot(instruction, true);
+
+    notify(
+        `本场已固定为日比谷${resultWord}；陈予哲终场数据：${final.player_points}分 ${final.player_rebounds}板 ${final.player_assists}助。AI正在补写终场与现场/赛后反应。`,
+        'success'
+    );
+    return true;
+}
+
+async function setBasketballOutcomeTarget(result) {
+    const view = getBasketballViewState();
+    const locks = getBasketballLockState(view);
+
+    if (!locks.matchControlsEnabled) {
+        notify('只有比赛进行中才能直接指定最终赛果。', 'warning');
+        return false;
+    }
+
+    if (!view.opponent || view.opponent === '无') {
+        notify('当前还没有锁定对手。', 'warning');
+        return false;
+    }
+
+    const previewState =
+        postgamePreviewValidation(view);
+
+    if (!previewState.ready) {
+        notify(
+            `${previewState.reason} 请先生成/修改并保存赛后个人数据。`,
+            'warning'
+        );
+        return false;
+    }
+
+    return finalizeBasketballResultImmediately(result, 'forced_result');
+}
+
+async function clearBasketballOutcomeTarget(reason = '') {
+    if (!state.basketballOutcomeTarget) return false;
+
+    state.basketballOutcomeTarget = null;
+    state.basketballEnding = false;
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderBasketballControl(true);
+
+    if (reason) notify(reason, 'info');
+    return true;
+}
+
+async function syncBasketballOutcomeTarget() {
+    const target = state.basketballOutcomeTarget;
+    if (!target) return false;
+
+    const view = getBasketballViewState();
+    const result = String(view.match.result || '').trim();
+
+    if (state.basketballLedger?.active && !target.started) {
+        target.started = true;
+        state.basketballOutcomeTarget = target;
+        await saveStateToMetadata();
+        return true;
+    }
+
+    if (target.started && !view.rawActive && (result === '胜' || result === '负')) {
+        const expected = target.result;
+        const matched = result === expected;
+
+        if (state.basketballLedger?.active) {
+            state.basketballLedger.active = false;
+            state.basketballLedger.finalResult = result;
+            state.basketballLedger.updatedAt = Date.now();
+        }
+
+        state.basketballOutcomeTarget = null;
+        state.basketballEnding = false;
+        await saveStateToMetadata();
+        await applyPersistentPrompt();
+        renderBasketballControl(true);
+
+        notify(
+            matched
+                ? '本场赛果目标已完成，导演约束自动解除。'
+                : '本场已结束，但实际MVU赛果与导演目标不同；约束已解除，请检查该轮剧情。',
+            matched ? 'success' : 'warning'
+        );
+
+        return true;
+    }
+
+    return false;
+}
+
+
+
+function historyEscape(value) {
+    return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+}
+
+function tournamentSeasonLabel(dateText = '') {
+    const explicit =
+        String(dateText || '').match(/^(\d{4})-/)?.[1];
+
+    if (explicit) return `${explicit}赛季`;
+
+    const worldDate =
+        String(
+            getBasketballViewState()?.stat?.世界状态?.date ||
+            ''
+        );
+
+    const year =
+        worldDate.match(/^(\d{4})-/)?.[1];
+
+    return year ? `${year}赛季` : '当前赛季';
+}
+
+function tournamentHistoryPlacement(result, completedRound, status) {
+    const round =
+        String(completedRound || '').trim();
+
+    if (
+        result === '胜' &&
+        (
+            round === '决赛' ||
+            String(status || '') === '赛事结束'
+        )
+    ) {
+        return {
+            placement: '冠军',
+            finishRound: round || '决赛',
+        };
+    }
+
+    if (result === '负' && round === '决赛') {
+        return {
+            placement: '亚军',
+            finishRound: '决赛',
+        };
+    }
+
+    if (result === '负') {
+        return {
+            placement:
+                round && round !== '无'
+                    ? `${round}止步`
+                    : '淘汰',
+            finishRound:
+                round && round !== '无'
+                    ? round
+                    : '未知轮次',
+        };
+    }
+
+    return {
+        placement: '晋级中',
+        finishRound: round || '当前轮次',
+    };
+}
+
+function inferTournamentQualification(competition, placement) {
+    const comp = String(competition || '');
+    const place = String(placement || '');
+
+    if (comp === '关东大会东京预选' && place === '冠军') {
+        return '获得关东大会参赛资格';
+    }
+
+    if (
+        comp === 'Inter-High东京预选' &&
+        ['冠军', '亚军'].includes(place)
+    ) {
+        return '获得全国Inter-High参赛资格';
+    }
+
+    if (
+        comp === 'Winter Cup东京第二次预选' &&
+        place === '冠军'
+    ) {
+        return '获得Winter Cup全国赛参赛资格';
+    }
+
+    if (
+        comp === '新人战支部预选' &&
+        place === '冠军'
+    ) {
+        return '获得新人战本大会参赛资格';
+    }
+
+    if (
+        comp === '新人战本大会' &&
+        place === '冠军'
+    ) {
+        return '获得关东新人大会参赛资格';
+    }
+
+    return '';
+}
+
+function ensureTournamentCurrentRun(view = getBasketballViewState()) {
+    const competition =
+        String(
+            view.tournament?.competition ||
+            view.competition ||
+            ''
+        ).trim();
+
+    if (!competition || competition === '无') {
+        return null;
+    }
+
+    let run = state.tournamentCurrentRun;
+
+    if (
+        !run ||
+        !tournamentMatches(
+            run.competition,
+            competition
+        )
+    ) {
+        run = {
+            id:
+                `tournament_${Date.now()}_` +
+                Math.random().toString(36).slice(2, 8),
+            season:
+                tournamentSeasonLabel(
+                    view.tournament?.next_match_date
+                ),
+            competition,
+            startedAt:
+                String(
+                    view.stat?.世界状态?.date ||
+                    view.tournament?.next_match_date ||
+                    ''
+                ),
+            wins: 0,
+            losses: 0,
+            games: [],
+            qualification: '',
+            completed: false,
+        };
+
+        state.tournamentCurrentRun = run;
+    }
+
+    return run;
+}
+
+function tournamentHistoryUpsert(record) {
+    if (!record?.id) return false;
+
+    if (!Array.isArray(state.tournamentHistory)) {
+        state.tournamentHistory = [];
+    }
+
+    const index =
+        state.tournamentHistory.findIndex(
+            item => item?.id === record.id
+        );
+
+    if (index >= 0) {
+        state.tournamentHistory[index] =
+            cloneData(record);
+    } else {
+        state.tournamentHistory.push(
+            cloneData(record)
+        );
+    }
+
+    state.tournamentHistory =
+        state.tournamentHistory.slice(-80);
+
+    return true;
+}
+
+function tournamentGameSignature(game) {
+    if (!game) return '';
+
+    return [
+        game.round || '',
+        game.opponent || '',
+        game.finalScore || '',
+        game.result || '',
+    ].join('|');
+}
+
+function registerTournamentFinishedGame({
+    view,
+    result,
+    final,
+    completedRound,
+    nextStatus,
+}) {
+    const run =
+        ensureTournamentCurrentRun(view);
+
+    if (!run) return null;
+
+    if (!Array.isArray(run.games)) {
+        run.games = [];
+    }
+
+    const opponent =
+        String(
+            view.opponent ||
+            view.match?.opponent ||
+            '当前对手'
+        );
+
+    const game = {
+        round:
+            String(
+                completedRound ||
+                view.match?.round ||
+                view.round ||
+                '当前轮次'
+            ),
+        opponent,
+        result,
+        finalScore:
+            `${nonNegativeInt(final.hibiya_score)}:${nonNegativeInt(final.opponent_score)}`,
+        date:
+            String(
+                view.stat?.世界状态?.date ||
+                view.tournament?.next_match_date ||
+                ''
+            ),
+        playerStats: {
+            points:
+                nonNegativeInt(final.player_points),
+            rebounds:
+                nonNegativeInt(final.player_rebounds),
+            assists:
+                nonNegativeInt(final.player_assists),
+            steals:
+                nonNegativeInt(final.player_steals),
+            blocks:
+                nonNegativeInt(final.player_blocks),
+            turnovers:
+                nonNegativeInt(final.player_turnovers),
+            fouls:
+                nonNegativeInt(final.player_fouls),
+        },
+    };
+
+    const signature =
+        tournamentGameSignature(game);
+
+    const duplicate =
+        run.games.some(
+            item =>
+                tournamentGameSignature(item) ===
+                signature
+        );
+
+    if (!duplicate) {
+        run.games.push(game);
+
+        if (result === '胜') {
+            run.wins =
+                nonNegativeInt(run.wins) + 1;
+        } else if (result === '负') {
+            run.losses =
+                nonNegativeInt(run.losses) + 1;
+        }
+    }
+
+    const placement =
+        tournamentHistoryPlacement(
+            result,
+            game.round,
+            nextStatus
+        );
+
+    const finished =
+        result === '负' ||
+        placement.placement === '冠军' ||
+        String(nextStatus || '') === '赛事结束';
+
+    if (finished) {
+        run.completed = true;
+        run.finishedAt =
+            String(
+                view.stat?.世界状态?.date ||
+                ''
+            );
+        run.placement =
+            placement.placement;
+        run.finishRound =
+            placement.finishRound;
+        run.lastGame =
+            cloneData(
+                run.games[
+                    run.games.length - 1
+                ]
+            );
+        run.qualification =
+            inferTournamentQualification(
+                run.competition,
+                run.placement
+            );
+
+        tournamentHistoryUpsert(run);
+        state.tournamentCurrentRun = null;
+    }
+
+    return cloneData(run);
+}
+
+function registerNaturalTournamentFinishIfNeeded(view = getBasketballViewState()) {
+    const result =
+        String(view.match?.result || '').trim();
+
+    if (!['胜', '负'].includes(result)) {
+        return false;
+    }
+
+    const ledgerValues =
+        state.basketballLedger?.values || {};
+
+    const final = {
+        hibiya_score:
+            nonNegativeInt(
+                ledgerValues.hibiya_score ??
+                view.match?.hibiya_score ??
+                0
+            ),
+        opponent_score:
+            nonNegativeInt(
+                ledgerValues.opponent_score ??
+                view.match?.opponent_score ??
+                0
+            ),
+        player_points:
+            nonNegativeInt(
+                ledgerValues.player_points ??
+                view.match?.player_points ??
+                0
+            ),
+        player_rebounds:
+            nonNegativeInt(
+                ledgerValues.player_rebounds ??
+                view.match?.player_rebounds ??
+                0
+            ),
+        player_assists:
+            nonNegativeInt(
+                ledgerValues.player_assists ??
+                view.match?.player_assists ??
+                0
+            ),
+        player_steals:
+            nonNegativeInt(
+                ledgerValues.player_steals ??
+                view.match?.player_steals ??
+                0
+            ),
+        player_blocks:
+            nonNegativeInt(
+                ledgerValues.player_blocks ??
+                view.match?.player_blocks ??
+                0
+            ),
+        player_turnovers:
+            nonNegativeInt(
+                ledgerValues.player_turnovers ??
+                view.match?.player_turnovers ??
+                0
+            ),
+        player_fouls:
+            nonNegativeInt(
+                ledgerValues.player_fouls ??
+                view.match?.player_fouls ??
+                0
+            ),
+    };
+
+    const completedRound =
+        String(
+            view.match?.round ||
+            view.round ||
+            view.tournament?.round ||
+            '当前轮次'
+        );
+
+    const nextStatus =
+        String(
+            view.tournament?.status ||
+            (
+                result === '负'
+                    ? '淘汰'
+                    : '晋级'
+            )
+        );
+
+    registerTournamentFinishedGame({
+        view,
+        result,
+        final,
+        completedRound,
+        nextStatus,
+    });
+
+    return true;
+}
+
+function tournamentHistoryPromptLines() {
+    const records =
+        Array.isArray(state.tournamentHistory)
+            ? state.tournamentHistory
+            : [];
+
+    if (!records.length) return [];
+
+    const recent =
+        records.slice(-8);
+
+    const lines =
+        recent.map(record => {
+            const last =
+                record.lastGame ||
+                record.games?.[
+                    record.games.length - 1
+                ];
+
+            const recordText =
+                `${nonNegativeInt(record.wins)}胜` +
+                `${nonNegativeInt(record.losses)}负`;
+
+            const lastText =
+                last
+                    ? `${last.round || '最后一场'} vs ${last.opponent || '对手'} ${last.finalScore || ''}`
+                    : '无最后一场记录';
+
+            const qualification =
+                record.qualification
+                    ? `；${record.qualification}`
+                    : '';
+
+            return (
+                `- ${record.season || '当前赛季'}｜${record.competition}｜` +
+                `最终成绩：${record.placement || record.finishRound || '已结束'}｜` +
+                `战绩：${recordText}｜最后一场：${lastText}${qualification}`
+            );
+        });
+
+    return [
+        '',
+        '【日比谷篮球赛事履历｜过去客观事实】',
+        '- 下列赛事已经结束，其结果不会因为当前赛事切换而改变。',
+        ...lines,
+        '- 合理知情的媒体、教练、球员、同学在回顾过去赛事时，应优先引用这些真实结果；不得临时编造另一套冠军、名次或总战绩。',
+    ];
+}
+
+function tournamentHistoryListHtml() {
+    const history =
+        Array.isArray(state.tournamentHistory)
+            ? [...state.tournamentHistory].reverse()
+            : [];
+
+    if (!history.length) {
+        return `
+            <div class="hibiya-history-empty">
+                暂无已完成赛事记录。正式赛事结束或被淘汰后，会自动写入这里。
+            </div>
+        `;
+    }
+
+    return history.map(record => {
+        const last =
+            record.lastGame ||
+            record.games?.[
+                record.games.length - 1
+            ];
+
+        const qualification =
+            record.qualification
+                ? `
+                    <div class="hibiya-history-qualification">
+                        ${historyEscape(record.qualification)}
+                    </div>
+                `
+                : '';
+
+        const games =
+            Array.isArray(record.games)
+                ? record.games
+                : [];
+
+        return `
+            <details
+                class="hibiya-history-item"
+                data-tournament-history-id="${historyEscape(record.id)}"
+            >
+                <summary>
+                    <span class="hibiya-history-title">
+                        <small>${historyEscape(record.season || '当前赛季')}</small>
+                        <b>${historyEscape(record.competition || '赛事')}</b>
+                    </span>
+                    <span class="hibiya-history-placement">
+                        ${historyEscape(record.placement || record.finishRound || '已结束')}
+                    </span>
+                </summary>
+
+                <div class="hibiya-history-detail">
+                    <div class="hibiya-history-grid">
+                        <div>
+                            <small>最终成绩</small>
+                            <strong>${historyEscape(record.placement || '已结束')}</strong>
+                        </div>
+                        <div>
+                            <small>赛事战绩</small>
+                            <strong>${nonNegativeInt(record.wins)}胜${nonNegativeInt(record.losses)}负</strong>
+                        </div>
+                        <div>
+                            <small>完成轮次</small>
+                            <strong>${historyEscape(record.finishRound || '未知')}</strong>
+                        </div>
+                        <div>
+                            <small>最后一场</small>
+                            <strong>${
+                                last
+                                    ? historyEscape(
+                                        `${last.opponent || '对手'} · ${last.finalScore || ''}`
+                                    )
+                                    : '无'
+                            }</strong>
+                        </div>
+                    </div>
+
+                    ${qualification}
+
+                    ${
+                        games.length
+                            ? `
+                                <div class="hibiya-history-games">
+                                    ${games.map(game => `
+                                        <div class="hibiya-history-game">
+                                            <span>${historyEscape(game.round || '')}</span>
+                                            <span>vs ${historyEscape(game.opponent || '对手')}</span>
+                                            <span>${historyEscape(game.finalScore || '')}</span>
+                                            <b class="${game.result === '胜' ? 'is-win' : 'is-loss'}">
+                                                ${game.result === '胜' ? '胜' : '负'}
+                                            </b>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `
+                            : ''
+                    }
+
+                    <button
+                        type="button"
+                        class="hibiya-history-edit"
+                        data-tournament-history-edit="${historyEscape(record.id)}"
+                    >
+                        修正赛事记录
+                    </button>
+                </div>
+            </details>
+        `;
+    }).join('');
+}
+
+function tournamentHistoryRenderSignature() {
+    const history =
+        Array.isArray(state.tournamentHistory)
+            ? state.tournamentHistory
+            : [];
+
+    return JSON.stringify(
+        history.map(record => ({
+            id: record?.id || '',
+            season: record?.season || '',
+            competition: record?.competition || '',
+            placement: record?.placement || '',
+            finishRound: record?.finishRound || '',
+            wins: nonNegativeInt(record?.wins),
+            losses: nonNegativeInt(record?.losses),
+            qualification: record?.qualification || '',
+            lastGame: record?.lastGame || null,
+            games: record?.games || [],
+        }))
+    );
+}
+
+function rememberTournamentHistoryExpandedFromDom(list) {
+    if (!list) return;
+
+    const expanded =
+        new Set(
+            state.tournamentHistoryExpandedIds || []
+        );
+
+    list.querySelectorAll(
+        'details[data-tournament-history-id]'
+    ).forEach(details => {
+        const id =
+            String(
+                details.getAttribute(
+                    'data-tournament-history-id'
+                ) || ''
+            );
+
+        if (!id) return;
+
+        if (details.open) expanded.add(id);
+        else expanded.delete(id);
+    });
+
+    state.tournamentHistoryExpandedIds =
+        [...expanded];
+}
+
+function restoreTournamentHistoryExpanded(list) {
+    if (!list) return;
+
+    const expanded =
+        new Set(
+            state.tournamentHistoryExpandedIds || []
+        );
+
+    list.querySelectorAll(
+        'details[data-tournament-history-id]'
+    ).forEach(details => {
+        const id =
+            String(
+                details.getAttribute(
+                    'data-tournament-history-id'
+                ) || ''
+            );
+
+        details.open =
+            !!id && expanded.has(id);
+
+        details.addEventListener(
+            'toggle',
+            () => {
+                const current =
+                    new Set(
+                        state.tournamentHistoryExpandedIds || []
+                    );
+
+                if (details.open) current.add(id);
+                else current.delete(id);
+
+                state.tournamentHistoryExpandedIds =
+                    [...current];
+            }
+        );
+    });
+}
+
+function renderTournamentHistory(force = false) {
+    const list =
+        document.getElementById(
+            'hibiya-tournament-history-list'
+        );
+
+    if (list) {
+        rememberTournamentHistoryExpandedFromDom(list);
+
+        const signature =
+            tournamentHistoryRenderSignature();
+
+        // v3.5：内容没变时不重建DOM，因此周期刷新不会把details收起。
+        if (
+            force ||
+            list.dataset.historySignature !== signature
+        ) {
+            list.innerHTML =
+                tournamentHistoryListHtml();
+
+            list.dataset.historySignature =
+                signature;
+
+            restoreTournamentHistoryExpanded(list);
+        }
+    }
+
+    const count =
+        document.getElementById(
+            'hibiya-tournament-history-count'
+        );
+
+    if (count) {
+        count.textContent =
+            `${state.tournamentHistory?.length || 0}项`;
+    }
+}
+
+function findTournamentHistory(id) {
+    return (
+        state.tournamentHistory?.find(
+            item => item?.id === id
+        ) || null
+    );
+}
+
+async function editTournamentHistory(id) {
+    const record =
+        findTournamentHistory(id);
+
+    if (!record) {
+        notify('找不到这条赛事履历。', 'warning');
+        return false;
+    }
+
+    const placement =
+        window.prompt(
+            '最终成绩（例：冠军 / 亚军 / 八强赛止步）',
+            record.placement || ''
+        );
+
+    if (placement === null) return false;
+
+    const wins =
+        window.prompt(
+            '总胜场',
+            String(
+                nonNegativeInt(record.wins)
+            )
+        );
+
+    if (wins === null) return false;
+
+    const losses =
+        window.prompt(
+            '总负场',
+            String(
+                nonNegativeInt(record.losses)
+            )
+        );
+
+    if (losses === null) return false;
+
+    const opponent =
+        window.prompt(
+            '最后一场对手',
+            record.lastGame?.opponent || ''
+        );
+
+    if (opponent === null) return false;
+
+    const score =
+        window.prompt(
+            '最后一场比分（例：84:55）',
+            record.lastGame?.finalScore || ''
+        );
+
+    if (score === null) return false;
+
+    record.placement =
+        String(placement || '').trim() ||
+        record.placement;
+
+    record.wins =
+        nonNegativeInt(wins);
+
+    record.losses =
+        nonNegativeInt(losses);
+
+    if (record.lastGame) {
+        record.lastGame.opponent =
+            String(opponent || '').trim();
+        record.lastGame.finalScore =
+            String(score || '').trim();
+    }
+
+    tournamentHistoryUpsert(record);
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderTournamentHistory(true);
+
+    notify('赛事履历已修正。', 'success');
+    return true;
+}
+
+async function addManualTournamentHistory() {
+    const season =
+        window.prompt(
+            '赛季',
+            tournamentSeasonLabel()
+        );
+
+    if (season === null) return false;
+
+    const competition =
+        window.prompt(
+            '赛事名称',
+            ''
+        );
+
+    if (!competition) return false;
+
+    const placement =
+        window.prompt(
+            '最终成绩（例：冠军 / 亚军 / 八强赛止步）',
+            '冠军'
+        );
+
+    if (placement === null) return false;
+
+    const wins =
+        window.prompt('总胜场', '0');
+
+    if (wins === null) return false;
+
+    const losses =
+        window.prompt('总负场', '0');
+
+    if (losses === null) return false;
+
+    const lastOpponent =
+        window.prompt(
+            '最后一场对手',
+            ''
+        );
+
+    if (lastOpponent === null) return false;
+
+    const lastScore =
+        window.prompt(
+            '最后一场比分（例：84:55）',
+            ''
+        );
+
+    if (lastScore === null) return false;
+
+    const id =
+        `manual_tournament_${Date.now()}_` +
+        Math.random().toString(36).slice(2, 8);
+
+    const record = {
+        id,
+        season:
+            String(season || '').trim() ||
+            tournamentSeasonLabel(),
+        competition:
+            String(competition || '').trim(),
+        placement:
+            String(placement || '').trim() ||
+            '已结束',
+        finishRound:
+            String(placement || '').trim() ||
+            '已结束',
+        wins:
+            nonNegativeInt(wins),
+        losses:
+            nonNegativeInt(losses),
+        games: [],
+        lastGame: {
+            round: '最后一场',
+            opponent:
+                String(lastOpponent || '').trim(),
+            finalScore:
+                String(lastScore || '').trim(),
+            result:
+                nonNegativeInt(losses) > 0
+                    ? '负'
+                    : '胜',
+        },
+        qualification: '',
+        completed: true,
+        manual: true,
+    };
+
+    tournamentHistoryUpsert(record);
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderTournamentHistory(true);
+
+    notify('赛事履历已补录。', 'success');
+    return true;
+}
+
+function basketballPerformanceTier(stats = {}) {
+    const pts = nonNegativeInt(stats.player_points);
+    const reb = nonNegativeInt(stats.player_rebounds);
+    const ast = nonNegativeInt(stats.player_assists);
+    const stl = nonNegativeInt(stats.player_steals);
+    const blk = nonNegativeInt(stats.player_blocks);
+    const tov = nonNegativeInt(stats.player_turnovers);
+
+    const doubleDigitCount =
+        [pts, reb, ast, stl, blk].filter(value => value >= 10).length;
+
+    const impactScore =
+        pts +
+        reb * 1.15 +
+        ast * 1.55 +
+        stl * 2.8 +
+        blk * 2.8 -
+        tov * 1.15;
+
+    if (pts >= 50 || impactScore >= 82 || doubleDigitCount >= 3) {
+        return {
+            id: 'historic',
+            label: '轰动级',
+            summary: '全国高中篮球圈都会明显关注的异常高光表现',
+        };
+    }
+
+    if (pts >= 40 || impactScore >= 66) {
+        return {
+            id: 'explosive',
+            label: '爆发级',
+            summary: '足以在地区乃至全国高中篮球社媒明显出圈的表现',
+        };
+    }
+
+    if (pts >= 30 || impactScore >= 50 || doubleDigitCount >= 2) {
+        return {
+            id: 'star',
+            label: '明星级',
+            summary: '足以成为本轮赛事重点话题和大量比赛剪辑的表现',
+        };
+    }
+
+    if (pts >= 20 || impactScore >= 34) {
+        return {
+            id: 'notable',
+            label: '亮眼级',
+            summary: '会被现场、校内以及高中篮球圈认真讨论的优秀表现',
+        };
+    }
+
+    return {
+        id: 'normal',
+        label: '正常级',
+        summary: '正常轮换或普通比赛表现，反应存在但不会被夸张炒作',
+    };
+}
+
+function buildBasketballAtmosphereLines() {
+    return [
+        '',
+        '【真实篮球现场与人物反应规则】',
+        '- 篮球比赛不是只有场上十个人。正式比赛必须同时存在合理的现场环境：双方替补席、教练组、记录台、裁判、主队/客队支持者、家长学生、其他球队人员以及与赛事级别匹配的普通观众。',
+        '- 观众规模随赛事级别和轮次变化：早期预选不必座无虚席，但不能像空馆训练；越到关键轮次、强队对决和全国舞台，现场密度、噪音、摄影与关注度应明显上升。',
+        '- 主队、客队和中立观众的反应必须不同。己方高潮会带来替补席起身、掌声、喊声和看台声浪；对手连续得分会让己方安静、焦躁或催防，同时客队区域明显回应。',
+        '- 陈予哲发生真正值得注意的表现时，必须让“场上对手/队友、替补席/教练、观众”至少其中两层产生符合强度的自然反应；重大隔扣、追帽、连续三分、关键抢断、超远命中等不能像普通传球一样无人反应。',
+        '- 反应不要机械写成每球全场沸腾。普通回合轻描；关键或罕见事件才放大，且同一波高潮可以持续形成现场情绪，而不是下一回合所有人立刻失忆。',
+        '- 教练和队友要根据真实比赛内容调整评价：有人会兴奋、有人会提醒防守或失误、有人观察对位；对手也会开始换防、夹击、身体对抗、避开其协防区域，而不是只口头惊讶。',
+        '- 核心女角色若在赛前已经合理来到现场、此前剧情约定观赛，或其日程与关系足以支持她来观赛，可以自然描写她们在看台上的具体反应；不得在比赛中途为了制造反应突然把不在场角色瞬移到场馆。',
+        '- 篮球表现可以造成欣赏、震惊、佩服或关注，但不得因为一次高光自动增加恋爱情感数值；感情变化仍服从关系规则。',
+        '- 比赛终场必须有即时余波：双方握手/情绪、替补席、教练、观众散场前的讨论，以及与本场实际数据相匹配的队内评价。不能终场哨一响就像什么都没发生。',
+    ];
+}
+
+function buildBasketballImpactLines() {
+    const impact = state.basketballLastGameImpact;
+    if (!impact) return [];
+
+    const stats = impact.stats || {};
+    const tier = impact.tier || basketballPerformanceTier(stats);
+
+    return [
+        '',
+        '【最近一场比赛的持续社会余波】',
+        `赛事：${impact.competition || '上一场赛事'} · ${impact.round || '上一轮'} vs ${impact.opponent || '对手'}`,
+        `结果：日比谷 ${impact.finalScore || '终场'} · ${impact.result === '胜' ? '获胜' : '失利'}`,
+        `陈予哲最终数据：${nonNegativeInt(stats.player_points)}分 / ${nonNegativeInt(stats.player_rebounds)}篮板 / ${nonNegativeInt(stats.player_assists)}助攻 / ${nonNegativeInt(stats.player_steals)}抢断 / ${nonNegativeInt(stats.player_blocks)}盖帽 / ${nonNegativeInt(stats.player_turnovers)}失误 / ${nonNegativeInt(stats.player_fouls)}犯规`,
+        `表现影响等级：${tier.label}（${tier.summary}）`,
+        '- 这是已经发生并会留下现实后果的比赛事实。后续校园、篮球部、社交媒体或下一次训练中，相关人物不能像完全没看过/没听过这场比赛一样失忆。',
+        '- 不要每个场景都强行重复上一场数据；只在自然的话题、训练调整、同学讨论、媒体消息、下一场针对性防守或角色互动中让余波继续存在。',
+        '- 如果表现只是正常级，不要凭空制造全国热搜和媒体围堵；如果达到亮眼/明星/爆发/轰动级，则必须让外部关注规模逐级增加。',
+        '- 社交媒体传播可以包括TikTok、Instagram、X等现实平台上的现场短视频、剪辑、观众投稿、赛事账号转发与评论；传播速度和规模必须匹配表现等级与赛事级别。',
+        '- 高水平表现会让后续对手教练、球员和球探更认真准备陈予哲；极高水平表现可自然引出采访、赛事媒体报道、青年队/B.LEAGUE体系/大学与其他篮球相关人士关注。',
+        '- 其他高中教练或相关人士的“招揽/询问”必须遵守现实转学、注册和资格规则：可以关注、打听、表达兴趣或通过合理渠道接触，不得一句话就无视制度把陈予哲直接挖走。',
+    ];
+}
+
+function buildBasketballOutcomeLines() {
+    const target = state.basketballOutcomeTarget;
+
+    const lifecycleLines = [
+        ...buildBasketballAtmosphereLines(),
+        '',
+        '【篮球比赛后台规则】',
+        '- 比赛是否正在进行，以导演台扩展的权威账本为最高优先级。权威账本active=true时，正文必须把比赛视为已经正式开始。',
+        '- 当前节次、比赛剩余时间、双方比分、陈予哲累计数据，都以“当前篮球权威账本”动态注入的实时值为唯一事实。',
+        '- 禁止从旧聊天、旧楼层、历史比分、默认值或常识推测当前比分/节次；不得把比赛退回更早节点。',
+        '- 比赛进行中，累计比分与PTS/REB/AST/STL/BLK/TOV/PF由导演台单写入账本负责加总；AI只报告本轮新增事件DELTA，不自行重算累计总数。',
+        '- 每个篮球事件必须完整识别本轮新增量：球队得分、陈予哲得分/篮板/助攻/抢断/盖帽/失误/犯规，以及合理体能变化。',
+        '- 正文默认不要每个回合都播报比分。只有节间、暂停、关键节点、记分牌自然入镜、解说需要或用户明确关注时才写一次具体比分。',
+        '- 只要正文写出具体比分，该比分就必须与当前权威账本及本轮新增DELTA一致。禁止输出任何与权威账本不一致的具体比分数字。',
+        '- 比赛时钟总体只能向本节结束方向推进；节次只能保持或向后推进，不能倒退。',
+        '- 比赛终场后，active=false，result=胜/负，并同步赛事晋级/淘汰状态。',
+        '- Zone形态只代表现实竞技中的极致心流，不是超能力，不突破既有身体和技术上限。',
+        '- 比赛进行中每次正式回复末尾只输出一次隐藏事件增量：<!--HIBIYA_BBALL_DELTA:{"hibiya_score":0,"opponent_score":0,"player_points":0,"player_rebounds":0,"player_assists":0,"player_steals":0,"player_blocks":0,"player_turnovers":0,"player_fouls":0,"player_stamina_delta":0}-->',
+        '- 上述隐藏JSON只记录“本次回复新发生的增量”；未变化字段写0。不得把累计总数写进DELTA。',
+        '- 隐藏DELTA属于后台机器数据，正文不得解释、引用或让NPC感知。',
+    ];
+
+    if (!target) return lifecycleLines;
+
+    const win = target.result === '胜';
+
+    return [
+        ...lifecycleLines,
+        '',
+        '【强制终场导演目标】',
+        `当前目标：本场日比谷最终${win ? '获胜' : '失利'}。`,
+        '- 这不是继续逐回合拖延的长期目标；下一次由该按钮触发的生成必须把剩余比赛压缩到正式终场。',
+        '- 必须从当前权威节次、时钟、比分和数据出发，保留少量关键回合/转折，但同一回复内必须到达终场。',
+        '- 不得重新演绎比赛前段，不得回到更早节次，不得重复当前已经发生过的回合。',
+        '- 终场事实若已由导演台提前写入，则正文只能补写从“原当前局面”到该固定终场结果之间的合理过程，不能改写最终比分和赛果。',
+        '- 正文不得提到强制结果、按钮、导演台或后台机制。'
+    ];
+}
+
+// ============================================================
+// 持续导演参数
+// ============================================================
+
+function readStateFromMetadata() {
+    const context = ctx();
+    const saved = context?.chatMetadata?.[META_KEY];
+    const incoming = (saved && typeof saved === 'object') ? saved : {};
+
+    state = {
+        ...DEFAULT_STATE,
+        ...incoming,
+        relationshipOverrides: {
+            ...(DEFAULT_STATE.relationshipOverrides || {}),
+            ...(incoming.relationshipOverrides || {}),
+        },
+        relationshipSnapshots: {
+            ...(DEFAULT_STATE.relationshipSnapshots || {}),
+            ...(incoming.relationshipSnapshots || {}),
+        },
+        relationshipHistory: Array.isArray(incoming.relationshipHistory)
+            ? incoming.relationshipHistory.slice(-20)
+            : [],
+        relationshipLastSnapshot: {
+            ...(DEFAULT_STATE.relationshipLastSnapshot || {}),
+            ...(incoming.relationshipLastSnapshot || {}),
+        },
+        basketballOutcomeTarget:
+            incoming.basketballOutcomeTarget && typeof incoming.basketballOutcomeTarget === 'object'
+                ? incoming.basketballOutcomeTarget
+                : null,
+        basketballStartPending: !!incoming.basketballStartPending,
+        basketballEnding: !!incoming.basketballEnding,
+        basketballPlayPreset: {
+            ...(DEFAULT_STATE.basketballPlayPreset || {}),
+            ...(incoming.basketballPlayPreset || {}),
+        },
+        basketballLedger:
+            incoming.basketballLedger && typeof incoming.basketballLedger === 'object'
+                ? incoming.basketballLedger
+                : null,
+        basketballProcessedEvents: Array.isArray(incoming.basketballProcessedEvents)
+            ? incoming.basketballProcessedEvents.slice(-80)
+            : [],
+        tournamentSchedulePreference: {
+            ...(DEFAULT_STATE.tournamentSchedulePreference || {}),
+            ...(incoming.tournamentSchedulePreference || {}),
+        },
+        basketballPostgameStatsMode:
+            incoming.basketballPostgameStatsMode === '自定义'
+                ? '自定义'
+                : '自动生成',
+        basketballPostgameCustomStats: {
+            ...(DEFAULT_STATE.basketballPostgameCustomStats || {}),
+            ...(incoming.basketballPostgameCustomStats || {}),
+        },
+        basketballLastGameImpact:
+            incoming.basketballLastGameImpact &&
+            typeof incoming.basketballLastGameImpact === 'object'
+                ? incoming.basketballLastGameImpact
+                : null,
+
+        tournamentHistory:
+            Array.isArray(incoming.tournamentHistory)
+                ? incoming.tournamentHistory.slice(-80)
+                : [],
+
+        tournamentCurrentRun:
+            incoming.tournamentCurrentRun &&
+            typeof incoming.tournamentCurrentRun === 'object'
+                ? incoming.tournamentCurrentRun
+                : null,
+
+        tournamentHistoryExpandedIds:
+            Array.isArray(incoming.tournamentHistoryExpandedIds)
+                ? incoming.tournamentHistoryExpandedIds
+                    .map(item => String(item || ''))
+                    .filter(Boolean)
+                    .slice(-40)
+                : [],
+
+        basketballPostgamePreview:
+            incoming.basketballPostgamePreview &&
+            typeof incoming.basketballPostgamePreview === 'object'
+                ? incoming.basketballPostgamePreview
+                : null,
+
+        heroinePerspectiveMode:
+            ['observe', 'control'].includes(incoming.heroinePerspectiveMode) &&
+            HEROINES.includes(String(incoming.heroinePerspectiveCharacter || ''))
+                ? incoming.heroinePerspectiveMode
+                : 'protagonist',
+        heroinePerspectiveCharacter:
+            HEROINES.includes(String(incoming.heroinePerspectiveCharacter || ''))
+                ? String(incoming.heroinePerspectiveCharacter)
+                : '',
+        heroinePerspectiveLastFocus:
+            typeof incoming.heroinePerspectiveLastFocus === 'string'
+                ? incoming.heroinePerspectiveLastFocus.slice(0, 1200)
+                : '',
+        heroinePerspectiveReturnAnchor:
+            incoming.heroinePerspectiveReturnAnchor &&
+            typeof incoming.heroinePerspectiveReturnAnchor === 'object'
+                ? incoming.heroinePerspectiveReturnAnchor
+                : null,
+
+        relationshipAutopilotTargetMode:
+            incoming.relationshipAutopilotTargetMode === 'manual'
+                ? 'manual'
+                : 'auto',
+        relationshipAutopilotCharacter:
+            HEROINES.includes(String(incoming.relationshipAutopilotCharacter || ''))
+                ? String(incoming.relationshipAutopilotCharacter)
+                : '藤原千夏',
+        relationshipAutopilotPositiveIntensity:
+            ['轻微', '明显', '强力'].includes(String(incoming.relationshipAutopilotPositiveIntensity || ''))
+                ? String(incoming.relationshipAutopilotPositiveIntensity)
+                : '明显',
+        relationshipAutopilotNegativeIntensity:
+            ['轻微', '明显', '严重'].includes(String(incoming.relationshipAutopilotNegativeIntensity || ''))
+                ? String(incoming.relationshipAutopilotNegativeIntensity)
+                : '明显',
+        relationshipAutopilotPending:
+            incoming.relationshipAutopilotPending &&
+            typeof incoming.relationshipAutopilotPending === 'object' &&
+            HEROINES.includes(String(incoming.relationshipAutopilotPending.target || '')) &&
+            Number(incoming.relationshipAutopilotPending.startedAt || 0) > Date.now() - 5 * 60 * 1000
+                ? incoming.relationshipAutopilotPending
+                : null,
+        relationshipAutopilotLastResult:
+            incoming.relationshipAutopilotLastResult &&
+            typeof incoming.relationshipAutopilotLastResult === 'object'
+                ? incoming.relationshipAutopilotLastResult
+                : null,
+    };
+
+    if (state.heroinePerspectiveMode === 'protagonist') {
+        state.heroinePerspectiveCharacter = '';
+    }
+}
+
+async function saveStateToMetadata() {
+    const context = ctx();
+    if (!context) return;
+
+    try {
+        if (typeof context.updateChatMetadata === 'function') {
+            context.updateChatMetadata({ [META_KEY]: cloneData(state) }, false);
+        } else if (context.chatMetadata) {
+            context.chatMetadata[META_KEY] = cloneData(state);
+        }
+
+        if (typeof context.saveMetadata === 'function') await context.saveMetadata();
+        else if (typeof context.saveChat === 'function') await context.saveChat();
+    } catch (e) {
+        console.warn(`[${EXT}] save metadata failed`, e);
+    }
+}
+
+function buildCurrentRelationshipSemantics() {
+    const stat = getLatestStatData();
+    if (!stat) return [];
+    const lines=['','【当前关系语义｜来自最新MVU】','关系阶段表示客观关系性质；亲近/信任/恋爱情感表示同一关系内部不同维度的深浅。'];
+    for (const name of HEROINES) {
+        const rel=stat?.[`${name}关系`]; if(!rel) continue;
+        const c=clamp100(rel.closeness??0), t=clamp100(rel.trust??0), r=clamp100(rel.romance??0), stage=rel.relationship_stage??'陌生';
+        const p=relationshipSemanticProfile(stage,c,t,r);
+        lines.push(
+            `${name}：关系阶段=${stage}；亲近=${c}；信任=${t}；恋爱情感=${r}；阶段内强度=${p.intensity}`,
+            `- ${p.combination}`,
+            `- 亲近维度：${p.closenessText}`,
+            `- 信任维度：${p.trustText}`,
+            `- 恋爱维度：${p.romanceText}`
+        );
+    }
+    lines.push('','当前关系语义执行规则：',
+        '- 不得把数值直接写进正文，也不得提到MVU、控制台、阶段内强度。',
+        '- 人物具体说话、害羞、主动方式首先服从人物档案；高恋爱情感不等于所有角色都变傲娇、黏人或直球。',
+        '- 客观关系阶段不会仅因单项数值很高而自动升级。',
+        '- 同一关系阶段下，数值越高应体现更深的熟悉、信任或恋爱情感；不能只看阶段标签。',
+        '- 正常自然剧情避免让恋爱情感长期极端领先亲近和信任，除非有明确剧情原因。');
+    return lines;
+}
+
+function buildPlayerAgencyLines() {
+    const mode = state.playerAgency || '有限代行';
+
+    const map = {
+        '严格玩家控制': [
+            '- 主角代行：严格玩家控制。',
+            '- 不替陈予哲新增对白、主动动作、主观判断、情绪结论或选择。',
+            '- 只有用户已经明确写出的动作可以继续描写其直接物理结果。',
+            '- 需要陈予哲作出任何回应或决定时，保留给玩家输入。'
+        ],
+        '有限代行': [
+            '- 主角代行：有限代行。',
+            '- 可以代行不影响剧情方向、没有实质选择空间的低风险日常动作与极短回应，例如接过作业、跟随队伍移动、礼貌点头、简单应答、按老师明确要求完成普通课堂动作。',
+            '- 可以在事实已经确定且不存在个人立场选择时，用一句很短的自然回答避免陈予哲像木偶一样完全无反应。',
+            '- 不得替陈予哲决定恋爱态度、表白/拒绝、关系确认、重大承诺、加入或退出社团、重要冲突立场、重大篮球决策、价值判断或会改变剧情走向的选择。',
+            '- 不得擅自写陈予哲未表达过的内心独白、强烈情绪或私人偏好。'
+        ],
+        '自然代行': [
+            '- 主角代行：自然代行。',
+            '- 可以较自然地处理日常小动作、普通寒暄、显而易见的低影响回应和已经建立习惯的简单互动，让场景连续流动。',
+            '- 可以依据陈予哲已经明确形成的行为习惯处理无关紧要的小选择，但不得凭空创造新的核心性格、价值观或私人喜好。',
+            '- 重大剧情决定、恋爱表白/拒绝/确认关系、重要承诺、社团去留、冲突立场、关键篮球选择等仍必须交给玩家。',
+            '- 只要一个选择可能明显改变后续路线，就停止代行并留给玩家。'
+        ]
+    };
+
+    return map[mode] || map['有限代行'];
+}
+
+function buildDensityLines() {
+    const dialogue = state.dialogueDensity || '丰满';
+    const narration = state.narrationDensity || '标准';
+
+    const dialogueMap = {
+        '简洁': [
+            '- 对白密度：简洁。角色表达直接，不重复信息；但核心角色不得无缘无故退化成“嗯、啊、知道了”式电报对白。',
+        ],
+        '标准': [
+            '- 对白密度：标准。核心角色使用完整自然的句子，允许正常追问、补充、停顿与回应；不为了字数长篇独白。',
+        ],
+        '丰满': [
+            '- 对白密度：丰满。核心角色和当前场景重要角色应把该说的话说完整，允许连续两三句甚至数句自然展开、补充理由、追问、接梗和表达细节。',
+            '- “丰满”增加的是有效交流内容，不是同义反复、解释已经显而易见的信息或突然发表长篇演说。',
+            '- 普通路人NPC不会因为对白密度设为丰满就获得更多戏份。'
+        ]
+    };
+
+    const narrationMap = {
+        '简洁': [
+            '- 叙事密度：简洁。快速交代必要环境、动作与时间变化，省略无关物件和重复过渡。',
+        ],
+        '标准': [
+            '- 叙事密度：标准。保留足够的场景锚点、动作、表情和环境变化，让读者能清楚想象场面，但不逐帧拆动作。',
+        ],
+        '细致': [
+            '- 叙事密度：细致。可以增加与人物、气氛和场景有关的感官与环境细节。',
+            '- 细致不等于逐帧：禁止反复描写脚步、手指、鞋底、门框、精确秒数、半步距离、重复整理头发等没有叙事价值的微动作。',
+            '- 细节必须服务人物、氛围、空间理解或剧情信息，不为拉长篇幅而存在。'
+        ]
+    };
+
+    return [
+        ...(dialogueMap[dialogue] || dialogueMap['丰满']),
+        ...(narrationMap[narration] || narrationMap['标准']),
+    ];
+}
+
+function buildNpcSpotlightLines() {
+    const mode = state.npcSpotlight || '正常';
+
+    const map = {
+        '背景化': [
+            '- NPC镜头：背景化。',
+            '- 无名或临时NPC主要作为环境存在，用群体概括或一句必要功能性对白处理。',
+            '- 不为了衔接剧情给临时NPC起名字、连续追问陈予哲、主动陪聊、解释核心人物、评论恋爱关系或制造支线。',
+            '- 已有核心/重要NPC若本来就在当前场景中，仍可正常参与，不受“路人背景化”误伤。'
+        ],
+        '正常': [
+            '- NPC镜头：正常。',
+            '- 校园和社会环境可以自然存在同学、老师、店员、部员等，但临时NPC完成当前功能后应自然退回背景。',
+            '- 只有真正会持续参与剧情的人物才值得获得姓名、连续对白和独立小行动。',
+            '- 不让普通NPC承担新手引导员、固定陪聊、恋爱解说员或主角专属信息员功能。'
+        ],
+        '活跃': [
+            '- NPC镜头：活跃。',
+            '- 班级活动、社团、训练、多人聚会等群体场景可以让相关已有角色产生更多彼此交流和真实群体反应。',
+            '- “活跃”不等于随机路人抢戏：无关临时NPC仍不得连续围绕陈予哲展开。',
+            '- 当前核心人物或当前场景目标仍拥有最高镜头优先级。'
+        ]
+    };
+
+    return map[mode] || map['正常'];
+}
+
+function buildSceneGoalLines() {
+    if (!state.sceneActive || !String(state.sceneGoal || '').trim()) {
+        return [
+            '',
+            '【当前持续场景】',
+            '无。按照正常世界节奏推进。'
+        ];
+    }
+
+    const goal = String(state.sceneGoal).trim();
+
+    // v3.7.3：女主幕后镜头是对主角持续场景的“切幕”，不是把主角场景取消。
+    // 这样“当前场景导演”与“女主上帝视角”不会互相下达相反命令。
+    if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+        const heroine = HEROINES.includes(state.heroinePerspectiveCharacter)
+            ? state.heroinePerspectiveCharacter
+            : '当前女主';
+        return [
+            '',
+            '【当前持续场景｜主角场景暂挂，女主切幕例外】',
+            `主角持续场景目标：${goal}`,
+            `- 当前正在观看/控制${heroine}的幕后镜头。允许暂时切离陈予哲镜头，但这不等于陈予哲原场景已经结束、重置或被覆盖。`,
+            '- 陈予哲离开镜头前的地点、同行关系、最后动作与已经说完的对白全部保持为既成事实。女主幕后镜头不得偷偷重写主角那一幕。',
+            '- 女主镜头优先理解为与主角场景同一时间窗内的并行切幕；除非玩家明确控制女主做了会真实消耗较长时间的行动，否则不要无缘无故让世界时间跨过主角场景很久。',
+            '- 返回陈予哲时必须从保存的主角终点继续；若女主控制期间确实发生了会影响全世界的公开事件，只把其真实后果带回，不把女主私密内心泄漏给陈予哲。',
+            '- 该持续场景在女主切幕期间保持有效；返回主角后继续执行，除非作者主动结束。',
+        ];
+    }
+
+    if (state.sceneClosing) {
+        return [
+            '',
+            '【当前持续场景｜正在收束】',
+            `场景目标：${goal}`,
+            '- 作者已经主动要求结束当前场景。',
+            '- 下一次回复必须把当前场景自然推进到一个完整、合理的结束点。',
+            '- 先完成眼前必要的对话或动作，再自然收束，不得突然一句“之后他们就离开了”草率截断。',
+            '- 收束后只过渡到下一个最自然的时间/地点锚点即可，不要在同一回复里立刻开启一整段新的大型事件。',
+            '- 不需要在正文提到“结束场景”“导演目标”或后台指令。'
+        ];
+    }
+
+    return [
+        '',
+        '【当前持续场景｜作者持续目标】',
+        `场景目标：${goal}`,
+        '- 这是跨多轮持续生效的当前场景目标。除非作者主动点击“结束当前场景”，AI不得自行宣布该场景结束，也不得主动时间跳跃到场景结束之后。',
+        '- 如果目标场景尚未真正进入，可以用简洁、合理的过渡尽快进入；不要通过新造有姓名的桥接NPC来拖延。',
+        '- 场景内部必须正常向前推进：每一轮都应产生新的有效子节点，例如新的话题、回应、行动结果、餐点到达、环境轻微变化、人物关系互动或当前活动的下一步。',
+        '- “不能结束场景”绝不等于原地拖延。禁止重复同一个话题、反复写相同动作、无意义沉默、逐帧描写或为了凑字数故意不让事情发生。',
+        '- 当前活动的局部步骤可以自然完成，然后进入仍属于同一连续场景的下一小段。例如吃饭场景可以从落座、点餐、上菜、吃饭、聊天自然向前发展，但不得擅自跳到“吃完以后已经回家”。',
+        '- 如果话题自然告一段落，当前核心人物可以依据自身性格、共同经历和现场内容自然开启新的合理话题或互动，不需要等待玩家每句话都手动推动。',
+        '- 不得为了维持场景而随机制造事故、冲突、巧合或让无关NPC强行插入。',
+        '- 当前持续场景的镜头目标优先于一般剧情速度、攻略重点和NPC活跃度；这些参数只能影响场景内部表现，不能把场景提前结束。',
+        '- 每轮仍应在一个方便玩家继续行动或回应的位置停下，但“停下”不等于“结束场景”。'
+    ];
+}
+
+function buildHeroinePerspectiveLines() {
+    const mode = state.heroinePerspectiveMode || 'protagonist';
+    const name = HEROINES.includes(state.heroinePerspectiveCharacter)
+        ? state.heroinePerspectiveCharacter
+        : '';
+
+    if (mode === 'protagonist' || !name) {
+        const lines = [
+            '- 当前视角：陈予哲主角视角。',
+            '- 正常遵守陈予哲玩家控制规则；不得因为之前使用过女主视角，就让陈予哲自动知道他未亲眼看到、未被告知的女主私下行为或内心。',
+        ];
+        if (state.heroinePerspectiveReturnAnchor) {
+            const a = state.heroinePerspectiveReturnAnchor;
+            lines.push('- 最近刚从女主幕后镜头返回。恢复陈予哲主线时，必须回到进入幕后镜头前保存的主角终点继续，不得把女主私下场景当成陈予哲亲历。');
+            if (a.location) lines.push(`- 保存的主角地点：${a.location}。`);
+            if (a.excerpt) lines.push(`- 保存的主角正文终点摘录：${compactContinuityExcerpt(a.excerpt, 700)}`);
+        }
+        return lines;
+    }
+
+    const common = [
+        `- 当前镜头角色：${name}。一次只能有这一名女主处于视角中心；其他女主仍是独立NPC。`,
+        `- 允许直接描写${name}此刻合理所在位置、正在做什么、真实情绪、内心活动、对已经发生事件与陈予哲行为的真实反应、尚未说出口的想法与短期打算。`,
+        `- ${name}不需要为了进入镜头而出现在陈予哲身边。必须依据当前日期、时间、课程、社团、家庭、既定约定与最新剧情，为她选择合理位置和行为；禁止瞬移或强造巧合。`,
+        `- 可以使用日式轻小说常见的“切幕/场外镜头”：即使陈予哲此刻在别处，也可以自然切到${name}的私人场景。`,
+        '- 女主私下内心属于“玩家/作者可见信息”。除非通过正常剧情传播，否则陈予哲与其他NPC不得因此自动获得这些知识。切回主角视角后尤其不得发生知识泄漏。',
+        '- 只允许进入当前选中女主的内心；其他角色仍遵守NPC知识边界，不因为上帝视角而同时公开所有人的思想。',
+        '- 正文必须写成正常轻小说剧情，不得输出“位置：”“真实内心：”之类后台报表，不得提及上帝视角、控制模式、导演台、按钮或后台规则。',
+        '- 保持该角色人物档案、当前关系、真实经历和情绪连续性；不要为了满足观察而凭空制造秘密、恋爱情绪或事件。',
+    ];
+
+    if (mode === 'observe') {
+        return [
+            '- 模式：观察。',
+            ...common,
+            `- ${name}仍完全按照自己的人格、关系、行程和动机自主行动；玩家只是获得她的幕后镜头和内心可见权，不等于操纵她。`,
+            '- 如果本轮没有额外观察重点，就自然延续她当前最值得看的私人状态与行动；可以包含她对陈予哲近期互动的真实消化过程，但不得强行把每个想法都变成恋爱。',
+        ];
+    }
+
+    return [
+        '- 模式：直接控制。',
+        ...common,
+        `- 玩家临时获得${name}的直接行动控制权。玩家在当前模式下明确写出的${name}动作、对白、去向、主动行为与选择，视为该角色本轮权威意图，模型不得擅自改成相反决定。`,
+        `- 对玩家没有指定的细枝末节，可以按${name}既有人格自然补全；但重大主动选择不得替她越过玩家当前指令。`,
+        '- 控制权只属于当前选中女主，不扩散到陈予哲、其他女主、老师、家人或其他NPC。',
+        '- 陈予哲仍受“主角控制规则”约束。尤其表白/拒绝、关系确认、重大承诺、核心价值判断等陈予哲重大选择不得因为女主控制模式被强行决定；需要时应停在方便玩家切回主角回应的位置。',
+        `- 玩家可以命令${name}主动告白、去某地、联系某人、隐藏/表达某种已有情绪或采取某个行动；这是导演层对${name}行动的明确控制，但不能反向篡改其他角色的意志或已经发生的世界事实。`,
+    ];
+}
+
+function buildPersistentPrompt() {
+    const routeText = state.route === '自动'
+        ? '自动：不指定主攻略角色'
+        : `${state.route}（攻略倾向：${state.routeStrength}）`;
+
+    const lockedEntries = Object.entries(state.relationshipOverrides || {});
+    const lockLines = lockedEntries.length
+        ? [
+            '',
+            '【手动关系锁定｜作者强制】',
+            ...lockedEntries.map(([name, rel]) =>
+                `${name}：锁定为 亲近=${rel.closeness} / 信任=${rel.trust} / 恋爱情感=${rel.romance} / 关系阶段=${rel.stage}`
+            ),
+            '- 以上角色处于手动锁定状态。锁定解除前，不得擅自把这些关系值或客观阶段当作已自然改变。'
+        ]
+        : [];
+
+    return [
+        '【导演控制参数｜后台指令】',
+        `剧情推进速度：${state.pacing}`,
+        `主角代行强度：${state.playerAgency}`,
+        `对白密度：${state.dialogueDensity}`,
+        `叙事密度：${state.narrationDensity}`,
+        `NPC镜头强度：${state.npcSpotlight}`,
+        `当前攻略重点：${routeText}`,
+        `当前剧情侧重：${state.storyFocus}`,
+        '',
+        '【世界时间硬起点】',
+        `- 本游戏正式起点固定为：${GAME_START_WORLD.date} ${GAME_START_WORLD.weekday} ${GAME_START_WORLD.time}（东京时间）。`,
+        '- 新游戏开场的世界状态必须从该时刻初始化；任何角色日程、季节、天气、学校状态、赛事倒计时与事件判断都以此为时间轴起点。',
+        '- 故事一旦已经从该时刻向后推进，绝对不得为了重新套用起点而倒退时间；该规则只定义时间轴下限与新游戏初始时刻。',
+        '',
+        '【主角控制规则】',
+        ...buildPlayerAgencyLines(),
+        '',
+        '【女主上帝视角 / 单角色控制】',
+        ...buildHeroinePerspectiveLines(),
+        '',
+        '【关系自动驾驶兼容规则】',
+        '- “自动攻略 / 自动降值 / 当前自动识别目标 / 手动目标 / 攻略强度 / 降值强度”全部是导演层单次辅助状态，不是世界内事实，NPC不得知道。',
+        '- 关系自动驾驶不会直接修改任何关系变量；只有目标角色真正接收到的陈予哲实际行为、目标角色实际反应与由此产生的世界事实，才允许MVU按原规则分别结算亲近、信任、恋爱情感和关系阶段。请求强度只约束应生成的行为，实际数值幅度必须由正文实际行为强度决定。',
+        '- 自动驾驶按钮属于玩家对陈予哲“仅一个行为单元”的临时代理授权；该轮结束后立即恢复当前主角控制强度，不形成持续AI接管。',
+        '- 自动驾驶不得利用女主上帝视角私密信息。目标识别与行为选择只允许使用陈予哲主线当前已知事实。',
+        '',
+        '【对白与叙事密度规则】',
+        ...buildDensityLines(),
+        '',
+        '【NPC镜头规则】',
+        ...buildNpcSpotlightLines(),
+        '',
+        '【剧情推进速度】',
+        '- “慢速”：保留更多连续日常、完整核心人物交流和细小关系变化；不代表逐帧慢动作。',
+        '- “标准”：普通校园节奏；无事段落适度压缩，重要互动完整展开。',
+        '- “快速”：压缩无意义课堂、通勤、等待和重复训练，更快抵达有内容的下一场景；不得跳过既定重要事件。',
+        '- “极速”：允许大跨度跳过无重要内容的半天或数天，但必须保留既定约定、比赛、关系事件和必要因果。',
+        '- 若存在“当前持续场景”，剧情速度不得把该场景提前跳过或结束，只影响该场景内部的叙事节奏。',
+        '',
+        '【其他持续导演规则】',
+        '- 所有持续参数只影响“接下来怎么发展”，不能回滚最近正文已经发生的离场、告别、移动、时间地点变化或行动结果。角色刚刚离开后，不能因为攻略重点/NPC活跃度又无过渡出现在原地。',
+        '- 攻略重点只调整合理互动机会优先级，不直接增加好感、不瞬移、不强制吃醋。',
+        '- “自然”：本来合理时增加机会；“倾向”：明显优先；“主线”：近期重要私人场景优先围绕该角色，但仍尊重世界逻辑和NPC独立性。',
+        '- 剧情侧重改变场景选择和篇幅重心，不修改世界事实。',
+        '- 这些都是作者层参数，正文不得提及控制台、导演参数、攻略线、数值或后台机制；NPC不知道这些参数。',
+        ...buildSceneGoalLines(),
+        ...buildBasketballOutcomeLines(),
+        ...buildBasketballLedgerAuthorityLines(),
+        ...buildBasketballImpactLines(),
+        ...tournamentHistoryPromptLines(),
+        ...buildCurrentRelationshipSemantics(),
+        ...lockLines
+    ].join('\n');
+}
+
+async function applyPersistentPrompt() {
+    const context = ctx();
+    if (!context?.setExtensionPrompt) return false;
+
+    try {
+        await context.setExtensionPrompt(PROMPT_PERSIST, buildPersistentPrompt(), 1, 1, false, 0);
+        return true;
+    } catch (e) {
+        console.warn(`[${EXT}] persistent prompt failed`, e);
+        return false;
+    }
+}
+
+// ============================================================
+// 一次性导演命令
+// ============================================================
+
+function compactContinuityExcerpt(text, maxLength = 1800) {
+    const cleaned = String(text || '')
+        .replace(/<!--HIBIYA_[\s\S]*?-->/g, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+    if (!cleaned) return '';
+    if (cleaned.length <= maxLength) return cleaned;
+    return `…${cleaned.slice(-maxLength)}`;
+}
+
+function captureCurrentProtagonistAnchor() {
+    const stat = getLatestStatData() || {};
+    const world = stat?.世界状态 || {};
+    const messages = getRecentNarrativeMessages(8);
+    const latestAssistant = [...messages].reverse().find(item => !item.isUser && item.text);
+    const latestAny = [...messages].reverse().find(item => item.text);
+    const excerpt = compactContinuityExcerpt((latestAssistant || latestAny)?.text || '', 1800);
+    const sceneCharacters = findCurrentSceneCharacters().map(person => person.name).filter(Boolean);
+
+    return {
+        date: String(world?.date || ''),
+        weekday: String(world?.weekday || ''),
+        time: String(world?.time || ''),
+        location: String(world?.location || ''),
+        currentScene: String(world?.current_scene || ''),
+        sceneCharacters,
+        excerpt,
+        capturedAt: Date.now(),
+    };
+}
+
+function getDirectorContinuityAnchor() {
+    // 从女主幕后视角返回主角后的第一轮，必须以进入幕后镜头前保存的主角终点为准，
+    // 不能把女主私下场景误当成陈予哲上一幕。
+    if (state.heroinePerspectiveReturnAnchor && typeof state.heroinePerspectiveReturnAnchor === 'object') {
+        return state.heroinePerspectiveReturnAnchor;
+    }
+    return captureCurrentProtagonistAnchor();
+}
+
+function buildDirectorContinuityLockLines() {
+    const anchor = getDirectorContinuityAnchor() || {};
+    const bits = [];
+    const dateTime = [anchor.date, anchor.weekday, anchor.time].filter(Boolean).join(' ');
+    if (dateTime) bits.push(`主角时间锚点：${dateTime}`);
+    if (anchor.location) bits.push(`主角地点锚点：${anchor.location}`);
+    if (anchor.currentScene) bits.push(`MVU主线场景锚点：${anchor.currentScene}`);
+    if (Array.isArray(anchor.sceneCharacters) && anchor.sceneCharacters.length) {
+        bits.push(`主线当前在场人物（仅作辅助，正文结尾优先）：${anchor.sceneCharacters.join('、')}`);
+    }
+
+    const lines = [
+        '【上一幕终点锁｜导演功能共同最高优先级】',
+        '- 最近已经生成并被玩家看见的正文属于既成事实。任何导演按钮只能从这个终点继续向前，不能为了完成新目标把上一幕倒带、重置、改写或当作没有发生。',
+        '- 尤其禁止：把刚刚已经离场的人重新当作仍站在原地；把已经分开的两人无过渡地重新放在一起；重复刚完成的初遇/告别/对话；撤销已经完成的移动；让时间地点倒退；无视刚刚已经发生的行为结果。',
+        '- 如果新导演目标需要再次接触一个刚刚离场的人，必须在正文中明确通过“当场追上 / 已有联系方式联系 / 之后主动去找 / 明确时间推进后的再次相遇”等向前发展的路径重新建立接触。不得静默把角色复位。',
+        '- 若MVU摘要与最近正文结尾在人物是否仍在场、最后动作等细节上暂时不同步，以最近已生成正文的明确终点事实优先；MVU仍负责客观日期、长期状态与数值。',
+        '- 新导演目标的优先级低于既成事实连续性。无法同时满足时，宁可降低、延后或判定本次导演目标暂不可执行，也不能篡改上一幕。',
+        ...bits.map(item => `- ${item}`),
+    ];
+
+    if (anchor.excerpt) {
+        lines.push('【最近主角正文终点摘录｜只用于连续性，不得复读】');
+        lines.push(anchor.excerpt);
+        lines.push('- 从上述摘录“之后”继续；不要重演摘录本身。');
+    }
+
+    return lines;
+}
+
+function directorOneShotConflictReason({ source = 'generic' } = {}) {
+    if (oneShotArmed) return '上一项一次性导演命令仍在等待生成/清理，不能覆盖。';
+    if (state.relationshipAutopilotPending && source !== 'relationshipAutopilot') {
+        return '关系自动驾驶正在等待本次有效行为结算，请先让它完成或清除。';
+    }
+    if (state.sceneClosing && source !== 'sceneClose') {
+        return '当前持续场景正在等待收束，先完成这一轮收束后再运行其他一次性导演功能。';
+    }
+    return '';
+}
+
+function blockIfPersistentSceneWouldBeAbandoned(targetName = '') {
+    if (!state.sceneActive || state.sceneClosing) return false;
+    if (!targetName) return true;
+    const inScene = findCurrentSceneCharacters().some(person => person.name === targetName);
+    return !inScene;
+}
+
+function wrapOneShot(instruction) {
+    return [
+        ...buildDirectorContinuityLockLines(),
+        '',
+        '【导演功能冲突优先级】',
+        '1. 已发生正文 / 时间地点 / 人物离场与行动结果（最高）',
+        '2. 当前持续场景与主角知识边界 / 玩家控制权',
+        '3. 本次一次性导演目标',
+        '4. 剧情速度、攻略侧重、NPC活跃度与文风参数',
+        '- 下层目标不得通过覆盖上层事实来完成。',
+        '',
+        '【一次性导演指令｜仅本轮有效】',
+        instruction.trim(),
+        '',
+        '硬规则：',
+        '- 这是作者层命令，正文不得提到控制台或导演指令。',
+        '- 遵守既有时间、地点、课表、人物行程、关系与知识边界。',
+        '- “强制”只代表尽快向前建立目标事件，不代表允许改写上一幕。刚离场的人必须重新接触，不能原地复位。',
+        '- 自然相遇不得瞬移；强制互动可压缩无重要内容的中间过程，但所有转场都必须发生在上一幕终点之后。',
+        '- 一次性人物互动指令的目标角色必须成为本轮主要镜头中心。',
+        '- 不得为了把目标角色带入场景而临时创造有姓名、有连续对白或有明显性格戏份的“桥接NPC”。',
+        '- 过渡需要旁人时，优先用“几个同学”“一名店员”“旁边的部员”等群体或无名背景概括，一两句带过。',
+        '- 不得让无关NPC抢先展开长对话、连续抛话题、解释目标角色、评论攻略对象或延迟目标角色登场。',
+        '- 如果是强制人物互动，目标角色应在本轮开头很快进入镜头；无意义的课堂、走路、买东西、路人交流直接压缩。',
+        '- 如果目标角色已经在场，则立即把叙事焦点收束到目标角色与陈予哲，不再扩展旁支NPC。',
+        '- 既有重要NPC只有在当前场景本来就有现实理由参与时才能保留镜头；否则压到背景层。',
+        '- 不得抹掉已经确定的重要事件。',
+        '- 完成本轮后恢复普通演绎。',
+    ].join('\n');
+}
+
+function renderArmedState() {
+    const el = document.getElementById('hibiya-one-shot-state');
+    if (!el) return;
+    el.textContent = oneShotArmed ? '一次性命令：已装载' : '一次性命令：无';
+    el.classList.toggle('is-armed', oneShotArmed);
+}
+
+async function clearOneShotPrompt() {
+    const context = ctx();
+    if (context?.setExtensionPrompt) {
+        try { await context.setExtensionPrompt(PROMPT_ONCE, '', 1, 0, false, 0); }
+        catch (e) { console.warn(`[${EXT}] clear one-shot failed`, e); }
+    }
+
+    oneShotArmed = false;
+    if (oneShotClearTimer) {
+        clearTimeout(oneShotClearTimer);
+        oneShotClearTimer = null;
+    }
+    renderArmedState();
+}
+
+async function armOneShot(instruction) {
+    const context = ctx();
+
+    if (!instruction?.trim()) {
+        notify('导演命令是空的。', 'warning');
+        return false;
+    }
+
+    if (!context?.setExtensionPrompt) {
+        notify('当前前端没有暴露 setExtensionPrompt。', 'error');
+        return false;
+    }
+
+    try {
+        await context.setExtensionPrompt(PROMPT_ONCE, wrapOneShot(instruction), 1, 0, false, 0);
+        oneShotArmed = true;
+        renderArmedState();
+        return true;
+    } catch (e) {
+        notify(`导演命令注入失败：${e?.message ?? e}`, 'error');
+        return false;
+    }
+}
+
+async function triggerGenerationRobust() {
+    const context = ctx();
+
+    if (typeof context?.generate === 'function') {
+        try {
+            const p = context.generate('normal');
+            if (p?.catch) p.catch(e => console.warn(`[${EXT}] generate rejected`, e));
+            return true;
+        } catch (e) {
+            console.warn(`[${EXT}] context.generate failed`, e);
+        }
+    }
+
+    const send = document.querySelector('#send_but, button#send_but, .send-button, [data-testid="send-button"]');
+    if (send && !send.disabled) {
+        try { send.click(); return true; } catch {}
+    }
+
+    if (typeof context?.executeSlashCommandsWithOptions === 'function') {
+        try {
+            const p = context.executeSlashCommandsWithOptions('/trigger');
+            if (p?.catch) p.catch(e => console.warn(`[${EXT}] /trigger rejected`, e));
+            return true;
+        } catch {}
+    }
+
+    return false;
+}
+
+function setActionButtonsBusy(busy) {
+    document.querySelectorAll('#hibiya-director-root [data-director-action]').forEach(btn => {
+        btn.classList.toggle('is-busy', busy);
+        btn.setAttribute('aria-busy', busy ? 'true' : 'false');
+    });
+}
+
+async function executeOneShot(instruction, triggerNow = true, options = {}) {
+    const source = String(options?.source || 'generic');
+
+    if (actionLock) {
+        notify('上一项操作刚刚触发，请等一秒。', 'warning');
+        return false;
+    }
+
+    const conflict = directorOneShotConflictReason({ source });
+    if (conflict) {
+        notify(conflict, 'warning');
+        return false;
+    }
+
+    actionLock = true;
+    setActionButtonsBusy(true);
+
+    try {
+        const armed = await armOneShot(instruction);
+        if (!armed) return false;
+
+        if (!triggerNow) {
+            notify('一次性命令已装载，将作用于下一次生成。', 'success');
+            return true;
+        }
+
+        const ok = await triggerGenerationRobust();
+        if (!ok) {
+            notify('命令已装载，但自动生成入口不可用；请手动点一次发送。', 'warning');
+            return true;
+        }
+
+        if (oneShotClearTimer) clearTimeout(oneShotClearTimer);
+
+        // 不再8秒后提前清空。部分模型/前端在真正组装prompt前可能已经超过8秒，
+        // 会导致“运行快照”等关键一次性命令实际没进入生成。
+        // 正常情况下在GENERATION_ENDED/MESSAGE_RECEIVED后清除；90秒仅作异常兜底。
+        oneShotClearTimer = setTimeout(() => clearOneShotPrompt(), 90000);
+        notify('导演命令已触发。', 'success');
+        return true;
+    } finally {
+        setTimeout(() => {
+            actionLock = false;
+            setActionButtonsBusy(false);
+        }, 900);
+    }
+}
+
+
+// ============================================================
+// v2.0 持续场景导演
+// ============================================================
+
+async function startPersistentSceneGoal() {
+    if (actionLock) {
+        notify('上一项导演操作还在处理中。', 'warning');
+        return false;
+    }
+    const conflict = directorOneShotConflictReason({ source: 'sceneStart' });
+    if (conflict) {
+        notify(conflict, 'warning');
+        return false;
+    }
+    if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+        notify('当前正在女主幕后视角。请先返回陈予哲，再开启新的“当前持续场景”，避免主角场景与幕后镜头互相覆盖。', 'warning');
+        return false;
+    }
+
+    const textarea = document.getElementById('hibiya-scene-goal');
+    const goal = String(textarea?.value || '').trim();
+
+    if (!goal) {
+        notify('先输入当前持续场景目标。', 'warning');
+        return false;
+    }
+
+    actionLock = true;
+    setActionButtonsBusy(true);
+
+    try {
+        state.sceneGoal = goal;
+        state.sceneActive = true;
+        state.sceneClosing = false;
+        state.sceneStartedAt = Date.now();
+
+        await saveStateToMetadata();
+        await applyPersistentPrompt();
+        renderStateToUi();
+
+        const ok = await triggerGenerationRobust();
+
+        if (!ok) {
+            notify('持续场景已保存，但自动生成入口不可用；手动发送下一条消息即可开始。', 'warning');
+            return true;
+        }
+
+        notify('持续场景已启用。之后会跨轮保持，直到你主动结束。', 'success');
+        return true;
+    } finally {
+        setTimeout(() => {
+            actionLock = false;
+            setActionButtonsBusy(false);
+        }, 900);
+    }
+}
+
+async function requestEndCurrentScene() {
+    if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+        notify('当前正在女主幕后视角。请先返回陈予哲，再收束主角持续场景。', 'warning');
+        return false;
+    }
+    if (oneShotArmed || state.relationshipAutopilotPending) {
+        notify(oneShotArmed
+            ? '上一项一次性导演命令仍未完成，不能同时收束持续场景。'
+            : '关系自动驾驶正在等待结算，不能同时收束持续场景。', 'warning');
+        return false;
+    }
+    if (!state.sceneActive) {
+        notify('当前没有持续场景需要结束。', 'warning');
+        return false;
+    }
+
+    if (state.sceneClosing) {
+        notify('当前场景已经在等待下一轮收束。', 'info');
+        return false;
+    }
+
+    state.sceneClosing = true;
+
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderStateToUi();
+
+    const goal = String(state.sceneGoal || '').trim();
+
+    await executeOneShot(
+        `【结束当前持续场景】当前持续场景为：“${goal}”。本轮请在不突兀、不跳步的前提下自然完成当前场景：先处理眼前最后必要的动作或对话，再把这一场景收束到完整结束点，并只做最小幅度的后续时间/地点过渡。不要立刻开启新的大型事件。`,
+        true,
+        { source: 'sceneClose' }
+    );
+
+    return true;
+}
+
+async function finalizeSceneCloseAfterGeneration() {
+    if (!state.sceneActive || !state.sceneClosing) return false;
+
+    state.sceneGoal = '';
+    state.sceneActive = false;
+    state.sceneClosing = false;
+    state.sceneStartedAt = null;
+
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderStateToUi();
+
+    const textarea = document.getElementById('hibiya-scene-goal');
+    if (textarea) textarea.value = '';
+
+    notify('当前持续场景已结束，后续恢复正常世界推进。', 'success');
+    return true;
+}
+
+// ============================================================
+// 可拖动悬浮球
+// ============================================================
+
+function clampFabPosition(x, y) {
+    const fab = document.getElementById('hibiya-fab');
+    const size = fab?.offsetWidth || 54;
+    const margin = 8;
+
+    return {
+        x: Math.max(margin, Math.min(window.innerWidth - size - margin, x)),
+        y: Math.max(margin, Math.min(window.innerHeight - size - margin, y)),
+    };
+}
+
+function setFabPosition(x, y, persist = true) {
+    const fab = document.getElementById('hibiya-fab');
+    if (!fab) return;
+
+    const p = clampFabPosition(x, y);
+    fab.style.left = `${p.x}px`;
+    fab.style.top = `${p.y}px`;
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+
+    if (persist) {
+        try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch {}
+    }
+
+    if (panelOpen) positionPanelNearFab();
+}
+
+function loadFabPosition() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch {}
+
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        setFabPosition(saved.x, saved.y, false);
+    } else {
+        setFabPosition(Math.max(12, window.innerWidth - 78), Math.max(12, window.innerHeight - 150), false);
+    }
+}
+
+function positionPanelNearFab() {
+    const fab = document.getElementById('hibiya-fab');
+    const panel = document.getElementById('hibiya-panel');
+    if (!fab || !panel) return;
+
+    const fr = fab.getBoundingClientRect();
+    const panelW = Math.min(540, Math.max(340, window.innerWidth - 24));
+    const panelH = Math.min(800, Math.max(380, window.innerHeight - 32));
+    const gap = 12, margin = 8;
+
+    let left = fr.right - panelW;
+    let top = fr.top - panelH - gap;
+
+    if (top < margin) top = fr.bottom + gap;
+
+    left = Math.max(margin, Math.min(window.innerWidth - panelW - margin, left));
+    top = Math.max(margin, Math.min(window.innerHeight - panelH - margin, top));
+
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+}
+
+function bindFabDrag() {
+    const fab = document.getElementById('hibiya-fab');
+    if (!fab) return;
+
+    let active = false;
+    let pointerId = null;
+    let startClientX = 0;
+    let startClientY = 0;
+    let startFabX = 0;
+    let startFabY = 0;
+    let dragging = false;
+
+    const begin = (clientX, clientY, id = null) => {
+        const rect = fab.getBoundingClientRect();
+
+        active = true;
+        pointerId = id;
+        startClientX = clientX;
+        startClientY = clientY;
+        startFabX = rect.left;
+        startFabY = rect.top;
+        dragging = false;
+
+        fab.classList.add('is-grabbed');
+        document.documentElement.classList.add('hibiya-dragging-fab');
+    };
+
+    const move = (clientX, clientY) => {
+        if (!active) return;
+
+        const dx = clientX - startClientX;
+        const dy = clientY - startClientY;
+
+        if (!dragging && Math.hypot(dx, dy) > 4) {
+            dragging = true;
+            fab.classList.add('is-dragging');
+        }
+
+        if (!dragging) return;
+
+        setFabPosition(startFabX + dx, startFabY + dy, false);
+    };
+
+    const finish = () => {
+        if (!active) return;
+
+        fab.classList.remove('is-grabbed', 'is-dragging');
+        document.documentElement.classList.remove('hibiya-dragging-fab');
+
+        if (dragging) {
+            const rect = fab.getBoundingClientRect();
+
+            try {
+                localStorage.setItem(POS_KEY, JSON.stringify({
+                    x: rect.left,
+                    y: rect.top
+                }));
+            } catch {}
+
+            fab.dataset.justDragged = '1';
+            setTimeout(() => {
+                delete fab.dataset.justDragged;
+            }, 180);
+        }
+
+        active = false;
+        pointerId = null;
+        dragging = false;
+    };
+
+    fab.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+        begin(e.clientX, e.clientY, e.pointerId);
+        e.preventDefault();
+        e.stopPropagation();
+    });
+
+    // 关键热修：移动与松手监听整个window，不再依赖悬浮球自身持续收到move事件。
+    window.addEventListener('pointermove', e => {
+        if (!active) return;
+        if (pointerId !== null && e.pointerId !== pointerId) return;
+
+        move(e.clientX, e.clientY);
+
+        if (dragging) {
+            e.preventDefault();
+        }
+    }, { passive: false });
+
+    window.addEventListener('pointerup', e => {
+        if (!active) return;
+        if (pointerId !== null && e.pointerId !== pointerId) return;
+        finish();
+    });
+
+    window.addEventListener('pointercancel', e => {
+        if (!active) return;
+        if (pointerId !== null && e.pointerId !== pointerId) return;
+        finish();
+    });
+
+    window.addEventListener('blur', finish);
+
+    fab.addEventListener('click', e => {
+        if (fab.dataset.justDragged === '1') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
+
+        setPanelOpen(!panelOpen);
+    });
+
+    fab.addEventListener('dragstart', e => e.preventDefault());
+}
+
+// ============================================================
+// UI
+// ============================================================
+
+function createUi() {
+    if (document.getElementById('hibiya-director-root')) return;
+
+    const root = document.createElement('div');
+    root.id = 'hibiya-director-root';
+    root.innerHTML = `
+        <button id="hibiya-fab" type="button" title="拖动移动；单击打开"><span class="hibiya-fab-icon">🎛</span><span id="hibiya-fab-perspective">陈</span></button>
+
+        <section id="hibiya-panel" aria-hidden="true">
+            <header class="hibiya-panel-head">
+                <div class="hibiya-panel-title">
+                    <strong>日比谷世界控制台</strong>
+                    <span id="hibiya-director-summary"></span>
+                </div>
+                <button id="hibiya-close" type="button">×</button>
+            </header>
+
+            <nav class="hibiya-tabs">
+                <button class="hibiya-tab is-active" data-tab="current" type="button">📍 当前状态</button>
+                <button class="hibiya-tab" data-tab="status" type="button">📅 世界状态</button>
+                <button class="hibiya-tab" data-tab="basketball" type="button">🏀 篮球控制</button>
+                <button class="hibiya-tab" data-tab="director" type="button">🎛 导演控制</button>
+            </nav>
+
+            <div class="hibiya-tab-page is-active" data-page="current">
+                <div class="hibiya-current-scroll">
+
+                    <section class="hibiya-current-overview">
+                        <div class="hibiya-current-overview-row">
+                            <span>时间</span>
+                            <strong id="hibiya-current-time">—</strong>
+                        </div>
+                        <div class="hibiya-current-overview-row">
+                            <span>地点</span>
+                            <strong id="hibiya-current-place">—</strong>
+                        </div>
+                        <div class="hibiya-current-overview-scene" id="hibiya-current-scene-summary">—</div>
+                    </section>
+
+                    <section class="hibiya-current-card">
+                        <div class="hibiya-current-card-head">
+                            <div>
+                                <h3>👥 当前重要人物 / 场景人物</h3>
+                                <p>只显示此刻实际在场、正在参与当前镜头的已登记重要角色；不把最近出现过或仅被提到的人算作在场。</p>
+                            </div>
+                            <span id="hibiya-current-people-count" class="hibiya-current-count">0人</span>
+                        </div>
+                        <div id="hibiya-current-people" class="hibiya-current-people"></div>
+                    </section>
+
+                    <section class="hibiya-current-card">
+                        <div class="hibiya-current-card-head">
+                            <div>
+                                <h3>💞 关系变化记录</h3>
+                                <p>自动记录五位核心女主最近20次关系数值或关系阶段变化。</p>
+                            </div>
+                            <span id="hibiya-history-count" class="hibiya-current-count">0条</span>
+                        </div>
+
+                        <div class="hibiya-current-card-actions">
+                            <button id="hibiya-current-refresh" type="button">刷新当前状态</button>
+                            <button id="hibiya-history-clear" type="button">清空关系记录</button>
+                        </div>
+
+                        <div id="hibiya-relation-history" class="hibiya-relation-history"></div>
+                    </section>
+
+                </div>
+            </div>
+
+            <div class="hibiya-tab-page" data-page="status">
+                <div class="hibiya-status-toolbar">
+                    <span id="hibiya-status-diagnostic">MVU：连接中……</span>
+                    <button id="hibiya-refresh-mvu" type="button">刷新数据</button>
+                </div>
+
+                <div class="hibiya-world-scroll">
+                    <div class="hibiya-world-schedule">
+                        <section class="hibiya-world-schedule-head">
+                            <div>
+                                <h3>📅 下一个重要事件</h3>
+                                <p>赛事被淘汰后，该赛事之后的轮次会自动从未来日程隐藏。</p>
+                            </div>
+                        </section>
+
+                        <div id="hibiya-next-important-event" class="hibiya-next-important-event"></div>
+                        <div id="hibiya-important-schedule" class="hibiya-important-schedule"></div>
+                    </div>
+
+                    <div id="hibiya-status-host"></div>
+                </div>
+            </div>
+
+            <div class="hibiya-tab-page" data-page="basketball">
+                <div id="hibiya-basketball-page" class="hibiya-basketball-scroll">
+
+                    <section class="hibiya-bball-hero">
+                        <div class="hibiya-bball-hero-top">
+                            <div>
+                                <span id="hibiya-bball-kind" class="hibiya-bball-kicker">无比赛</span>
+                                <h3 id="hibiya-bball-competition">无</h3>
+                            </div>
+                            <div id="hibiya-bball-score-display" class="hibiya-bball-score">0 : 0</div>
+                        </div>
+
+                        <div class="hibiya-bball-meta-grid">
+                            <div><span>轮次</span><strong id="hibiya-bball-round">无</strong></div>
+                            <div><span>对手</span><strong id="hibiya-bball-opponent">无</strong></div>
+                            <div><span>状态</span><strong id="hibiya-bball-status">无</strong></div>
+                            <div><span>对手锁定</span><strong id="hibiya-bball-lock">未锁定</strong></div>
+                        </div>
+
+                        <div class="hibiya-bball-target">
+                            <span>赛果导演目标</span>
+                            <strong id="hibiya-bball-outcome-target">无赛果导演目标</strong>
+                        </div>
+                    </section>
+
+                    <section class="hibiya-card hibiya-match-control-card" data-match-panel>
+                        <div class="hibiya-card-title-row">
+                            <div>
+                                <h3>📊 当前比赛快照与陈予哲个人数据</h3>
+                                <p class="hibiya-help">节次、剩余时间、比分与个人数据统一保存为当前比赛快照；比赛未开始或终场收束时与“比赛编辑”共享冷却。</p>
+                            </div>
+                            <span class="hibiya-cooldown-badge">比赛内控制</span>
+                        </div>
+
+                        <div class="hibiya-bball-ledger-note">
+                            <strong>单写入账本 v3</strong>
+                            <span>比赛累计数据只由扩展按“上一轮总数 + 本轮DELTA”计算；MVU只做镜像，不再参与加总，彻底避免双倍计分和清零覆盖。</span>
+                        </div>
+
+                        <div class="hibiya-match-snapshot-position">
+                            <label>当前节次
+                                <select data-match-control id="hibiya-edit-match-period">
+                                    <option>第一节</option>
+                                    <option>第二节</option>
+                                    <option>第三节</option>
+                                    <option>第四节</option>
+                                    <option>加时赛</option>
+                                </select>
+                            </label>
+                            <label>比赛剩余时间
+                                <input
+                                    data-match-control
+                                    id="hibiya-edit-match-clock"
+                                    type="text"
+                                    inputmode="numeric"
+                                    maxlength="5"
+                                    value="10:00"
+                                    placeholder="MM:SS"
+                                >
+                            </label>
+                        </div>
+
+                        <div class="hibiya-snapshot-help">
+                            保存后，节次、时间、比分和个人数据共同构成当前比赛快照；“运行”只从该快照之后继续。
+                        </div>
+
+                        <div class="hibiya-bball-score-edit">
+                            <label>日比谷比分
+                                <input data-match-control id="hibiya-edit-hibiya-score" type="number" min="0" step="1" value="0">
+                            </label>
+                            <label>对手比分
+                                <input data-match-control id="hibiya-edit-opponent-score" type="number" min="0" step="1" value="0">
+                            </label>
+                        </div>
+
+                        <div class="hibiya-bball-stat-grid">
+                            <label>得分 PTS
+                                <input data-match-control id="hibiya-edit-player-points" type="number" min="0" step="1" value="0">
+                            </label>
+                            <label>篮板 REB
+                                <input data-match-control id="hibiya-edit-player-rebounds" type="number" min="0" step="1" value="0">
+                            </label>
+                            <label>助攻 AST
+                                <input data-match-control id="hibiya-edit-player-assists" type="number" min="0" step="1" value="0">
+                            </label>
+                            <label>抢断 STL
+                                <input data-match-control id="hibiya-edit-player-steals" type="number" min="0" step="1" value="0">
+                            </label>
+                            <label>盖帽 BLK
+                                <input data-match-control id="hibiya-edit-player-blocks" type="number" min="0" step="1" value="0">
+                            </label>
+                            <label>失误 TOV
+                                <input data-match-control id="hibiya-edit-player-turnovers" type="number" min="0" step="1" value="0">
+                            </label>
+                            <label>犯规 PF
+                                <input data-match-control id="hibiya-edit-player-fouls" type="number" min="0" max="5" step="1" value="0">
+                            </label>
+                            <label>体能 0~100
+                                <input data-match-control id="hibiya-edit-player-stamina" type="number" min="0" max="100" step="1" value="98">
+                            </label>
+                        </div>
+
+                        <div class="hibiya-triple-actions">
+                            <button data-match-control id="hibiya-bball-save-numbers" type="button">保存</button>
+                            <button data-match-control id="hibiya-bball-reset-numbers" type="button">重置</button>
+                            <button data-match-control data-director-action id="hibiya-bball-run-numbers" class="hibiya-primary" type="button">运行</button>
+                        </div>
+
+                        <div class="hibiya-match-lifecycle-actions">
+                            <button id="hibiya-bball-start-match" data-director-action class="hibiya-primary" type="button">
+                                开始比赛
+                            </button>
+                            <button id="hibiya-bball-end-match" data-director-action type="button">
+                                结束比赛 · 自动模拟
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="hibiya-card hibiya-match-control-card" data-match-panel>
+                        <div class="hibiya-card-title-row">
+                            <div>
+                                <h3>🎮 比赛编辑</h3>
+                                <p class="hibiya-help">保存只保存配置；每点击一次“运行”只执行一次，不会持续重复。</p>
+                            </div>
+                            <span class="hibiya-cooldown-badge">一次性</span>
+                        </div>
+
+                        <label>目前状态
+                            <select data-match-control id="hibiya-play-form">
+                                <option>进入Zone形态</option>
+                                <option>手感火热</option>
+                                <option selected>手感正常</option>
+                                <option>手感冰凉</option>
+                            </select>
+                        </label>
+
+                        <label>进攻战术
+                            <select data-match-control id="hibiya-play-offense">
+                                <option>自动</option>
+                                <option>助攻</option>
+                                <option>三分</option>
+                                <option>中距离</option>
+                                <option>传外</option>
+                                <option>传内</option>
+                                <option>造犯规</option>
+                                <option>背身单打</option>
+                                <option>面框单打</option>
+                                <option>拉开单打</option>
+                                <option>高位策应</option>
+                                <option>手递手</option>
+                                <option>挡拆顺下</option>
+                                <option>挡拆突破</option>
+                                <option>挡拆外弹</option>
+                                <option>三角进攻</option>
+                            </select>
+                        </label>
+
+                        <label>防守战术
+                            <select data-match-control id="hibiya-play-defense">
+                                <option selected>自动</option>
+                                <option>抢断</option>
+                                <option>盖帽</option>
+                                <option>防守篮板</option>
+                                <option>干扰投篮</option>
+                                <option>干扰传球</option>
+                                <option>夹击</option>
+                                <option>主动犯规</option>
+                            </select>
+                        </label>
+
+                        <label class="hibiya-guaranteed-row">
+                            <span>
+                                <strong>100%成功</strong>
+                                <small>开启后，非“自动”的进攻战术与防守战术必须同时实现。</small>
+                            </span>
+                            <input data-match-control id="hibiya-play-guaranteed" type="checkbox">
+                        </label>
+
+                        <div class="hibiya-triple-actions">
+                            <button data-match-control id="hibiya-bball-save-play" type="button">保存</button>
+                            <button data-match-control id="hibiya-bball-reset-play" type="button">重置</button>
+                            <button data-match-control data-director-action id="hibiya-bball-run-play" class="hibiya-primary" type="button">运行</button>
+                        </div>
+                    </section>
+
+                    <section class="hibiya-card hibiya-tournament-card">
+                        <div class="hibiya-card-title-row">
+                            <div>
+                                <h3>🏆 赛事信息</h3>
+                                <p class="hibiya-help">
+                                    正常游玩时由AI/MVU自动维护。只有信息出错或你想人工指定时，才需要展开修改。
+                                </p>
+                            </div>
+                            <span id="hibiya-tournament-lock-badge" class="hibiya-cooldown-badge">自动维护</span>
+                        </div>
+
+                        <div id="hibiya-tournament-readonly" class="hibiya-tournament-readonly">
+                            <div><span>赛事</span><strong id="hibiya-tournament-view-competition">无</strong></div>
+                            <div><span>当前轮次</span><strong id="hibiya-tournament-view-round">无</strong></div>
+                            <div><span>对手高校</span><strong id="hibiya-tournament-view-opponent">无</strong></div>
+                            <div><span>下一场</span><strong id="hibiya-tournament-view-datetime">未确定</strong></div>
+                            <div><span>赛事状态</span><strong id="hibiya-tournament-view-status">无</strong></div>
+                            <div><span>对手状态</span><strong id="hibiya-tournament-view-lock">未锁定</strong></div>
+                        </div>
+
+                        <div id="hibiya-tournament-readonly-actions" class="hibiya-row">
+                            <button id="hibiya-bball-auto-opponent" type="button">自动确定并锁定对手</button>
+                            <button id="hibiya-bball-open-tournament-editor" type="button">修改赛事信息</button>
+                        </div>
+
+                        <button
+                            id="hibiya-bball-run-tournament-info"
+                            class="hibiya-primary hibiya-tournament-run-button"
+                            type="button"
+                        >
+                            运行赛事信息 · 进入备赛剧情
+                        </button>
+
+                        <div class="hibiya-tournament-auto-note">
+                            “运行赛事信息”不会开始比赛或跳过备赛期；它只让下一轮对手成为剧情中的已知事实，并从当前时间继续正常备赛。
+                        </div>
+
+                        <div id="hibiya-tournament-editor" class="hibiya-tournament-editor" hidden>
+                            <div class="hibiya-editor-divider"><span>手动修改赛事信息</span></div>
+
+                            <label>赛事
+                                <select id="hibiya-edit-competition-select">
+                                    <option>自动</option>
+                                </select>
+                            </label>
+
+                            <label id="hibiya-edit-competition-custom-wrap" hidden>自定义赛事
+                                <input id="hibiya-edit-competition-custom" type="text" placeholder="输入赛事名称">
+                            </label>
+
+                            <label>当前轮次
+                                <select id="hibiya-edit-round-select">
+                                    <option>自动</option>
+                                </select>
+                            </label>
+
+                            <label id="hibiya-edit-round-custom-wrap" hidden>自定义轮次
+                                <input id="hibiya-edit-round-custom" type="text" placeholder="例如：资格赛 / 排位赛">
+                            </label>
+
+                            <label>对手高校
+                                <select id="hibiya-edit-opponent-select">
+                                    <option>自动</option>
+                                </select>
+                            </label>
+
+                            <div id="hibiya-opponent-pool-label" class="hibiya-tournament-auto-note">
+                                东京赛事候选池 · 10所真实高校
+                            </div>
+
+                            <label id="hibiya-edit-opponent-custom-wrap" hidden>自定义对手
+                                <input id="hibiya-edit-opponent-custom" type="text" placeholder="输入现实存在的高校名称">
+                            </label>
+
+                            <div class="hibiya-row hibiya-auto-custom-row">
+                                <label>下一场日期
+                                    <select id="hibiya-edit-date-mode">
+                                        <option>自动</option>
+                                        <option>自定义</option>
+                                    </select>
+                                    <span id="hibiya-auto-date-preview" class="hibiya-inline-preview">自动</span>
+                                </label>
+
+                                <label>开赛时间
+                                    <select id="hibiya-edit-time-mode">
+                                        <option>自动</option>
+                                        <option>自定义</option>
+                                    </select>
+                                    <span id="hibiya-auto-time-preview" class="hibiya-inline-preview">自动</span>
+                                </label>
+                            </div>
+
+                            <label id="hibiya-edit-next-match-date-wrap" hidden>自定义日期
+                                <input id="hibiya-edit-next-match-date" type="date">
+                            </label>
+
+                            <label id="hibiya-edit-next-match-time-wrap" hidden>自定义开赛时间
+                                <input id="hibiya-edit-next-match-time" type="time">
+                            </label>
+
+                            <label>赛事状态
+                                <select id="hibiya-edit-tournament-status">
+                                    <option>自动</option>
+                                    <option>待赛</option>
+                                    <option>比赛中</option>
+                                    <option>晋级</option>
+                                    <option>淘汰</option>
+                                    <option>赛事结束</option>
+                                </select>
+                            </label>
+
+                            <div class="hibiya-tournament-auto-note">
+                                默认自动维护：切换赛事或轮次后，日期和时间会按该赛事的项目赛历立即重算；只有选择“自定义”才保留人工日期/时间。切换赛事也不会继承上一赛事的淘汰状态、旧对手或旧赛果。
+                            </div>
+
+                            <div class="hibiya-row">
+                                <button id="hibiya-bball-cancel-tournament-edit" type="button">取消修改</button>
+                                <button id="hibiya-bball-save-tournament" class="hibiya-primary" type="button">保存赛事信息</button>
+                            </div>
+                        </div>
+                    </section>
+
+
+                    <section class="hibiya-card hibiya-tournament-history-card">
+                        <div class="hibiya-card-title-row">
+                            <div>
+                                <h3>🏅 赛事履历</h3>
+                                <p class="hibiya-help">
+                                    每项正式赛事结束或被淘汰时自动冻结为长期记录。切换到下一项赛事不会覆盖过去成绩。
+                                </p>
+                            </div>
+                            <span
+                                id="hibiya-tournament-history-count"
+                                class="hibiya-cooldown-badge"
+                            >
+                                0项
+                            </span>
+                        </div>
+
+                        <div
+                            id="hibiya-tournament-history-list"
+                            class="hibiya-tournament-history-list"
+                        ></div>
+
+                        <button
+                            id="hibiya-tournament-history-add"
+                            type="button"
+                            class="hibiya-history-add"
+                        >
+                            补录旧赛事
+                        </button>
+                    </section>
+
+                    <section class="hibiya-card hibiya-bball-result-card">
+                        <h3>🎯 本轮赛果控制</h3>
+                        <p class="hibiya-help">
+                            “直接战胜/输给”是强制最终结果；“结束比赛”在上方按当前局面随机模拟。三者都必须通过合理比赛过程到达终场。
+                        </p>
+
+                        <div class="hibiya-postgame-stat-config">
+                            <label>赛后陈予哲个人数据
+                                <select id="hibiya-postgame-stats-mode">
+                                    <option>自动生成</option>
+                                    <option>自定义</option>
+                                </select>
+                            </label>
+
+                            <div class="hibiya-tournament-auto-note">
+                                v3.5：自动生成不会直接提交。先生成预览，下面会显示本次最终个人数据；你可以直接修改。只有保存确认后，直接胜/负和自动终场才会解锁。
+                            </div>
+
+                            <div id="hibiya-postgame-preview-status" class="hibiya-postgame-preview-status">
+                                尚未生成赛后数据预览。
+                            </div>
+
+                            <div id="hibiya-postgame-custom-wrap" class="hibiya-postgame-custom-grid">
+                                <label>PTS
+                                    <input id="hibiya-postgame-points" type="number" min="0" step="1">
+                                </label>
+                                <label>REB
+                                    <input id="hibiya-postgame-rebounds" type="number" min="0" step="1">
+                                </label>
+                                <label>AST
+                                    <input id="hibiya-postgame-assists" type="number" min="0" step="1">
+                                </label>
+                                <label>STL
+                                    <input id="hibiya-postgame-steals" type="number" min="0" step="1">
+                                </label>
+                                <label>BLK
+                                    <input id="hibiya-postgame-blocks" type="number" min="0" step="1">
+                                </label>
+                                <label>TOV
+                                    <input id="hibiya-postgame-turnovers" type="number" min="0" step="1">
+                                </label>
+                                <label>PF
+                                    <input id="hibiya-postgame-fouls" type="number" min="0" max="5" step="1">
+                                </label>
+                                <label>终场体能
+                                    <input id="hibiya-postgame-stamina" type="number" min="0" max="100" step="1">
+                                </label>
+                            </div>
+
+                            <div class="hibiya-postgame-preview-actions">
+                                <button id="hibiya-postgame-generate" type="button">
+                                    生成自动预览
+                                </button>
+                                <button id="hibiya-postgame-reset" type="button">
+                                    重置
+                                </button>
+                                <button id="hibiya-postgame-save" class="hibiya-primary" type="button">
+                                    保存赛后数据 · 解锁赛果
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="hibiya-bball-result-actions">
+                            <button id="hibiya-bball-win" data-director-action class="hibiya-bball-win" type="button">
+                                直接战胜该对手
+                            </button>
+                            <button id="hibiya-bball-lose" data-director-action class="hibiya-bball-lose" type="button">
+                                输给该对手
+                            </button>
+                        </div>
+
+                        <button id="hibiya-bball-clear-target" type="button">清除赛果导演目标</button>
+                    </section>
+
+                    <div id="hibiya-bball-confirm-modal" class="hibiya-bball-confirm" hidden>
+                        <div class="hibiya-bball-confirm-box">
+                            <span id="hibiya-bball-confirm-badge" class="hibiya-bball-confirm-badge"></span>
+                            <h3 id="hibiya-bball-confirm-title">确认</h3>
+                            <p id="hibiya-bball-confirm-text"></p>
+                            <div class="hibiya-row">
+                                <button id="hibiya-bball-confirm-no" type="button">否</button>
+                                <button id="hibiya-bball-confirm-yes" class="hibiya-primary" type="button">是</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="hibiya-tab-page" data-page="director">
+                <div class="hibiya-director-scroll">
+
+                    <div class="hibiya-one-shot-row">
+                        <span id="hibiya-one-shot-state">一次性命令：无</span>
+                        <button id="hibiya-clear-one-shot" type="button">清除</button>
+                    </div>
+
+                    <section class="hibiya-card hibiya-rel-autopilot-card">
+                        <h3>💘 关系自动驾驶</h3>
+                        <p class="hibiya-help">
+                            只代理陈予哲一次“目标实际接收到”的有效关系行为。攻略/降值都可选择强度；请求强度只决定AI应尝试做多有分量的行为，最终数值幅度必须按正文实际行为强度结算。目标不在场时会尝试合理联系或主动寻找，无法合理接触则判定未执行。
+                        </p>
+
+                        <div id="hibiya-rel-auto-detected" class="hibiya-rel-auto-target" data-confidence="none">
+                            当前目标：识别中
+                        </div>
+
+                        <div class="hibiya-row hibiya-rel-auto-target-row">
+                            <label>目标方式
+                                <select id="hibiya-rel-auto-target-mode">
+                                    <option value="auto">自动识别</option>
+                                    <option value="manual">手动指定</option>
+                                </select>
+                            </label>
+
+                            <label>目标女主
+                                <select id="hibiya-rel-auto-char">
+                                    ${HEROINES.map(x => `<option>${esc(x)}</option>`).join('')}
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="hibiya-row hibiya-rel-auto-intensity-row">
+                            <label>自动攻略强度
+                                <select id="hibiya-rel-auto-positive-intensity">
+                                    <option>轻微</option>
+                                    <option selected>明显</option>
+                                    <option>强力</option>
+                                </select>
+                            </label>
+
+                            <label>自动降值强度
+                                <select id="hibiya-rel-auto-negative-intensity">
+                                    <option>轻微</option>
+                                    <option selected>明显</option>
+                                    <option>严重</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="hibiya-row hibiya-rel-auto-actions">
+                            <button id="hibiya-rel-auto-courtship" data-director-action class="hibiya-rel-auto-courtship" type="button">
+                                💗 自动攻略 · 单次
+                            </button>
+                            <button id="hibiya-rel-auto-decrease" data-director-action class="hibiya-rel-auto-decrease" type="button">
+                                💔 自动降值 · 单次
+                            </button>
+                        </div>
+
+                        <div class="hibiya-rel-auto-rules">
+                            <span>✓ 必须实际作用于目标</span>
+                            <span>✓ 行为强度决定数值幅度</span>
+                            <span>✓ 不读取女主幕后秘密</span>
+                            <span>✓ 单次行为后交还控制</span>
+                        </div>
+
+                        <div id="hibiya-rel-auto-result" class="hibiya-rel-auto-result" data-pending="false">
+                            最近结果：暂无
+                        </div>
+                    </section>
+
+                    <section class="hibiya-card hibiya-perspective-card">
+                        <h3>👁 女主视角 / 上帝控制</h3>
+                        <p class="hibiya-help">
+                            观察：只看她在哪里、在做什么、真实情绪和内心，不改变她的自主行动。控制：临时直接操控选中女主。一次只能选一个；女主私下信息不会自动泄漏给陈予哲。
+                        </p>
+
+                        <div id="hibiya-perspective-state" class="hibiya-perspective-state" data-mode="protagonist">
+                            当前视角：陈予哲（主角）
+                        </div>
+
+                        <label>选择女主
+                            <select id="hibiya-perspective-char">
+                                ${HEROINES.map(x => `<option>${esc(x)}</option>`).join('')}
+                            </select>
+                        </label>
+
+                        <div class="hibiya-row hibiya-perspective-mode-row">
+                            <button id="hibiya-perspective-observe" data-director-action type="button">👁 观察并切入</button>
+                            <button id="hibiya-perspective-control" data-director-action type="button">🎮 控制并切入</button>
+                        </div>
+
+                        <div class="hibiya-perspective-quick">
+                            <button data-perspective-observe="where" data-director-action type="button">她在哪 / 在干嘛</button>
+                            <button data-perspective-observe="mind" data-director-action type="button">看内心活动</button>
+                            <button data-perspective-observe="reaction" data-director-action type="button">对主角的真实反应</button>
+                            <button data-perspective-observe="full" data-director-action type="button">完整幕后视角</button>
+                        </div>
+
+                        <label>观察重点 / 控制指令
+                            <textarea id="hibiya-perspective-command" rows="4" placeholder="观察模式：例如‘我想看她怎么消化刚才那场比赛’。控制模式：例如‘让她放学后主动去篮球馆外等陈予哲，但先不要发消息告诉他。’"></textarea>
+                        </label>
+
+                        <button id="hibiya-perspective-run" data-director-action class="hibiya-primary" type="button">按当前模式执行并生成</button>
+                        <button id="hibiya-perspective-exit" type="button" class="hibiya-perspective-exit">↩ 退出女主视角 · 返回陈予哲</button>
+                    </section>
+
+                    <section class="hibiya-card">
+                        <h3>🎚 持续导演参数</h3>
+                        <label>剧情推进速度
+                            <select id="hibiya-pacing">
+                                <option>慢速</option><option>标准</option><option>快速</option><option>极速</option>
+                            </select>
+                        </label>
+
+                        <label>当前攻略重点
+                            <select id="hibiya-route">
+                                <option>自动</option>
+                                ${HEROINES.map(x => `<option>${esc(x)}</option>`).join('')}
+                            </select>
+                        </label>
+
+                        <label>攻略倾向
+                            <select id="hibiya-route-strength">
+                                <option>自然</option><option>倾向</option><option>主线</option>
+                            </select>
+                        </label>
+
+                        <label>剧情侧重
+                            <select id="hibiya-story-focus">
+                                <option>自动</option><option>校园日常</option><option>恋爱</option>
+                                <option>篮球</option><option>友情</option><option>家庭生活</option>
+                                <option>学习</option><option>综合</option>
+                            </select>
+                        </label>
+
+                        <label>主角代行强度
+                            <select id="hibiya-player-agency">
+                                <option>严格玩家控制</option>
+                                <option>有限代行</option>
+                                <option>自然代行</option>
+                            </select>
+                        </label>
+
+                        <div class="hibiya-row">
+                            <label>对白密度
+                                <select id="hibiya-dialogue-density">
+                                    <option>简洁</option><option>标准</option><option>丰满</option>
+                                </select>
+                            </label>
+                            <label>叙事密度
+                                <select id="hibiya-narration-density">
+                                    <option>简洁</option><option>标准</option><option>细致</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <label>NPC镜头强度
+                            <select id="hibiya-npc-spotlight">
+                                <option>背景化</option><option>正常</option><option>活跃</option>
+                            </select>
+                        </label>
+
+                        <div id="hibiya-persistent-state" class="hibiya-persistent-state">当前持续参数：--</div>
+                        <button id="hibiya-save-director" class="hibiya-primary" type="button">保存并更新 AI 持续参数</button>
+                    </section>
+
+                    <section class="hibiya-card">
+                        <h3>⏩ 时间快进</h3>
+                        <div class="hibiya-button-grid">
+                            <button data-director-action data-time="下一节课" type="button">下一节课</button>
+                            <button data-director-action data-time="午休" type="button">午休</button>
+                            <button data-director-action data-time="放学" type="button">放学</button>
+                            <button data-director-action data-time="晚上" type="button">晚上</button>
+                            <button data-director-action data-time="第二天早晨" type="button">第二天</button>
+                        </div>
+                        <div class="hibiya-row">
+                            <input id="hibiya-custom-date" type="date">
+                            <input id="hibiya-custom-time" type="time">
+                        </div>
+                        <button id="hibiya-run-custom-time" data-director-action class="hibiya-primary" type="button">
+                            快进到指定日期 / 时间并生成
+                        </button>
+                    </section>
+
+                    <section class="hibiya-card">
+                        <h3>👤 安排人物互动</h3>
+                        <label>人物
+                            <select id="hibiya-encounter-char">
+                                ${ALL_CHARACTERS.map(x => `<option>${esc(x)}</option>`).join('')}
+                            </select>
+                        </label>
+                        <label>模式
+                            <select id="hibiya-encounter-mode">
+                                <option value="自然">自然：推进到最近合理机会</option>
+                                <option value="强制">强制：本轮进入该人物互动场景</option>
+                            </select>
+                        </label>
+                        <button id="hibiya-run-encounter" data-director-action class="hibiya-primary" type="button">
+                            安排互动并生成
+                        </button>
+                    </section>
+
+                    <section class="hibiya-card">
+                        <h3>❤️ 关系数据编辑（阶段 ↔ 三维联动）</h3>
+                        <p class="hibiya-help">
+                            关系阶段表示客观关系；亲近/信任/恋爱情感决定同一阶段里的深浅。手动修改可以只推进一次，也可以主动锁定。第一次手动修改会自动保存修改前精确快照。
+                        </p>
+                        <div id="hibiya-rel-override-state" class="hibiya-rel-override-state">
+                            当前角色：未启用AI手动关系覆盖
+                        </div>
+                        <label>角色
+                            <select id="hibiya-rel-char">
+                                ${HEROINES.map(x => `<option>${esc(x)}</option>`).join('')}
+                            </select>
+                        </label>
+
+                        <div class="hibiya-rel-grid">
+                            <label>亲近度<input id="hibiya-rel-closeness" type="number" min="0" max="100"></label>
+                            <label>信任度<input id="hibiya-rel-trust" type="number" min="0" max="100"></label>
+                            <label>恋爱情感<input id="hibiya-rel-romance" type="number" min="0" max="100"></label>
+                        </div>
+
+                        <label>关系阶段
+                            <select id="hibiya-rel-stage">
+                                ${REL_STAGES.map(x => `<option>${esc(x)}</option>`).join('')}
+                            </select>
+                        </label>
+
+                        <div id="hibiya-rel-range-info" class="hibiya-rel-range-info">阶段区间：--</div>
+                        <div id="hibiya-rel-intensity-info" class="hibiya-rel-intensity-info">当前层内强度：--</div>
+                        <div id="hibiya-rel-balance-warning" class="hibiya-rel-balance-warning">三维关系检查：--</div>
+
+                        <button id="hibiya-rel-apply-natural" class="hibiya-primary" type="button">应用修改 · 从当前关系继续自然发展</button>
+                        <button id="hibiya-rel-apply-lock" type="button" style="width:100%;margin-top:7px;">应用修改并锁定当前关系</button>
+                        <div class="hibiya-row">
+                            <button id="hibiya-rel-reload" type="button">重新读取 MVU</button>
+                            <button id="hibiya-rel-unlock" type="button">从当前关系继续自然发展</button>
+                        </div>
+                        <button id="hibiya-rel-restore-snapshot" type="button" style="width:100%;margin-top:7px;">撤销手动修改 · 恢复修改前关系</button>
+                        <button id="hibiya-rel-accept-snapshot" type="button" style="width:100%;margin-top:7px;">接受当前关系 · 清除修改前快照</button>
+                    </section>
+
+                    <section class="hibiya-card">
+                        <h3>🎬 当前场景导演</h3>
+                        <p class="hibiya-help">
+                            默认把输入内容设为跨多轮持续场景。只要你不主动结束，AI不会自行跳出该场景；但仍会让场景内部正常向前推进，不允许原地拖延。
+                        </p>
+
+                        <div id="hibiya-scene-state" class="hibiya-scene-state">当前场景：无持续目标</div>
+
+                        <textarea id="hibiya-scene-goal" rows="5"
+                            placeholder="例如：和橘葵一起去吃午饭。重点是轻松自然的聊天和互动，不要急着结束饭局。"></textarea>
+
+                        <div class="hibiya-row hibiya-scene-actions">
+                            <button id="hibiya-start-scene" data-director-action class="hibiya-primary" type="button">
+                                设为持续场景并生成
+                            </button>
+                            <button id="hibiya-end-scene" data-director-action type="button">
+                                结束当前场景并生成
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="hibiya-card">
+                        <h3>恢复</h3>
+                        <button id="hibiya-reset-director" type="button">恢复导演参数为默认</button>
+                    </section>
+                </div>
+            </div>
+        </section>
+    `;
+
+    document.body.appendChild(root);
+    ensureStatusTemplate();
+    bindUi();
+    bindFabDrag();
+    loadFabPosition();
+    renderArmedState();
+}
+
+function setPanelOpen(open) {
+    panelOpen = !!open;
+    const panel = document.getElementById('hibiya-panel');
+    const fab = document.getElementById('hibiya-fab');
+    if (!panel || !fab) return;
+
+    panel.classList.toggle('is-open', panelOpen);
+    panel.setAttribute('aria-hidden', panelOpen ? 'false' : 'true');
+    fab.classList.toggle('is-open', panelOpen);
+
+    if (panelOpen) {
+        positionPanelNearFab();
+        renderCurrentStatus();
+        renderWorldStatus();
+        renderBasketballControl(false);
+        renderRelationEditor(false);
+        renderStateToUi();
+    }
+}
+
+function renderSceneGoalState() {
+    const el = document.getElementById('hibiya-scene-state');
+    const textarea = document.getElementById('hibiya-scene-goal');
+    const endBtn = document.getElementById('hibiya-end-scene');
+
+    if (!el) return;
+
+    if (state.sceneActive && state.sceneClosing) {
+        el.textContent = `当前场景：正在等待下一轮自然收束 · ${state.sceneGoal}`;
+        el.dataset.state = 'closing';
+    } else if (state.sceneActive) {
+        el.textContent = `当前场景：持续中 · ${state.sceneGoal}`;
+        el.dataset.state = 'active';
+    } else {
+        el.textContent = '当前场景：无持续目标';
+        el.dataset.state = 'idle';
+    }
+
+    if (textarea && document.activeElement !== textarea) {
+        textarea.value = state.sceneActive ? (state.sceneGoal || '') : '';
+    }
+
+    if (endBtn) {
+        endBtn.disabled = !state.sceneActive || state.sceneClosing;
+    }
+}
+
+function heroinePerspectiveShortName(name) {
+    const map = {
+        '藤原千夏': '千',
+        '白石澪': '澪',
+        '橘葵': '葵',
+        '三浦夏帆': '帆',
+        '御影玲奈': '玲',
+    };
+    return map[name] || '女';
+}
+
+function renderHeroinePerspectiveUi() {
+    const mode = state.heroinePerspectiveMode || 'protagonist';
+    const name = HEROINES.includes(state.heroinePerspectiveCharacter)
+        ? state.heroinePerspectiveCharacter
+        : '';
+
+    const select = document.getElementById('hibiya-perspective-char');
+    if (select && name && document.activeElement !== select) select.value = name;
+
+    const stateEl = document.getElementById('hibiya-perspective-state');
+    if (stateEl) {
+        if (mode === 'observe' && name) {
+            stateEl.textContent = `当前视角：${name} · 上帝观察`;
+            stateEl.dataset.mode = 'observe';
+        } else if (mode === 'control' && name) {
+            stateEl.textContent = `当前控制：${name} · 玩家直接控制`;
+            stateEl.dataset.mode = 'control';
+        } else {
+            stateEl.textContent = '当前视角：陈予哲（主角）';
+            stateEl.dataset.mode = 'protagonist';
+        }
+    }
+
+    const runBtn = document.getElementById('hibiya-perspective-run');
+    if (runBtn) {
+        runBtn.textContent = mode === 'control'
+            ? '执行女主控制指令并生成'
+            : '按观察重点生成女主幕后视角';
+    }
+
+    const exitBtn = document.getElementById('hibiya-perspective-exit');
+    if (exitBtn) exitBtn.disabled = mode === 'protagonist';
+
+    const fab = document.getElementById('hibiya-fab');
+    const badge = document.getElementById('hibiya-fab-perspective');
+    if (fab && badge) {
+        const heroineActive = mode !== 'protagonist' && !!name;
+        badge.textContent = heroineActive ? heroinePerspectiveShortName(name) : '陈';
+        fab.classList.toggle('is-heroine-perspective', heroineActive);
+        fab.dataset.perspectiveMode = heroineActive ? mode : 'protagonist';
+        fab.title = heroineActive
+            ? `当前：${name} · ${mode === 'control' ? '控制视角' : '观察视角'}；拖动移动；单击打开`
+            : '当前：陈予哲主角视角；拖动移动；单击打开';
+    }
+}
+
+async function saveHeroinePerspective(mode, name = '') {
+    const normalizedMode = ['observe', 'control'].includes(mode) ? mode : 'protagonist';
+    const normalizedName = HEROINES.includes(name) ? name : '';
+
+    // 进入女主幕后镜头前固定陈予哲最后一个公开正文终点。
+    // 退出后下一轮主角生成用这个锚点恢复，避免把女主私下场景接到陈予哲身上。
+    if (normalizedMode !== 'protagonist' &&
+        normalizedName &&
+        (state.heroinePerspectiveMode || 'protagonist') === 'protagonist' &&
+        !state.heroinePerspectiveReturnAnchor) {
+        state.heroinePerspectiveReturnAnchor = captureCurrentProtagonistAnchor();
+    }
+
+    state.heroinePerspectiveMode = normalizedMode === 'protagonist' || !normalizedName
+        ? 'protagonist'
+        : normalizedMode;
+    state.heroinePerspectiveCharacter = state.heroinePerspectiveMode === 'protagonist'
+        ? ''
+        : normalizedName;
+
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderHeroinePerspectiveUi();
+    renderStateToUi();
+}
+
+async function enterHeroinePerspective(mode, { generate = true } = {}) {
+    if (generate) {
+        const conflict = directorOneShotConflictReason({ source: 'heroinePerspective' });
+        if (conflict) { notify(conflict, 'warning'); return false; }
+    }
+    const select = document.getElementById('hibiya-perspective-char');
+    const name = String(select?.value || '');
+    if (!HEROINES.includes(name)) {
+        notify('请先选择一名女主。', 'warning');
+        return false;
+    }
+
+    await saveHeroinePerspective(mode, name);
+
+    if (!generate) {
+        notify(`${name}已切换为${mode === 'control' ? '控制' : '观察'}视角。`, 'success');
+        return true;
+    }
+
+    const instruction = mode === 'control'
+        ? `【立即切入${name}控制视角】从当前时间线切到${name}此刻合理所在的场景。只交代她当前所处环境、已经自然发生的状态和眼前可感知的信息，不替她擅自做新的重大决定；在一个方便玩家直接操控${name}下一步行动或对白的位置停下。不要让陈予哲凭空出现在这里，也不要泄漏后台规则。`
+        : `【立即观察${name}】自然切幕到${name}此刻合理所在的场景。以轻小说正文完整展现她现在在哪里、正在做什么、真实情绪和内心活动；如果近期发生过与陈予哲有关的重要互动，也写出她私下真实的消化与反应。她仍自主行动，不要为了观察强行制造新事件。陈予哲不会自动知道这些幕后内容。`;
+
+    await executeOneShot(instruction, true);
+    return true;
+}
+
+function buildQuickHeroineObservationInstruction(name, kind) {
+    const focusMap = {
+        where: `重点观察${name}此刻合理的位置与正在做的事情。把她从上一段公开剧情离开镜头以后到现在的必要连续性自然补齐，同时允许写她当下真实情绪和少量内心，但不要强行制造事件。`,
+        mind: `重点深入${name}此刻没有对任何人说出口的真实内心活动：她现在在意什么、烦恼什么、期待什么、是否有表面与内心不一致之处。必须建立在现有经历和关系上，不凭空增加秘密或感情。`,
+        reaction: `重点观察${name}对陈予哲最近已经发生的行为、对白、比赛表现或两人互动的真实私人反应。区分她当时在人前表现与独处后的真实消化；如果没有足够相关事件，就只写她实际会有的想法，不强造恋爱反应。`,
+        full: `完整展示${name}当前的幕后视角：合理位置、当前行为、外在状态、真实情绪、内心活动、对陈予哲近期相关事件的真实反应，以及她接下来“想做但尚未一定会做”的短期念头。用完整轻小说场景呈现，不要写成状态报告。`,
+    };
+    return `【${name}上帝观察｜${kind}】${focusMap[kind] || focusMap.full} 陈予哲与其他NPC不得因此自动获得这些私下信息。`;
+}
+
+async function runQuickHeroineObservation(kind) {
+    const conflict = directorOneShotConflictReason({ source: 'heroinePerspective' });
+    if (conflict) { notify(conflict, 'warning'); return; }
+    const select = document.getElementById('hibiya-perspective-char');
+    const name = String(select?.value || '');
+    if (!HEROINES.includes(name)) {
+        notify('请先选择一名女主。', 'warning');
+        return;
+    }
+
+    if (state.heroinePerspectiveMode !== 'observe' || state.heroinePerspectiveCharacter !== name) {
+        await saveHeroinePerspective('observe', name);
+    }
+
+    const instruction = buildQuickHeroineObservationInstruction(name, kind);
+    state.heroinePerspectiveLastFocus = instruction.slice(0, 1200);
+    await saveStateToMetadata();
+    await executeOneShot(instruction, true);
+}
+
+async function runHeroinePerspectiveCommand() {
+    const conflict = directorOneShotConflictReason({ source: 'heroinePerspective' });
+    if (conflict) { notify(conflict, 'warning'); return; }
+    const select = document.getElementById('hibiya-perspective-char');
+    const name = String(select?.value || state.heroinePerspectiveCharacter || '');
+    if (!HEROINES.includes(name)) {
+        notify('请先选择一名女主。', 'warning');
+        return;
+    }
+
+    const textarea = document.getElementById('hibiya-perspective-command');
+    const command = String(textarea?.value || '').trim();
+    const mode = state.heroinePerspectiveMode === 'control' && state.heroinePerspectiveCharacter === name
+        ? 'control'
+        : 'observe';
+
+    if (state.heroinePerspectiveCharacter !== name || state.heroinePerspectiveMode === 'protagonist') {
+        await saveHeroinePerspective(mode, name);
+    }
+
+    if (mode === 'control') {
+        if (!command) {
+            notify('控制模式下请先写明你要她做什么。', 'warning');
+            return;
+        }
+        state.heroinePerspectiveLastFocus = command.slice(0, 1200);
+        await saveStateToMetadata();
+        await executeOneShot(
+            `【${name}直接控制指令｜玩家权威意图】${command}\n本轮把上述内容视为${name}的明确行动/对白/主动选择并自然执行，不得擅自改成相反行为。只控制${name}；其他角色照常自主。陈予哲重大恋爱或剧情决定仍保留给玩家，必要时停在他的回应点。正文不得提导演指令。`,
+            true
+        );
+        return;
+    }
+
+    const focus = command || '完整观察她此刻合理位置、行为、真实情绪、内心活动，以及她对陈予哲近期相关互动的真实私人反应。';
+    state.heroinePerspectiveLastFocus = focus.slice(0, 1200);
+    await saveStateToMetadata();
+    await executeOneShot(
+        `【${name}观察重点】${focus}\n请以${name}为镜头中心写成完整轻小说场景。只观察，不操纵她；保持人物档案和当前关系，陈予哲不会自动知道这些幕后信息。`,
+        true
+    );
+}
+
+async function exitHeroinePerspective() {
+    if (state.heroinePerspectiveMode === 'protagonist') {
+        renderHeroinePerspectiveUi();
+        return;
+    }
+
+    await clearOneShotPrompt();
+    state.heroinePerspectiveMode = 'protagonist';
+    state.heroinePerspectiveCharacter = '';
+    state.heroinePerspectiveLastFocus = '';
+    await saveStateToMetadata();
+    await applyPersistentPrompt();
+    renderHeroinePerspectiveUi();
+    renderStateToUi();
+    notify('已退出女主视角，返回陈予哲主角视角。幕后信息不会自动转化为陈予哲知识。', 'success');
+}
+
+
+// ============================================================
+// v3.7.3 关系自动驾驶：单次有效攻略 / 降值 + 强度校准 + 场景连续性锁
+// ============================================================
+
+function countTextOccurrences(text, token) {
+    const source = String(text || '');
+    const needle = String(token || '');
+    if (!source || !needle) return 0;
+
+    let count = 0;
+    let index = 0;
+    while ((index = source.indexOf(needle, index)) !== -1) {
+        count += 1;
+        index += needle.length;
+    }
+    return count;
+}
+
+function getRecentNarrativeMessages(limit = 4) {
+    const context = ctx();
+    const chat = Array.isArray(context?.chat) ? context.chat : [];
+
+    return chat
+        .filter(message => !message?.is_system)
+        .slice(-Math.max(1, limit))
+        .map(message => ({
+            text: stripNonNarrativeStatusText(getChatMessageText(message)),
+            isUser: !!message?.is_user,
+        }))
+        .filter(item => item.text);
+}
+
+function detectRelationshipAutopilotTarget() {
+    const stat = getLatestStatData() || {};
+    const world = stat?.世界状态 || {};
+    const scenePeople = findCurrentSceneCharacters()
+        .filter(person => HEROINES.includes(person.name));
+
+    const scores = new Map(HEROINES.map(name => [name, {
+        name,
+        score: 0,
+        reasons: [],
+        inScene: scenePeople.some(person => person.name === name),
+    }]));
+
+    // scene_characters 是陈予哲主线“真实在场”的最高依据。
+    for (const person of scenePeople) {
+        const row = scores.get(person.name);
+        row.score += 100;
+        row.reasons.push('当前主线在场');
+    }
+
+    const worldScene = String(world?.current_scene || '');
+    for (const name of HEROINES) {
+        const meta = CHARACTER_META[name] || {};
+        const aliases = meta.aliases || [name];
+        const row = scores.get(name);
+
+        for (const alias of aliases) {
+            if (!alias) continue;
+            const hits = countTextOccurrences(worldScene, alias);
+            if (hits) {
+                row.score += hits * 10;
+                row.reasons.push('当前场景描述');
+                break;
+            }
+        }
+    }
+
+    // 女主幕后镜头不能成为陈予哲“当前面对谁”的判断依据。
+    if ((state.heroinePerspectiveMode || 'protagonist') === 'protagonist') {
+        const messages = getRecentNarrativeMessages(4);
+
+        messages.forEach((message, idx) => {
+            const recencyWeight =
+                [2, 4, 7, 12][Math.max(0, 4 - messages.length + idx)] ||
+                (3 + idx * 2);
+            const userBoost = message.isUser ? 1.15 : 1;
+
+            for (const name of HEROINES) {
+                const meta = CHARACTER_META[name] || {};
+                const aliases = meta.aliases || [name];
+                const row = scores.get(name);
+
+                let localHits = 0;
+                let lastIndex = -1;
+
+                for (const alias of aliases) {
+                    if (!alias) continue;
+                    localHits += countTextOccurrences(message.text, alias);
+                    lastIndex = Math.max(lastIndex, message.text.lastIndexOf(alias));
+                }
+
+                if (!localHits) continue;
+
+                row.score += localHits * recencyWeight * userBoost;
+                row.reasons.push(message.isUser ? '玩家最近输入' : '最近剧情');
+
+                if (lastIndex >= 0 && message.text.length > 0) {
+                    const positionRatio = lastIndex / message.text.length;
+                    row.score += Math.round(positionRatio * recencyWeight * 0.7);
+                }
+            }
+        });
+    }
+
+    const ranked = [...scores.values()]
+        .filter(row => row.score > 0)
+        .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'zh-CN'));
+
+    if (!ranked.length) {
+        return {
+            name: '',
+            confidence: 'none',
+            label: '未识别到当前主要互动女角色',
+            reason: '当前主线没有足够明确的女主互动信息',
+            ranked: [],
+        };
+    }
+
+    const top = ranked[0];
+    const second = ranked[1];
+    const inSceneCount = scenePeople.length;
+
+    let confidence = 'low';
+    if (inSceneCount === 1 && top.inScene) {
+        confidence = 'high';
+    } else if (top.score >= 115 && (!second || top.score - second.score >= 25)) {
+        confidence = 'high';
+    } else if (top.score >= 35 && (!second || top.score - second.score >= 10)) {
+        confidence = 'medium';
+    }
+
+    const labels = {
+        high: '高',
+        medium: '中',
+        low: '低',
+        none: '无',
+    };
+
+    return {
+        name: top.name,
+        confidence,
+        label: `${top.name} · 置信度${labels[confidence]}`,
+        reason: [...new Set(top.reasons)].join(' · ') || '当前剧情',
+        ranked,
+    };
+}
+
+function getRelationshipAutopilotTarget() {
+    if (state.relationshipAutopilotTargetMode === 'manual') {
+        const name = HEROINES.includes(state.relationshipAutopilotCharacter)
+            ? state.relationshipAutopilotCharacter
+            : '';
+
+        return {
+            name,
+            confidence: name ? 'manual' : 'none',
+            label: name ? `${name} · 手动指定` : '尚未手动指定',
+            reason: '手动指定',
+            ranked: [],
+        };
+    }
+
+    return detectRelationshipAutopilotTarget();
+}
+
+function getHeroineRelationFull(name) {
+    const stat = getLatestStatData() || {};
+    const rel = stat?.[`${name}关系`];
+
+    if (!rel) return null;
+
+    return {
+        closeness: clamp100(rel.closeness ?? 0),
+        trust: clamp100(rel.trust ?? 0),
+        romance: clamp100(rel.romance ?? 0),
+        stage: String(rel.relationship_stage ?? '陌生'),
+        lineExchanged: !!rel.line_exchanged,
+        notes: String(rel.relationship_notes ?? ''),
+    };
+}
+
+function relationshipAutopilotDelta(before, after) {
+    if (!before || !after) return null;
+
+    return {
+        closeness: Number(after.closeness || 0) - Number(before.closeness || 0),
+        trust: Number(after.trust || 0) - Number(before.trust || 0),
+        romance: Number(after.romance || 0) - Number(before.romance || 0),
+        stageBefore: String(before.stage || '陌生'),
+        stageAfter: String(after.stage || '陌生'),
+    };
+}
+
+function formatSignedDelta(value) {
+    const number = Number(value || 0);
+    if (number > 0) return `+${number}`;
+    return String(number);
+}
+
+function parseRelationshipAutopilotMarkerFromRecentMessages(target = '', limit = 3) {
+    const context = ctx();
+    const chat = Array.isArray(context?.chat) ? context.chat : [];
+    const recent = chat.filter(message => !message?.is_user && !message?.is_system).slice(-Math.max(1, limit));
+    const pattern = /<!--\s*HIBIYA_REL_AUTOPILOT_RESULT\s*:\s*(\{[\s\S]*?\})\s*-->/gi;
+
+    for (let i = recent.length - 1; i >= 0; i -= 1) {
+        const raw = getChatMessageText(recent[i]);
+        if (!raw) continue;
+
+        let match;
+        let latest = null;
+        while ((match = pattern.exec(raw)) !== null) {
+            try {
+                latest = JSON.parse(match[1]);
+            } catch {
+                latest = null;
+            }
+        }
+
+        if (!latest) continue;
+        if (target && String(latest.target || '') !== target) continue;
+
+        return {
+            status: latest.status === 'success' ? 'success' : 'failed',
+            mode: latest.mode === 'decrease' ? 'decrease' : 'courtship',
+            target: String(latest.target || target || ''),
+            requestedIntensity: String(latest.requested_intensity || ''),
+            actualIntensity: String(latest.actual_intensity || 'none'),
+            contactType: String(latest.contact_type || 'none'),
+            reason: String(latest.reason || '').slice(0, 180),
+        };
+    }
+
+    return null;
+}
+
+function relationshipAutopilotIntensityRank(mode, value) {
+    const positive = { none: 0, '轻微': 1, '明显': 2, '强力': 3 };
+    const negative = { none: 0, '轻微': 1, '明显': 2, '严重': 3 };
+    return (mode === 'decrease' ? negative : positive)[value] ?? 0;
+}
+
+function relationshipAutopilotResultText(result) {
+    if (!result) return '最近结果：暂无';
+
+    const modeLabel = result.mode === 'decrease' ? '自动降值' : '自动攻略';
+    const requested = result.requestedIntensity || result.intensity || '';
+    const actual = result.actualIntensity || '';
+    const intensityText = requested
+        ? ` · ${requested}${actual && actual !== requested ? `→实际${actual}` : ''}`
+        : '';
+
+    if (result.executionStatus === 'failed') {
+        return `最近结果：${modeLabel} · ${result.target}${intensityText} · 未执行${result.executionReason ? `（${result.executionReason}）` : ''}`;
+    }
+
+    if (result.deltaUnavailable) {
+        return `最近结果：${modeLabel} · ${result.target}${intensityText} · 已有效执行，MVU关系状态暂不可读（未据此虚构数值变化）`;
+    }
+
+    const delta = result.delta || {};
+    const changed =
+        Number(delta.closeness || 0) !== 0 ||
+        Number(delta.trust || 0) !== 0 ||
+        Number(delta.romance || 0) !== 0 ||
+        String(delta.stageBefore || '') !== String(delta.stageAfter || '');
+
+    if (!changed) {
+        return `最近结果：${modeLabel} · ${result.target}${intensityText} · 已有效执行，MVU未判定数值变化`;
+    }
+
+    const stageText =
+        String(delta.stageBefore || '') !== String(delta.stageAfter || '')
+            ? ` · 阶段 ${delta.stageBefore}→${delta.stageAfter}`
+            : '';
+
+    return `最近结果：${modeLabel} · ${result.target}${intensityText} · 亲${formatSignedDelta(delta.closeness)} 信${formatSignedDelta(delta.trust)} 恋${formatSignedDelta(delta.romance)}${stageText}`;
+}
+
+function renderRelationshipAutopilotUi() {
+    const modeSelect = document.getElementById('hibiya-rel-auto-target-mode');
+    const charSelect = document.getElementById('hibiya-rel-auto-char');
+    const positiveIntensitySelect = document.getElementById('hibiya-rel-auto-positive-intensity');
+    const intensitySelect = document.getElementById('hibiya-rel-auto-negative-intensity');
+    const targetEl = document.getElementById('hibiya-rel-auto-detected');
+    const resultEl = document.getElementById('hibiya-rel-auto-result');
+    const courtshipBtn = document.getElementById('hibiya-rel-auto-courtship');
+    const decreaseBtn = document.getElementById('hibiya-rel-auto-decrease');
+
+    if (modeSelect && document.activeElement !== modeSelect) {
+        modeSelect.value =
+            state.relationshipAutopilotTargetMode === 'manual' ? 'manual' : 'auto';
+    }
+
+    if (charSelect && document.activeElement !== charSelect) {
+        charSelect.value =
+            HEROINES.includes(state.relationshipAutopilotCharacter)
+                ? state.relationshipAutopilotCharacter
+                : HEROINES[0];
+    }
+
+    if (positiveIntensitySelect && document.activeElement !== positiveIntensitySelect) {
+        positiveIntensitySelect.value =
+            ['轻微', '明显', '强力'].includes(state.relationshipAutopilotPositiveIntensity)
+                ? state.relationshipAutopilotPositiveIntensity
+                : '明显';
+    }
+
+    if (intensitySelect && document.activeElement !== intensitySelect) {
+        intensitySelect.value =
+            ['轻微', '明显', '严重'].includes(state.relationshipAutopilotNegativeIntensity)
+                ? state.relationshipAutopilotNegativeIntensity
+                : '明显';
+    }
+
+    if (modeSelect) modeSelect.disabled = false;
+    if (positiveIntensitySelect) positiveIntensitySelect.disabled = false;
+    if (intensitySelect) intensitySelect.disabled = false;
+    if (charSelect) {
+        charSelect.disabled = state.relationshipAutopilotTargetMode !== 'manual';
+    }
+
+    const target = getRelationshipAutopilotTarget();
+
+    if (targetEl) {
+        if (target.name) {
+            const rel = getHeroineRelationFull(target.name);
+            const stage = rel?.stage || 'MVU待同步（仍可执行）';
+
+            targetEl.textContent =
+                `当前目标：${target.label} · ${stage}` +
+                `${target.reason ? ` · ${target.reason}` : ''}`;
+
+            targetEl.dataset.confidence = target.confidence;
+        } else {
+            targetEl.textContent = `当前目标：${target.label}`;
+            targetEl.dataset.confidence = 'none';
+        }
+    }
+
+    const pending = state.relationshipAutopilotPending;
+
+    if (resultEl) {
+        resultEl.textContent = pending
+            ? `执行中：${pending.mode === 'decrease' ? '自动降值' : '自动攻略'} · ${pending.target} · ${pending.intensity || '明显'} · 单次行为`
+            : relationshipAutopilotResultText(state.relationshipAutopilotLastResult);
+
+        resultEl.dataset.pending = pending ? 'true' : 'false';
+    }
+
+    const autoConfidenceBlocked =
+        state.relationshipAutopilotTargetMode !== 'manual' &&
+        !['high', 'medium'].includes(target.confidence);
+
+    const disabled = !target.name || !!pending || autoConfidenceBlocked;
+
+    if (courtshipBtn) courtshipBtn.disabled = disabled;
+    if (decreaseBtn) decreaseBtn.disabled = disabled;
+}
+
+function buildRelationshipAutopilotCommonLines(target, rel) {
+    const inScene =
+        findCurrentSceneCharacters().some(person => person.name === target);
+
+    const relationText = rel
+        ? `当前关系：亲近${rel.closeness} / 信任${rel.trust} / 恋爱情感${rel.romance} / 客观阶段=${rel.stage || '陌生'}。`
+        : '当前MVU关系状态暂不可读。绝对不得把这理解成0/0/0或“陌生”；请依据主线已经发生的事实、人物档案与当前互动判断关系边界，并避免越级。';
+
+    const contactText = rel
+        ? (rel.lineExchanged ? '双方已经交换私人LINE。' : '双方当前没有已确认交换私人LINE。')
+        : 'LINE交换状态暂不可由MVU确认；除非主线正文已经明确交换过，否则不得凭空假定存在私人联系方式。';
+
+    return [
+        `目标角色：${target}。`,
+        relationText,
+        `当前主线物理在场：${inScene ? '是' : '否'}。${contactText}`,
+        '- 这是玩家对“陈予哲单次有效关系行为”的明确代理授权。不是普通的一轮生成偏好：本次必须真正完成一个以目标女主为对象、能够被她实际接收到的关系行为，随后立即恢复原主角控制规则。',
+        '- 一个有效关系行为可以包含：一个主要行动 + 与该行动直接相连的一段自然对白 + 必要的一两次短跟进。不得扩写成连续多场约会、整晚行动链或自动跑完整条攻略线。',
+        '- 仅仅想到目标、在旁白里计划以后接触、继续无关课堂/训练/通勤、路过目标可能出现的地点、等待随机偶遇，都不算执行成功。',
+        '- 必须严格保持陈予哲已经确定的人格与说话风格：温柔、冷静、外冷内热、闷骚、高情商、会说话但不油腻；不要为了效率突然变成情圣、霸总、恶人或完全不同的人。',
+        '- 必须读取并服从目标女主的人物档案、当前关系阶段、最近实际互动、当前位置、在场人物、时间、环境与她已经公开表现出的状态。不同女主必须使用不同策略，不得套用“夸漂亮/摸头/强行暧昧”的万能模板。',
+        '- 只能使用陈予哲本人通过主线实际知道的信息。严禁利用女主上帝视角中看到的私人内心、秘密情绪、未发送消息、离屏行动或其他陈予哲尚未知晓的信息来精准攻略或伤害她。',
+        '- 如果目标不在当前场景：先检查上一幕是否明确写了她刚刚离开。若刚离场，绝对不能把她当作仍在原地；只能选择立即合理追上、使用已有联系方式、明确推进到稍后的再次接触，或判定本次不适合执行。',
+        '- 若双方已经认识：优先使用双方真实拥有的联系渠道；没有联系渠道时，只有陈予哲依据自己已知的公开日程/学校活动/社团安排存在合理主动寻找路径，才允许压缩无选择价值的过渡时间去找她。禁止瞬移、强造偶遇、凭空获得联系方式、凭空知道私人位置。',
+        '- 若双方尚未认识：导演可以利用世界中本来就存在的自然结构性交集建立“第一次接触”，例如同班、共同课程、学生会、篮球部/经理、公开校园活动等；但陈予哲本人在被正式介绍前不得凭空知道目标姓名、私人位置或“自己要找的就是她”。初遇必须由真实共同场景自然产生，而不是让主角像读了角色卡一样精准寻人。',
+        '- 第一次接触时，请把请求强度限制在“陌生/初识阶段允许的最高实际行为强度”。即使玩家选择强力，也只能做一次有分量、容易留下深刻好印象的合理初遇；不能因此越级暧昧、告白或产生夸张数值。',
+        '- 如果当前确实不存在任何合理接触、公开结构性交集或联系路径，就明确判定本次自动驾驶无法执行，不要用无关日常假装完成，也不要强造目标出现。',
+        '- 不得直接编辑、宣布或保证任何MVU数值变化。按钮只负责生成行为；closeness/trust/romance/relationship_stage仍必须由本次真实发生的行为、目标女主真实反应以及原MVU规则分别结算。',
+        '- 数值变化幅度必须由“实际发生的行为强度”决定，而不是由玩家选择的强度按钮直接决定。如果请求强力但正文最终只完成了一个轻微行为，MVU只能按轻微行为结算；不得因为按钮写着“强力”就放大加分。自动降值同理。',
+        '- 本次自动驾驶的“必须有效执行”低于上一幕终点连续性：不能为了达成有效行为而复位人物、撤销离场、重复刚刚说过的对白或静默重置时间地点。必要时应明确追上/联系/转场后重新接触，或者诚实failed。',
+        '- 正文不得出现“攻略”“降值”“三项数值”“MVU”“自动驾驶”“按钮”“最佳策略”等后台词。',
+        '- 本次回复末尾必须额外输出一次HTML隐藏执行标记，且正文不可解释该标记：<!--HIBIYA_REL_AUTOPILOT_RESULT:{"status":"success或failed","mode":"courtship或decrease","target":"目标角色名","requested_intensity":"轻微/明显/强力/严重","actual_intensity":"none/轻微/明显/强力/严重","contact_type":"direct/message/search/none","reason":"一句极短原因"}-->。',
+        '- 只有目标女主已经实际接收到陈予哲本次行为/对白/消息时status才能写success。只是“决定去找她”但尚未见到、只是准备发消息但尚未发出、只是想到她，都必须写failed或继续推进到真正接触完成后再结束。',
+        '- actual_intensity必须诚实描述正文里真正完成的行为强度；不得为了匹配玩家选择而虚报。该字段用于前端检查和MVU幅度校准。',
+    ];
+}
+
+function buildRelationshipAutopilotInstruction(mode, target, intensity = '明显') {
+    const rel = getHeroineRelationFull(target);
+    const common = buildRelationshipAutopilotCommonLines(target, rel);
+
+    if (mode === 'decrease') {
+        const intensityMap = {
+            '轻微': [
+                '- 请求负向行为强度：轻微。生成一个低破坏、可自然修复的小失分点，例如轻度敷衍、没接住对方情绪、轻微失礼或让她短暂不舒服。',
+                '- 行为本身必须真的只有轻微级；若角色并未在意，MVU可以0变化。',
+            ],
+            '明显': [
+                '- 请求负向行为强度：明显。生成一个足以让该角色真正产生反感、失望或降低可靠感/亲近感/恋爱期待的单次行为，例如较明显的冷处理、忽视、失约、敷衍或不合适表达。',
+                '- 不能只写一个几乎无影响的小失误然后把它当“明显”结算。若正文实际只达到轻微级，actual_intensity必须写轻微，MVU也只按轻微级处理。',
+            ],
+            '严重': [
+                '- 请求负向行为强度：严重。允许生成会造成明显且可能持续的关系伤害的单次行为，例如对重要承诺明显不负责、在关键脆弱时刻冷酷否定、明显利用对方信任或真正伤感情的选择。',
+                '- 即使严重，也禁止暴力、威胁、跟踪、强迫、性骚扰、恶意公开隐私、歧视、故意制造危险、人格羞辱或与陈予哲基本人格完全断裂的极端恶行。',
+                '- 如果当前情境和陈予哲人格无法合理承载“严重”级行为，宁可降低实际强度并在actual_intensity中诚实标注，也不要强行人格崩坏。',
+            ],
+        };
+
+        return [
+            '【关系自动驾驶｜自动降值｜单次有效行为】',
+            ...common,
+            `玩家请求强度：${intensity}。`,
+            ...(intensityMap[intensity] || intensityMap['明显']),
+            '- 目标是：在人物一致性与当前世界逻辑允许范围内，选择最可能真实降低目标角色关系质量的一个有效行为。分别考虑亲近、信任、恋爱情感，不要求三项同时下降。',
+            '- 必须让目标女主按照她自己的人格真实反应。不要为了完成降值任务强制她生气、哭泣或扣分；如果她按人物设定并不在意，则允许某些维度不变。',
+            '- 数值幅度判定顺序必须是：先看正文里实际做了什么 → 再判断目标女主真实受到多大影响 → 最后决定三维变化。绝对不能从“玩家选了明显/严重”反推应该扣多少。',
+            '- 不得通过无缘无故自爆秘密、主动承认后台信息或制造此前不存在的重大罪行来降值。',
+            '- 该一次性授权只覆盖本次所需的这一个负向行为。行为完成后，不得继续替陈予哲追加第二次伤害或主动扩大冲突。',
+        ].join('\n');
+    }
+
+    const positiveMap = {
+        '轻微': [
+            '- 请求正向行为强度：轻微。选择低风险、低侵入、符合当前关系阶段的小幅促进，例如自然接话、具体的小帮助、记住细节、顺势延长一点互动或轻微表达关心。',
+            '- 不要为了证明按钮有效硬造特殊感；普通帮助如果只是普通帮助，romance可以完全不变。',
+        ],
+        '明显': [
+            '- 请求正向行为强度：明显。选择一个让目标女主能够清楚感受到陈予哲的可靠、在意、理解或主动性的有分量行为；应比普通顺手帮忙更有关系价值，但仍符合当前阶段和人物边界。',
+            '- 不能只写“帮她捡了东西/递瓶水”这种轻微行为却把它当明显攻略。若实际只做到轻微级，actual_intensity必须写轻微，MVU也只按轻微级结算。',
+        ],
+        '强力': [
+            '- 请求正向行为强度：强力。选择当前关系阶段、人物性格和场景允许范围内最积极、最有个人投入、最能推动关系的一次行为；可以是重要支持、明确而不越界的专属在意、主动创造高价值二人相处或更直接的情感表达。',
+            '- “强力”不等于越级告白、不等于强行肢体接触、不等于直接进入恋爱关系。它表示在当前阶段边界内做到真正有分量，而不是把轻微帮助的数值硬放大。',
+            '- 如果当前场景和关系基础不足以合理产生强力级行为，必须选择仍合理的最高实际强度并在actual_intensity中诚实标注；不得为了匹配强力选项而破坏人设或关系阶段。',
+        ],
+    };
+
+    return [
+        '【关系自动驾驶｜自动攻略｜单次有效行为】',
+        ...common,
+        `玩家请求强度：${intensity}。`,
+        ...(positiveMap[intensity] || positiveMap['明显']),
+        '- 目标是：在当前情境下选择最有可能自然促进目标角色关系的一个有效行为。优先寻找既符合她的人格、又能真正增加相处舒适、可靠感、特殊在意或恋爱张力的行为，而不是机械说情话。',
+        '- 可以优先选择同时对多个关系维度有真实帮助的行为，但绝对不要求亲近、信任、恋爱情感三项必须一起增加。没有恋爱依据时，宁可只提升亲近或信任，也不要硬造心动。',
+        '- 关系阶段限制必须生效：关系浅时以留下好印象、正常交流、可靠帮助、记住需求、适度主动为主；朋友阶段可以增加私人相处、主动关心和二人邀请；特殊关系/暧昧后才允许更明显的专属感和恋爱试探。',
+        '- “自动攻略”不等于替陈予哲永久定义自己的恋爱情感。除非此前玩家已经明确建立陈予哲对该角色的恋爱意图，并且当前场景本来就自然走到该决定点，否则不得凭按钮自动表白、接受/拒绝表白、确认恋爱关系、亲吻、作重大恋爱承诺或擅自宣布“我喜欢她”。',
+        '- 如果目标女主此刻正在等待陈予哲回应，优先直接回应眼前内容；行为强度应体现在回应的投入、内容和后续行动上，而不是突然切到无关的大事件。',
+        '- 数值幅度判定顺序必须是：先看正文里实际行为强度 → 再看目标女主真实反应及当前关系基础 → 最后分别判断亲近/信任/恋爱变化。请求“强力”本身绝不是加分证据。',
+        '- 该一次性授权只覆盖本次这一个正向关系行为。完成以后，应在自然位置继续世界反应或停下，把后续重要选择重新交还玩家。',
+    ].join('\n');
+}
+
+function relationshipAutopilotHistorySource() {
+    const pending = state.relationshipAutopilotPending;
+    if (!pending) return '自然剧情';
+
+    return `${pending.mode === 'decrease' ? '自动降值' : '自动攻略'}·${pending.target}`;
+}
+
+async function runRelationshipAutopilot(mode) {
+    if (oneShotArmed) {
+        notify('上一项一次性导演命令仍在等待完成，不能同时启动关系自动驾驶。', 'warning');
+        return false;
+    }
+    if (state.sceneClosing) {
+        notify('当前持续场景正在收束，请等本轮结束后再启动关系自动驾驶。', 'warning');
+        return false;
+    }
+    if (state.relationshipAutopilotPending) {
+        notify('上一轮关系自动驾驶仍在等待结算。', 'warning');
+        return false;
+    }
+
+    const targetInfo = getRelationshipAutopilotTarget();
+    const target = targetInfo.name;
+
+    if (!HEROINES.includes(target)) {
+        notify('没有可靠识别到目标女角色。请切换为“手动指定”后选择目标。', 'warning');
+        return false;
+    }
+
+    if (
+        state.relationshipAutopilotTargetMode !== 'manual' &&
+        !['high', 'medium'].includes(targetInfo.confidence)
+    ) {
+        notify(`当前只低置信度识别到${target}。为避免攻略错人，请改为“手动指定”确认目标。`, 'warning');
+        return false;
+    }
+
+    if (blockIfPersistentSceneWouldBeAbandoned(target)) {
+        notify(`当前有持续场景正在锁定，而${target}不在该主线场景中。为避免自动攻略/降值强行跳场，请先结束当前持续场景，或等${target}自然进入当前场景后再执行。`, 'warning');
+        return false;
+    }
+
+    const rel = getHeroineRelationFull(target);
+    if (!rel) {
+        notify(`暂时读取不到${target}的MVU关系状态，但不会阻止自动驾驶。将按当前正文与人物档案执行，数值结算等待MVU同步。`, 'warning');
+    }
+
+    const intensity = mode === 'decrease'
+        ? (state.relationshipAutopilotNegativeIntensity || '明显')
+        : (state.relationshipAutopilotPositiveIntensity || '明显');
+
+    if (mode === 'decrease' && intensity === '严重') {
+        const ok = window.confirm(
+            `严重自动降值可能让${target}产生长期关系损伤，甚至触发关系阶段倒退。\n\n仍然只执行一轮，并且不会直接改数值。\n\n确定继续吗？`
+        );
+
+        if (!ok) return false;
+    }
+
+    // 自动驾驶永远从陈予哲主线执行，防止把女主幕后信息带进代理决策。
+    if (state.heroinePerspectiveMode !== 'protagonist') {
+        await clearOneShotPrompt();
+        await saveHeroinePerspective('protagonist', '');
+    }
+
+    state.relationshipAutopilotPending = {
+        mode: mode === 'decrease' ? 'decrease' : 'courtship',
+        target,
+        intensity,
+        before: rel ? {
+            closeness: rel.closeness,
+            trust: rel.trust,
+            romance: rel.romance,
+            stage: rel.stage,
+        } : null,
+        beforeReadable: !!rel,
+        startedAt: Date.now(),
+    };
+
+    await saveStateToMetadata();
+    renderRelationshipAutopilotUi();
+
+    const instruction =
+        buildRelationshipAutopilotInstruction(mode, target, intensity);
+
+    const armed = await executeOneShot(instruction, true, { source: 'relationshipAutopilot' });
+
+    if (!armed) {
+        state.relationshipAutopilotPending = null;
+        await saveStateToMetadata();
+        renderRelationshipAutopilotUi();
+        return false;
+    }
+
+    notify(
+        `${mode === 'decrease' ? '自动降值' : '自动攻略'}已授权：${target} · ${intensity} · 单次有效行为。`,
+        'success'
+    );
+
+    return true;
+}
+
+async function finalizeRelationshipAutopilotResult(force = false) {
+    const pending = state.relationshipAutopilotPending;
+
+    if (!pending || !HEROINES.includes(pending.target)) return false;
+
+    const marker = parseRelationshipAutopilotMarkerFromRecentMessages(pending.target, 3);
+
+    if (marker?.status === 'failed') {
+        state.relationshipAutopilotLastResult = {
+            mode: pending.mode,
+            target: pending.target,
+            intensity: pending.intensity || '',
+            requestedIntensity: marker.requestedIntensity || pending.intensity || '',
+            actualIntensity: marker.actualIntensity || 'none',
+            executionStatus: 'failed',
+            executionReason: marker.reason || '没有形成目标可接收到的有效关系行为',
+            contactType: marker.contactType || 'none',
+            before: cloneData(pending.before || {}),
+            after: cloneData(pending.before || {}),
+            delta: {
+                closeness: 0,
+                trust: 0,
+                romance: 0,
+                stageBefore: String(pending?.before?.stage || '未知'),
+                stageAfter: String(pending?.before?.stage || '未知'),
+            },
+            finishedAt: Date.now(),
+        };
+
+        state.relationshipAutopilotPending = null;
+        await saveStateToMetadata();
+        renderRelationshipAutopilotUi();
+        notify(`${pending.mode === 'decrease' ? '自动降值' : '自动攻略'}未执行：${pending.target} · ${state.relationshipAutopilotLastResult.executionReason}`, 'warning');
+        return true;
+    }
+
+    // 没有成功标记时，不把普通生成误判为关系自动驾驶已经完成。
+    if (!marker && !force) return false;
+
+    const after = getHeroineRelationFull(pending.target);
+    const before = pending.before || null;
+
+    // v3.7.2：MVU暂时不可读不再卡死自动驾驶。隐藏执行标记确认成功后，
+    // 先承认“行为已有效执行”，但绝不伪造关系数值；等MVU之后恢复时再由正常规则继续。
+    if (marker?.status === 'success' && (!before || !after)) {
+        const requestedIntensity = marker.requestedIntensity || pending.intensity || '';
+        const actualIntensity = marker.actualIntensity || requestedIntensity || '';
+
+        state.relationshipAutopilotLastResult = {
+            mode: pending.mode,
+            target: pending.target,
+            intensity: pending.intensity || '',
+            requestedIntensity,
+            actualIntensity,
+            executionStatus: 'success',
+            executionReason: marker.reason || '',
+            contactType: marker.contactType || '',
+            before: cloneData(before || {}),
+            after: cloneData(after || {}),
+            delta: null,
+            deltaUnavailable: true,
+            finishedAt: Date.now(),
+        };
+
+        state.relationshipAutopilotPending = null;
+        await saveStateToMetadata();
+        renderRelationshipAutopilotUi();
+
+        const label = pending.mode === 'decrease' ? '自动降值' : '自动攻略';
+        const downgraded = relationshipAutopilotIntensityRank(pending.mode, actualIntensity) < relationshipAutopilotIntensityRank(pending.mode, requestedIntensity);
+        const intensityNote = downgraded ? ` · 请求${requestedIntensity}/实际${actualIntensity}` : ` · ${actualIntensity || requestedIntensity}`;
+        notify(`${label}已有效执行：${pending.target}${intensityNote}。当前MVU关系状态暂不可读，因此未虚构数值变化。`, 'success');
+        return true;
+    }
+
+    if (!after && !force) return false;
+    if (!after && force) {
+        // 没有成功标记时仍按原逻辑判未确认；有成功标记的情况已在上方处理。
+        return false;
+    }
+
+    const delta = relationshipAutopilotDelta(before || {}, after);
+    const changed =
+        Number(delta?.closeness || 0) !== 0 ||
+        Number(delta?.trust || 0) !== 0 ||
+        Number(delta?.romance || 0) !== 0 ||
+        String(delta?.stageBefore || '') !== String(delta?.stageAfter || '');
+
+    if (!marker && force) {
+        // 旧模型/未遵守隐藏标记时，不再用“生成结束”自动当成功。
+        state.relationshipAutopilotLastResult = {
+            mode: pending.mode,
+            target: pending.target,
+            intensity: pending.intensity || '',
+            requestedIntensity: pending.intensity || '',
+            actualIntensity: 'none',
+            executionStatus: 'failed',
+            executionReason: '本轮没有返回有效执行标记，未确认目标真正收到关系行为',
+            contactType: 'none',
+            before: cloneData(before),
+            after: cloneData(before),
+            delta: {
+                closeness: 0,
+                trust: 0,
+                romance: 0,
+                stageBefore: String(before.stage || '陌生'),
+                stageAfter: String(before.stage || '陌生'),
+            },
+            finishedAt: Date.now(),
+        };
+        state.relationshipAutopilotPending = null;
+        await saveStateToMetadata();
+        renderRelationshipAutopilotUi();
+        notify(`${pending.mode === 'decrease' ? '自动降值' : '自动攻略'}未确认有效执行：${pending.target}`, 'warning');
+        return true;
+    }
+
+    if (!changed && !force) return false;
+
+    const requestedIntensity = marker?.requestedIntensity || pending.intensity || '';
+    const actualIntensity = marker?.actualIntensity || requestedIntensity || '';
+
+    state.relationshipAutopilotLastResult = {
+        mode: pending.mode,
+        target: pending.target,
+        intensity: pending.intensity || '',
+        requestedIntensity,
+        actualIntensity,
+        executionStatus: 'success',
+        executionReason: marker?.reason || '',
+        contactType: marker?.contactType || '',
+        before: cloneData(before),
+        after: {
+            closeness: after.closeness,
+            trust: after.trust,
+            romance: after.romance,
+            stage: after.stage,
+        },
+        delta,
+        finishedAt: Date.now(),
+    };
+
+    state.relationshipAutopilotPending = null;
+    await saveStateToMetadata();
+    renderRelationshipAutopilotUi();
+
+    const label = pending.mode === 'decrease' ? '自动降值' : '自动攻略';
+    const downgraded = relationshipAutopilotIntensityRank(pending.mode, actualIntensity) < relationshipAutopilotIntensityRank(pending.mode, requestedIntensity);
+    const intensityNote = downgraded ? ` · 请求${requestedIntensity}/实际${actualIntensity}` : ` · ${actualIntensity || requestedIntensity}`;
+
+    if (changed) {
+        notify(
+            `${label}结算：${pending.target}${intensityNote} · 亲${formatSignedDelta(delta.closeness)} / 信${formatSignedDelta(delta.trust)} / 恋${formatSignedDelta(delta.romance)}`,
+            'success'
+        );
+    } else {
+        notify(
+            `${label}已有效执行：${pending.target}${intensityNote}，但MVU没有判定关系数值变化。`,
+            'info'
+        );
+    }
+
+    return true;
+}
+
+function scheduleRelationshipAutopilotFinalize() {
+    if (!state.relationshipAutopilotPending) return;
+
+    [800, 1800, 3200].forEach(delay => {
+        setTimeout(() => finalizeRelationshipAutopilotResult(false), delay);
+    });
+
+    // 给MVU更新留更充分时间；最终依据隐藏执行标记收束，未确认有效行为不再误判为成功。
+    setTimeout(() => finalizeRelationshipAutopilotResult(true), 5600);
+}
+
+async function clearRelationshipAutopilotPending(reason = '') {
+    if (!state.relationshipAutopilotPending) return false;
+
+    state.relationshipAutopilotPending = null;
+    await saveStateToMetadata();
+    renderRelationshipAutopilotUi();
+
+    if (reason) notify(reason, 'info');
+    return true;
+}
+
+function renderStateToUi() {
+    const setValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+    };
+
+    setValue('hibiya-pacing', state.pacing);
+    setValue('hibiya-route', state.route);
+    setValue('hibiya-route-strength', state.routeStrength);
+    setValue('hibiya-story-focus', state.storyFocus);
+    setValue('hibiya-player-agency', state.playerAgency || '有限代行');
+    setValue('hibiya-dialogue-density', state.dialogueDensity || '丰满');
+    setValue('hibiya-narration-density', state.narrationDensity || '标准');
+    setValue('hibiya-npc-spotlight', state.npcSpotlight || '正常');
+
+    const routeSummary = state.route === '自动'
+        ? '自动攻略'
+        : `${state.route}·${state.routeStrength}`;
+
+    renderHeroinePerspectiveUi();
+    renderRelationshipAutopilotUi();
+
+    const summary = document.getElementById('hibiya-director-summary');
+    if (summary) {
+        const perspectiveSummary = state.heroinePerspectiveMode === 'protagonist'
+            ? '陈视角'
+            : `${state.heroinePerspectiveCharacter || '女主'}·${state.heroinePerspectiveMode === 'control' ? '控制' : '观察'}`;
+        summary.textContent =
+            `${perspectiveSummary} · ${state.pacing} · ${state.playerAgency || '有限代行'} · 对白${state.dialogueDensity || '丰满'} · NPC${state.npcSpotlight || '正常'}`;
+    }
+
+    const persistentState = document.getElementById('hibiya-persistent-state');
+    if (persistentState) {
+        persistentState.textContent =
+            `当前：${state.pacing} · ${state.playerAgency || '有限代行'} · 对白${state.dialogueDensity || '丰满'} · 叙事${state.narrationDensity || '标准'} · NPC${state.npcSpotlight || '正常'} · ${routeSummary} · ${state.storyFocus}`;
+    }
+
+    renderSceneGoalState();
+}
+
+function updateRelationStageUi() {
+    const stageEl = document.getElementById('hibiya-rel-stage');
+    const cEl = document.getElementById('hibiya-rel-closeness');
+    const tEl = document.getElementById('hibiya-rel-trust');
+    const rEl = document.getElementById('hibiya-rel-romance');
+    const rangeEl = document.getElementById('hibiya-rel-range-info');
+    const intensityEl = document.getElementById('hibiya-rel-intensity-info');
+    const balanceEl = document.getElementById('hibiya-rel-balance-warning');
+
+    if (!stageEl || !cEl || !tEl || !rEl) return;
+
+    const stage = stageEl.value || '陌生';
+    const c = clamp100(cEl.value);
+    const t = clamp100(tEl.value);
+    const r = clamp100(rEl.value);
+
+    if (rangeEl) rangeEl.textContent = `阶段参考区间：${relationRangeText(stage)}`;
+
+    const texture = buildRelationshipTexture(stage, c, t, r);
+    if (intensityEl) intensityEl.textContent = `当前：${texture.summary} · 亲近${c} / 信任${t} / 恋爱${r}`;
+    if (balanceEl) {
+        const balance = analyzeRelationshipBalance(c, t, r);
+        balanceEl.textContent = `${balance.label}：${balance.text}`;
+        balanceEl.dataset.level = balance.level;
+    }
+}
+
+function applyStageDefaultsToEditor(stage) {
+    const cfg = getStageConfig(stage);
+    document.getElementById('hibiya-rel-closeness').value = cfg.defaults.closeness;
+    document.getElementById('hibiya-rel-trust').value = cfg.defaults.trust;
+    document.getElementById('hibiya-rel-romance').value = cfg.defaults.romance;
+    relationEditorDirty = true;
+    updateRelationStageUi();
+}
+
+function inferStageFromEditorValues() {
+    const c = clamp100(document.getElementById('hibiya-rel-closeness')?.value);
+    const t = clamp100(document.getElementById('hibiya-rel-trust')?.value);
+    const r = clamp100(document.getElementById('hibiya-rel-romance')?.value);
+    const inferred = inferRelationshipStage(c, t, r);
+    const stageEl = document.getElementById('hibiya-rel-stage');
+    if (stageEl && stageEl.value !== inferred) stageEl.value = inferred;
+    relationEditorDirty = true;
+    updateRelationStageUi();
+}
+
+function getCurrentEditorRelation() {
+    const name=document.getElementById('hibiya-rel-char')?.value; if(!name) return null;
+    return {name, closeness:clamp100(document.getElementById('hibiya-rel-closeness')?.value), trust:clamp100(document.getElementById('hibiya-rel-trust')?.value), romance:clamp100(document.getElementById('hibiya-rel-romance')?.value), stage:document.getElementById('hibiya-rel-stage')?.value||'陌生'};
+}
+function getCurrentMvuRelation(name){const stat=getLatestStatData(); const rel=stat?.[`${name}关系`]; if(!rel)return null; return {closeness:clamp100(rel.closeness??0),trust:clamp100(rel.trust??0),romance:clamp100(rel.romance??0),stage:rel.relationship_stage??'陌生'};}
+async function ensureRelationshipSnapshot(name){state.relationshipSnapshots=state.relationshipSnapshots||{}; if(!state.relationshipSnapshots[name]){const cur=getCurrentMvuRelation(name); if(!cur)return false; state.relationshipSnapshots[name]={...cur,savedAt:new Date().toISOString()}; await saveStateToMetadata();} return true;}
+async function writeRelationToMvu(name,rel){return await updateMvu({[`${name}关系.closeness`]:rel.closeness,[`${name}关系.trust`]:rel.trust,[`${name}关系.romance`]:rel.romance,[`${name}关系.relationship_stage`]:rel.stage});}
+async function applyManualRelation({lock}){if(state.relationshipAutopilotPending){notify('关系自动驾驶正在等待结算，先不要同时手动改关系值。','warning');return false;} const rel=getCurrentEditorRelation(); if(!rel)return false; await ensureRelationshipHistoryBaseline(); if(!await ensureRelationshipSnapshot(rel.name)){notify('无法读取当前关系，因此没有建立修改前快照。','error');return false;} if(!await writeRelationToMvu(rel.name,rel))return false; state.relationshipOverrides=state.relationshipOverrides||{}; if(lock)state.relationshipOverrides[rel.name]={closeness:rel.closeness,trust:rel.trust,romance:rel.romance,stage:rel.stage}; else delete state.relationshipOverrides[rel.name]; await captureRelationshipChanges(lock?'导演手动锁定':'导演手动调整'); await saveStateToMetadata(); await applyPersistentPrompt(); relationEditorDirty=false; renderRelationEditor(true); renderRelationshipOverrideState(); renderCurrentStatus(); notify(lock?`${rel.name}已应用修改并锁定。后续自然更新会固定在当前值，直到解除锁定。`:`${rel.name}已应用修改，并从当前值继续自然发展。修改前快照已保留。`,'success'); return true;}
+async function continueNaturalFromCurrent(name){if(state.relationshipAutopilotPending){notify('关系自动驾驶正在等待结算，暂时不能切换关系锁定状态。','warning');return;} if(!name)return; if(state.relationshipOverrides?.[name]){delete state.relationshipOverrides[name]; await saveStateToMetadata(); await applyPersistentPrompt(); renderRelationshipOverrideState(); notify(`${name}已解除锁定。当前关系值保持不变，后续从这里继续自然发展。`,'success');}else notify(`${name}当前没有锁定，本来就在自然发展。`,'info');}
+async function restoreRelationshipSnapshot(name){if(state.relationshipAutopilotPending){notify('关系自动驾驶正在等待结算，暂时不能恢复关系快照。','warning');return;} const snap=state.relationshipSnapshots?.[name]; if(!snap){notify(`${name}没有可恢复的手动修改前快照。`,'warning');return;} await ensureRelationshipHistoryBaseline(); if(!await writeRelationToMvu(name,{closeness:snap.closeness,trust:snap.trust,romance:snap.romance,stage:snap.stage}))return; if(state.relationshipOverrides?.[name])delete state.relationshipOverrides[name]; delete state.relationshipSnapshots[name]; await captureRelationshipChanges('恢复修改前关系'); await saveStateToMetadata(); await applyPersistentPrompt(); relationEditorDirty=false; renderRelationEditor(true); renderRelationshipOverrideState(); renderCurrentStatus(); notify(`${name}已恢复到首次手动修改前：${snap.closeness}/${snap.trust}/${snap.romance}/${snap.stage}。`,'success');}
+async function acceptCurrentAndClearSnapshot(name){if(!name)return; if(state.relationshipSnapshots?.[name]){delete state.relationshipSnapshots[name]; await saveStateToMetadata(); renderRelationshipOverrideState(); notify(`${name}当前关系已接受为新的自然起点，修改前快照已清除。`,'success');}else notify(`${name}当前没有待处理的修改前快照。`,'info');}
+
+function renderRelationshipOverrideState() {
+    const name=document.getElementById('hibiya-rel-char')?.value, el=document.getElementById('hibiya-rel-override-state'); if(!name||!el)return;
+    const locked=state.relationshipOverrides?.[name], snap=state.relationshipSnapshots?.[name];
+    if(locked){el.textContent=`当前：手动锁定 · ${locked.stage} / 亲近${locked.closeness} / 信任${locked.trust} / 恋爱${locked.romance}`+(snap?` · 可恢复修改前快照 ${snap.closeness}/${snap.trust}/${snap.romance}/${snap.stage}`:''); el.classList.add('is-active'); el.classList.remove('is-snapshot'); return;}
+    if(snap){el.textContent=`当前：自然发展（手动推进后） · 修改前快照仍保留：${snap.closeness}/${snap.trust}/${snap.romance}/${snap.stage}`; el.classList.remove('is-active'); el.classList.add('is-snapshot'); return;}
+    el.textContent='当前：自然发展 · 没有手动锁定或待恢复快照'; el.classList.remove('is-active','is-snapshot');
+}
+
+function renderRelationEditor(force = false) {
+    // 用户正在手动编辑时，不允许自动刷新覆盖输入内容。
+    if (relationEditorDirty && !force) return;
+
+    const stat = getLatestStatData();
+    const name = document.getElementById('hibiya-rel-char')?.value;
+    if (!name) return;
+
+    const g = stat?.[`${name}关系`] ?? {};
+
+    document.getElementById('hibiya-rel-closeness').value = Number(g.closeness ?? 0);
+    document.getElementById('hibiya-rel-trust').value = Number(g.trust ?? 0);
+    document.getElementById('hibiya-rel-romance').value = Number(g.romance ?? 0);
+    document.getElementById('hibiya-rel-stage').value = g.relationship_stage ?? '陌生';
+
+    relationEditorDirty = false;
+    renderRelationshipOverrideState();
+    updateRelationStageUi();
+}
+
+function bindUi() {
+    document.getElementById('hibiya-close')?.addEventListener('click', () => setPanelOpen(false));
+
+    document.querySelectorAll('#hibiya-director-root .hibiya-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('#hibiya-director-root .hibiya-tab').forEach(x => x.classList.toggle('is-active', x === btn));
+            document.querySelectorAll('#hibiya-director-root .hibiya-tab-page').forEach(p => p.classList.toggle('is-active', p.dataset.page === tab));
+
+            if (tab === 'current') renderCurrentStatus();
+            if (tab === 'status') renderWorldStatus();
+            if (tab === 'basketball') renderBasketballControl(false);
+
+            // 若用户已经在编辑，不要因为切回导演 Tab 又把输入覆盖掉。
+            if (tab === 'director') {
+                renderHeroinePerspectiveUi();
+                renderRelationEditor(false);
+            }
+        });
+    });
+
+    [
+        'hibiya-edit-match-period',
+        'hibiya-edit-match-clock',
+        'hibiya-edit-hibiya-score',
+        'hibiya-edit-opponent-score',
+        'hibiya-edit-player-points',
+        'hibiya-edit-player-rebounds',
+        'hibiya-edit-player-assists',
+        'hibiya-edit-player-steals',
+        'hibiya-edit-player-blocks',
+        'hibiya-edit-player-turnovers',
+        'hibiya-edit-player-fouls',
+        'hibiya-edit-player-stamina',
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        el?.addEventListener('input', () => { basketballDataDirty = true; });
+        el?.addEventListener('change', () => { basketballDataDirty = true; });
+    });
+
+    [
+        'hibiya-edit-competition-select',
+        'hibiya-edit-competition-custom',
+        'hibiya-edit-round-select',
+        'hibiya-edit-round-custom',
+        'hibiya-edit-opponent-select',
+        'hibiya-edit-opponent-custom',
+        'hibiya-edit-date-mode',
+        'hibiya-edit-next-match-date',
+        'hibiya-edit-time-mode',
+        'hibiya-edit-next-match-time',
+        'hibiya-edit-tournament-status',
+    ].forEach(id => {
+        const el = document.getElementById(id);
+
+        el?.addEventListener('input', () => {
+            basketballTournamentDirty = true;
+            syncTournamentEditorConditionalUi();
+        });
+
+        el?.addEventListener('change', () => {
+            basketballTournamentDirty = true;
+
+            if (id === 'hibiya-edit-competition-select') {
+                resetTournamentEditorForCompetitionSwitch();
+                return;
+            }
+
+            syncTournamentEditorConditionalUi();
+        });
+    });
+
+    [
+        'hibiya-play-form',
+        'hibiya-play-offense',
+        'hibiya-play-defense',
+        'hibiya-play-guaranteed',
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        el?.addEventListener('input', () => { basketballPlayDirty = true; });
+        el?.addEventListener('change', () => { basketballPlayDirty = true; });
+    });
+
+    document.getElementById('hibiya-bball-save-numbers')?.addEventListener('click', async () => {
+        await saveBasketballNumbers();
+    });
+
+    document.getElementById('hibiya-bball-reset-numbers')?.addEventListener('click', () => {
+        resetBasketballDataEditor();
+    });
+
+    document.getElementById('hibiya-bball-run-numbers')?.addEventListener('click', async () => {
+        await runBasketballDataFromSavedFacts();
+    });
+
+    document.getElementById('hibiya-bball-start-match')?.addEventListener('click', async () => {
+        await requestStartBasketballMatch();
+    });
+
+    document.getElementById('hibiya-bball-end-match')?.addEventListener('click', async () => {
+        await requestAutomaticEndBasketballMatch();
+    });
+
+    document.getElementById('hibiya-bball-save-play')?.addEventListener('click', async () => {
+        await saveBasketballPlayPreset();
+    });
+
+    document.getElementById('hibiya-bball-reset-play')?.addEventListener('click', () => {
+        resetBasketballPlayEditor();
+    });
+
+    document.getElementById('hibiya-bball-run-play')?.addEventListener('click', async () => {
+        await runBasketballPlayPreset();
+    });
+
+    document.getElementById('hibiya-bball-open-tournament-editor')?.addEventListener('click', () => {
+        setTournamentEditorOpen(true);
+    });
+
+    document.getElementById('hibiya-bball-cancel-tournament-edit')?.addEventListener('click', () => {
+        cancelTournamentEditor();
+    });
+
+    document.getElementById('hibiya-bball-save-tournament')?.addEventListener('click', async () => {
+        await saveTournamentEditor();
+    });
+
+    document.getElementById('hibiya-bball-auto-opponent')?.addEventListener('click', async () => {
+        await autoDetermineAndLockOpponent();
+    });
+
+    document.getElementById('hibiya-bball-run-tournament-info')?.addEventListener('click', async () => {
+        await runTournamentInfoForPreparation();
+    });
+
+    document.getElementById('hibiya-postgame-stats-mode')?.addEventListener('change', async event => {
+        state.basketballPostgameStatsMode =
+            event.target.value === '自定义'
+                ? '自定义'
+                : '自动生成';
+
+        // 切换模式后必须重新确认，避免旧模式数据直接提交。
+        state.basketballPostgamePreview = null;
+
+        if (state.basketballPostgameStatsMode === '自定义') {
+            const baseline =
+                currentPostgameBaseline(
+                    getBasketballViewState()
+                );
+
+            state.basketballPostgameCustomStats =
+                cloneData(baseline);
+
+            writePostgameCustomStats(
+                baseline
+            );
+        } else {
+            clearPostgameEditorFields();
+        }
+
+        await saveStateToMetadata();
+        renderBasketballControl(true);
+    });
+
+    [
+        'hibiya-postgame-points',
+        'hibiya-postgame-rebounds',
+        'hibiya-postgame-assists',
+        'hibiya-postgame-steals',
+        'hibiya-postgame-blocks',
+        'hibiya-postgame-turnovers',
+        'hibiya-postgame-fouls',
+        'hibiya-postgame-stamina',
+    ].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', () => {
+            markPostgamePreviewDirty();
+
+            // 任何修改都会让已保存状态失效，必须再次保存确认。
+            setControlDisabled(
+                document.getElementById('hibiya-bball-win'),
+                true
+            );
+            setControlDisabled(
+                document.getElementById('hibiya-bball-lose'),
+                true
+            );
+            setControlDisabled(
+                document.getElementById('hibiya-bball-end-match'),
+                true
+            );
+        });
+    });
+
+    document.getElementById('hibiya-postgame-generate')?.addEventListener('click', async () => {
+        await generatePostgameStatsPreview();
+        renderBasketballControl(true);
+    });
+
+    document.getElementById('hibiya-postgame-reset')?.addEventListener('click', async () => {
+        await resetPostgameStatsPreview();
+        renderBasketballControl(true);
+    });
+
+    document.getElementById('hibiya-postgame-save')?.addEventListener('click', async () => {
+        await savePostgameStatsPreview();
+    });
+
+
+    document
+        .getElementById('hibiya-tournament-history-list')
+        ?.addEventListener('click', async event => {
+            const button =
+                event.target.closest(
+                    '[data-tournament-history-edit]'
+                );
+
+            if (!button) return;
+
+            const id =
+                String(
+                    button.getAttribute(
+                        'data-tournament-history-edit'
+                    ) || ''
+                );
+
+            if (!id) return;
+
+            await editTournamentHistory(id);
+        });
+
+    document
+        .getElementById('hibiya-tournament-history-add')
+        ?.addEventListener('click', async () => {
+            await addManualTournamentHistory();
+        });
+
+    document.getElementById('hibiya-bball-win')?.addEventListener('click', async () => {
+        await setBasketballOutcomeTarget('胜');
+    });
+
+    document.getElementById('hibiya-bball-lose')?.addEventListener('click', async () => {
+        await setBasketballOutcomeTarget('负');
+    });
+
+    document.getElementById('hibiya-bball-clear-target')?.addEventListener('click', async () => {
+        await clearBasketballOutcomeTarget('赛果导演目标已清除。');
+    });
+
+    document.getElementById('hibiya-current-refresh')?.addEventListener('click', async () => {
+        await waitForMvu(5000);
+        renderCurrentStatus();
+        notify('当前状态已刷新。', 'success');
+    });
+
+    document.getElementById('hibiya-history-clear')?.addEventListener('click', async () => {
+        state.relationshipHistory = [];
+        await saveStateToMetadata();
+        renderRelationshipHistory();
+        notify('关系变化记录已清空；当前关系基线保留。', 'success');
+    });
+
+    document.getElementById('hibiya-refresh-mvu')?.addEventListener('click', async () => {
+        const ok = await waitForMvu(5000);
+        renderWorldStatus();
+
+        // 用户主动点“刷新数据”视为明确要求丢弃未保存关系输入。
+        relationEditorDirty = false;
+        renderRelationEditor(true);
+
+        notify(ok ? '已直接从 MVU 刷新数据。' : '仍未连接到 Mvu 全局对象。', ok ? 'success' : 'warning');
+
+        // v1.9.3：状态栏“刷新数据”同时刷新已打开/已加载的人物图库。
+        await refreshAllCharacterGalleries({ openOnly: false });
+    });
+
+    document.getElementById('hibiya-clear-one-shot')?.addEventListener('click', async () => {
+        await clearOneShotPrompt();
+        await clearRelationshipAutopilotPending();
+        notify('一次性命令已清除。', 'success');
+    });
+
+    document.getElementById('hibiya-rel-auto-target-mode')?.addEventListener('change', async (event) => {
+        state.relationshipAutopilotTargetMode =
+            event.target.value === 'manual' ? 'manual' : 'auto';
+
+        await saveStateToMetadata();
+        renderRelationshipAutopilotUi();
+    });
+
+    document.getElementById('hibiya-rel-auto-char')?.addEventListener('change', async (event) => {
+        const name = String(event.target.value || '');
+
+        if (HEROINES.includes(name)) {
+            state.relationshipAutopilotCharacter = name;
+            await saveStateToMetadata();
+            renderRelationshipAutopilotUi();
+        }
+    });
+
+    document.getElementById('hibiya-rel-auto-positive-intensity')?.addEventListener('change', async (event) => {
+        const value = String(event.target.value || '');
+
+        state.relationshipAutopilotPositiveIntensity =
+            ['轻微', '明显', '强力'].includes(value) ? value : '明显';
+
+        await saveStateToMetadata();
+        renderRelationshipAutopilotUi();
+    });
+
+    document.getElementById('hibiya-rel-auto-negative-intensity')?.addEventListener('change', async (event) => {
+        const value = String(event.target.value || '');
+
+        state.relationshipAutopilotNegativeIntensity =
+            ['轻微', '明显', '严重'].includes(value) ? value : '明显';
+
+        await saveStateToMetadata();
+        renderRelationshipAutopilotUi();
+    });
+
+    document.getElementById('hibiya-rel-auto-courtship')?.addEventListener('click', async () => {
+        await runRelationshipAutopilot('courtship');
+    });
+
+    document.getElementById('hibiya-rel-auto-decrease')?.addEventListener('click', async () => {
+        await runRelationshipAutopilot('decrease');
+    });
+
+    document.getElementById('hibiya-perspective-char')?.addEventListener('change', () => {
+        // 切换下拉框本身不会立刻改变当前视角；只有点击观察/控制/快速观察时才生效。
+        renderHeroinePerspectiveUi();
+    });
+
+    document.getElementById('hibiya-perspective-observe')?.addEventListener('click', async () => {
+        await enterHeroinePerspective('observe', { generate: true });
+    });
+
+    document.getElementById('hibiya-perspective-control')?.addEventListener('click', async () => {
+        await enterHeroinePerspective('control', { generate: true });
+    });
+
+    document.querySelectorAll('[data-perspective-observe]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            await runQuickHeroineObservation(btn.dataset.perspectiveObserve || 'full');
+        });
+    });
+
+    document.getElementById('hibiya-perspective-run')?.addEventListener('click', async () => {
+        await runHeroinePerspectiveCommand();
+    });
+
+    document.getElementById('hibiya-perspective-exit')?.addEventListener('click', async () => {
+        await exitHeroinePerspective();
+    });
+
+    document.getElementById('hibiya-save-director')?.addEventListener('click', async () => {
+        state.pacing = document.getElementById('hibiya-pacing').value;
+        state.route = document.getElementById('hibiya-route').value;
+        state.routeStrength = document.getElementById('hibiya-route-strength').value;
+        state.storyFocus = document.getElementById('hibiya-story-focus').value;
+
+        state.playerAgency = document.getElementById('hibiya-player-agency').value;
+        state.dialogueDensity = document.getElementById('hibiya-dialogue-density').value;
+        state.narrationDensity = document.getElementById('hibiya-narration-density').value;
+        state.npcSpotlight = document.getElementById('hibiya-npc-spotlight').value;
+
+        await saveStateToMetadata();
+        await applyPersistentPrompt();
+        renderStateToUi();
+        notify('持续导演参数已保存。', 'success');
+    });
+
+    document.querySelectorAll('[data-time]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const target = btn.dataset.time;
+            if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+                notify('请先退出女主幕后视角再进行主线时间快进，避免返回主角时出现时间/地点断层。', 'warning');
+                return;
+            }
+            if (state.sceneActive && !state.sceneClosing) {
+                notify('当前有持续场景锁定。时间快进会与持续场景冲突，请先点“结束当前场景并生成”。', 'warning');
+                return;
+            }
+            await executeOneShot(
+                `将当前剧情自然推进到“${target}”。中间没有重要内容的课堂、通勤、等待或重复活动可以概述或跳过；既定重要约定、事件与角色行动必须保留。`,
+                true
+            );
+        });
+    });
+
+    document.getElementById('hibiya-run-custom-time')?.addEventListener('click', async () => {
+        const date = document.getElementById('hibiya-custom-date').value;
+        const time = document.getElementById('hibiya-custom-time').value;
+
+        if (!date && !time) {
+            notify('至少选择日期或时间。', 'warning');
+            return;
+        }
+
+        if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+            notify('请先退出女主幕后视角再指定主线日期/时间，避免返回主角时出现时间线断层。', 'warning');
+            return;
+        }
+        if (state.sceneActive && !state.sceneClosing) {
+            notify('当前有持续场景锁定。指定日期/时间会与持续场景冲突，请先结束当前场景。', 'warning');
+            return;
+        }
+
+        const target = [date, time].filter(Boolean).join(' ');
+        await executeOneShot(
+            `将剧情自然推进到 ${target}。如果目标早于当前剧情时间，不得倒退；无重要内容的中间过程可以压缩，但不得破坏既定时间线。`,
+            true
+        );
+    });
+
+    document.getElementById('hibiya-run-encounter')?.addEventListener('click', async () => {
+        const name = document.getElementById('hibiya-encounter-char').value;
+        const mode = document.getElementById('hibiya-encounter-mode').value;
+
+        if ((state.heroinePerspectiveMode || 'protagonist') !== 'protagonist') {
+            notify('“安排人物互动”属于陈予哲主线功能。请先退出女主幕后视角，避免把幕后场景误当成主角当前地点。', 'warning');
+            return;
+        }
+
+        if (blockIfPersistentSceneWouldBeAbandoned(name)) {
+            notify(`当前有持续场景正在锁定，而${name}不在该场景中。为避免“安排人物互动”强行跳出当前场景，请先结束持续场景。`, 'warning');
+            return;
+        }
+
+        const instruction = mode === '自然'
+            ? `【人物互动目标：${name}】从上一幕已经发生的终点继续，接下来优先创造陈予哲与${name}发生直接互动的合理机会。若${name}刚刚已经离场，不得把她重新当成还在原地；必须通过当场合理追上、已有联系方式、明确的稍后转场或下一次自然交集重新建立互动。若双方尚未认识，可以利用同班、社团、公开活动等本来存在的结构性交集完成自然初遇，但陈予哲在被介绍前不得凭空知道她是谁。不得为了“搭桥”新造有姓名、有连续对白或高存在感的临时NPC；无关同学、店员、路人只作为背景概括。进入互动后，镜头主要留给陈予哲与${name}，按双方真实关系和性格演绎，不保证关系进展。`
+            : `【强制人物互动目标：${name}】本轮必须在不推翻上一幕终点的前提下，尽快向前建立陈予哲与${name}的直接互动。若目标刚刚离场，强制代表“尽快重新接触”，不是把她复位到原地；必须明确写出追上、联系、稍后主动寻找或合理转场。若双方尚未认识，可以借已有班级/社团/校园公开结构建立第一次接触，但陈予哲不能提前知道角色卡信息。无重要内容的课堂、走路、等待可压缩；禁止新造“坂口式”桥接NPC、临时朋友、搭话同学或连续说话的店员。除非已有重要人物本来就在场且必须参与，否则主要活跃人物应只有陈予哲与${name}。不得修改既定重要事实。`;
+
+        await executeOneShot(instruction, true, { source: 'characterEncounter' });
+    });
+
+    // v1.7 双向联动：
+    // 手动改三个数值 -> 自动反推阶段；
+    // 手动选阶段 -> 自动填入该阶段基准值。
+    ['hibiya-rel-closeness', 'hibiya-rel-trust', 'hibiya-rel-romance'].forEach(id => {
+        const el = document.getElementById(id);
+        el?.addEventListener('input', () => {
+            relationEditorDirty = true;
+            inferStageFromEditorValues();
+        });
+        el?.addEventListener('change', () => {
+            relationEditorDirty = true;
+            inferStageFromEditorValues();
+        });
+    });
+
+    document.getElementById('hibiya-rel-stage')?.addEventListener('change', (event) => {
+        applyStageDefaultsToEditor(event.target.value);
+    });
+
+    // 切换角色 = 放弃当前未保存编辑，读取新角色真实 MVU 值。
+    document.getElementById('hibiya-rel-char')?.addEventListener('change', () => {
+        relationEditorDirty = false;
+        renderRelationEditor(true);
+        renderRelationshipOverrideState();
+    });
+
+    // 明确点击“重新读取 MVU”才允许覆盖当前输入。
+    document.getElementById('hibiya-rel-reload')?.addEventListener('click', () => {
+        relationEditorDirty = false;
+        renderRelationEditor(true);
+        notify('已重新读取最新 MVU；未保存的输入已放弃。', 'success');
+    });
+
+    document.getElementById('hibiya-rel-apply-natural')?.addEventListener('click', async () => { await applyManualRelation({lock:false}); });
+    document.getElementById('hibiya-rel-apply-lock')?.addEventListener('click', async () => { await applyManualRelation({lock:true}); });
+    document.getElementById('hibiya-rel-unlock')?.addEventListener('click', async () => { await continueNaturalFromCurrent(document.getElementById('hibiya-rel-char')?.value); });
+    document.getElementById('hibiya-rel-restore-snapshot')?.addEventListener('click', async () => { await restoreRelationshipSnapshot(document.getElementById('hibiya-rel-char')?.value); });
+    document.getElementById('hibiya-rel-accept-snapshot')?.addEventListener('click', async () => { await acceptCurrentAndClearSnapshot(document.getElementById('hibiya-rel-char')?.value); });
+
+    document.getElementById('hibiya-start-scene')?.addEventListener('click', async () => {
+        await startPersistentSceneGoal();
+    });
+
+    document.getElementById('hibiya-end-scene')?.addEventListener('click', async () => {
+        await requestEndCurrentScene();
+    });
+
+    document.getElementById('hibiya-reset-director')?.addEventListener('click', async () => {
+        const keepOverrides = cloneData(state.relationshipOverrides || {});
+        const keepSnapshots = cloneData(state.relationshipSnapshots || {});
+        const keepScene = {
+            sceneGoal: state.sceneGoal || '',
+            sceneActive: !!state.sceneActive,
+            sceneClosing: !!state.sceneClosing,
+            sceneStartedAt: state.sceneStartedAt || null,
+        };
+        const keepPerspective = {
+            heroinePerspectiveMode: state.heroinePerspectiveMode || 'protagonist',
+            heroinePerspectiveCharacter: state.heroinePerspectiveCharacter || '',
+            heroinePerspectiveLastFocus: state.heroinePerspectiveLastFocus || '',
+        };
+
+        const keepGameStartBaselineApplied = !!state.gameStartBaselineApplied;
+
+        const keepRelationshipAutopilot = {
+            relationshipAutopilotTargetMode: state.relationshipAutopilotTargetMode || 'auto',
+            relationshipAutopilotCharacter: state.relationshipAutopilotCharacter || '藤原千夏',
+            relationshipAutopilotPositiveIntensity: state.relationshipAutopilotPositiveIntensity || '明显',
+            relationshipAutopilotNegativeIntensity: state.relationshipAutopilotNegativeIntensity || '明显',
+            relationshipAutopilotPending: null,
+            relationshipAutopilotLastResult: state.relationshipAutopilotLastResult || null,
+        };
+
+        state = {
+            ...DEFAULT_STATE,
+            ...keepScene,
+            ...keepPerspective,
+            gameStartBaselineApplied: keepGameStartBaselineApplied,
+            ...keepRelationshipAutopilot,
+            relationshipOverrides: keepOverrides,
+            relationshipSnapshots: keepSnapshots,
+        };
+
+        await saveStateToMetadata();
+        await applyPersistentPrompt();
+        renderStateToUi();
+        notify('持续导演参数已恢复默认；当前场景与关系手动状态保持不变。', 'success');
+    });
+
+    window.addEventListener('resize', () => {
+        const fab = document.getElementById('hibiya-fab');
+        if (fab) {
+            const r = fab.getBoundingClientRect();
+            setFabPosition(r.left, r.top, true);
+        }
+        if (panelOpen) positionPanelNearFab();
+    });
+}
+
+async function reapplyRelationshipOverridesToLatestMvu() {
+    const entries = Object.entries(state.relationshipOverrides || {});
+    if (!entries.length) return false;
+
+    const variables = getLatestMvuData();
+    if (!variables?.stat_data) return false;
+
+    const next = cloneData(variables);
+    let changed = false;
+
+    for (const [name, rel] of entries) {
+        const base = `${name}关系`;
+        const current = next.stat_data?.[base] || {};
+
+        if (Number(current.closeness) !== Number(rel.closeness)) {
+            setPath(next.stat_data, `${base}.closeness`, rel.closeness);
+            changed = true;
+        }
+        if (Number(current.trust) !== Number(rel.trust)) {
+            setPath(next.stat_data, `${base}.trust`, rel.trust);
+            changed = true;
+        }
+        if (Number(current.romance) !== Number(rel.romance)) {
+            setPath(next.stat_data, `${base}.romance`, rel.romance);
+            changed = true;
+        }
+        if (String(current.relationship_stage ?? '') !== String(rel.stage)) {
+            setPath(next.stat_data, `${base}.relationship_stage`, rel.stage);
+            changed = true;
+        }
+    }
+
+    if (!changed) return false;
+
+    try {
+        await replaceLatestMvuData(next);
+        renderWorldStatus();
+        renderRelationEditor(false);
+        return true;
+    } catch (error) {
+        console.warn(`[${EXT}] reapply relationship overrides failed`, error);
+        return false;
+    }
+}
+
+function bindSillyTavernEvents() {
+    const context = ctx();
+    const events = context?.eventTypes;
+    const source = context?.eventSource;
+
+    if (!events || !source?.on) return;
+
+    const runPostGenerationRefresh = async (historySource = '自然剧情') => {
+        await ensureGameStartWorldTimeBaseline();
+        await reapplyRelationshipOverridesToLatestMvu();
+
+        // 锁定值若被重新写回，先完成写回，再比较最终有效关系。
+        await captureRelationshipChanges(historySource);
+
+        await syncBasketballOutcomeTarget();
+        await reconcileBasketballLifecycle();
+        await reconcileAuthoritativeBasketballLedger();
+        await applyPersistentPrompt();
+        renderCurrentStatus();
+        renderWorldStatus();
+        renderBasketballControl(false);
+        renderRelationEditor(false);
+        renderHeroinePerspectiveUi();
+        renderRelationshipAutopilotUi();
+    };
+
+    const refreshSoon = (historySource = '自然剧情') => {
+        // 不同MVU版本的变量更新完成时间不同，做三次幂等重检。
+        [220, 700, 1400].forEach(delay => {
+            setTimeout(() => runPostGenerationRefresh(historySource), delay);
+        });
+    };
+
+    if (events.CHAT_CHANGED) source.on(events.CHAT_CHANGED, async () => {
+        readStateFromMetadata();
+        await applyPersistentPrompt();
+        renderStateToUi();
+
+        // 切换聊天是新的数据源，明确清除编辑脏状态。
+        relationEditorDirty = false;
+
+        setTimeout(async () => {
+            // 新聊天先校准正式游戏起点；已有进度不会被回退。
+            await ensureGameStartWorldTimeBaseline();
+            // 切换聊天时只同步比较基线，不把不同聊天之间的数值差异记为剧情变化。
+            await syncRelationshipHistoryBaselineWithoutLog();
+            await syncBasketballOutcomeTarget();
+            await applyPersistentPrompt();
+            renderCurrentStatus();
+            renderWorldStatus();
+            renderBasketballControl(true);
+            renderRelationEditor(true);
+        }, 250);
+    });
+
+    if (events.MESSAGE_RECEIVED) source.on(events.MESSAGE_RECEIVED, () => {
+        refreshSoon(relationshipAutopilotHistorySource());
+
+        // 女主幕后镜头返回主角后的第一条主线回复已经生成，主角终点锁完成交接后即可清除。
+        if ((state.heroinePerspectiveMode || 'protagonist') === 'protagonist' && state.heroinePerspectiveReturnAnchor) {
+            setTimeout(async () => {
+                state.heroinePerspectiveReturnAnchor = null;
+                await saveStateToMetadata();
+                await applyPersistentPrompt();
+            }, 1500);
+        }
+
+        if (oneShotArmed) {
+            setTimeout(() => clearOneShotPrompt(), 1200);
+        }
+
+        if (state.relationshipAutopilotPending) {
+            scheduleRelationshipAutopilotFinalize();
+        }
+
+        // 某些版本MESSAGE_RECEIVED比GENERATION_ENDED更稳定，作为收束状态清理的备用触发。
+        if (state.sceneActive && state.sceneClosing) {
+            setTimeout(() => finalizeSceneCloseAfterGeneration(), 700);
+        }
+    });
+
+    if (events.MESSAGE_SWIPED) source.on(events.MESSAGE_SWIPED, () => {
+        // 切换候选回复可能切到另一份MVU状态，不记作新的剧情关系变化。
+        setTimeout(async () => {
+            await reapplyRelationshipOverridesToLatestMvu();
+            await syncRelationshipHistoryBaselineWithoutLog();
+            await syncBasketballOutcomeTarget();
+            await applyPersistentPrompt();
+            renderCurrentStatus();
+            renderWorldStatus();
+            renderBasketballControl(true);
+            renderRelationEditor(false);
+        }, 350);
+    });
+
+    if (events.GENERATION_ENDED) source.on(events.GENERATION_ENDED, async () => {
+        await finalizeSceneCloseAfterGeneration();
+
+        const historySource = relationshipAutopilotHistorySource();
+
+        if (oneShotArmed) {
+            await clearOneShotPrompt();
+        }
+
+        refreshSoon(historySource);
+
+        if (state.relationshipAutopilotPending) {
+            scheduleRelationshipAutopilotFinalize();
+        }
+    });
+}
+
+async function init() {
+    try {
+        createUi();
+        readStateFromMetadata();
+        renderStateToUi();
+        await applyPersistentPrompt();
+        bindSillyTavernEvents();
+
+        await waitForMvu(15000);
+        await ensureGameStartWorldTimeBaseline();
+        await ensureRelationshipHistoryBaseline();
+        await reconcileAuthoritativeBasketballLedger();
+        renderCurrentStatus();
+        renderWorldStatus();
+        renderBasketballControl(true);
+        relationEditorDirty = false;
+        renderRelationEditor(true);
+        renderRelationshipOverrideState();
+        startMvuRefreshLoop();
+
+        console.info(`[${EXT}] v3.7.5 loaded; MVU direct mode = ${mvuReady}; game start = ${GAME_START_WORLD.date} ${GAME_START_WORLD.time}; heroine perspective = ${state.heroinePerspectiveMode}`);
+    } catch (e) {
+        console.error(`[${EXT}] init failed`, e);
+        notify(`初始化失败：${e?.message ?? e}`, 'error');
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+    init();
+}
+
+})();
