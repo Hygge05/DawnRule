@@ -2,6 +2,12 @@
 
 面向 SillyTavern / TauriTavern 的日比谷校园篮球角色扮演扩展。仓库保留原始发布包、可阅读源码及配套规则，用于复现不同阶段的控制台。
 
+## 交互演示
+
+[独立网页演示（HTML）](preview/index.html) · [在线演示（启用 GitHub Pages 后可访问）](https://hygge05.github.io/Hibiya-Floating-Panel/preview/)
+
+下载 `preview/index.html` 后直接使用浏览器打开。演示使用 v3.10.23 原版界面及本地模拟存档；无需酒馆或模型 API。地图瓦片和人物图片依赖网络，实际剧情生成与模型驱动的比赛结算不在独立演示范围内。
+
 ## 选择版本
 
 | 版本 | 定位 | 安装目录 |
