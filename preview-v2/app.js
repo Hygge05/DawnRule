@@ -80,7 +80,7 @@ function addMinutes(min){
   if(total>=12*60 && total<18*60) state.world.daylight='下午';
 }
 function setFocus(name){state.focus=name;}
-function log(tag,text){state.logs.unshift({tag,text}); state.logs=state.logs.slice(0,28); renderLogs();}
+function log(tag,text){sessionRevision++;state.logs.unshift({tag,text}); state.logs=state.logs.slice(0,28); renderLogs();}
 function story(role,name,text){state.story.push({role,name,text}); state.story=state.story.slice(-18); renderStory();}
 function updateStageBadge(text){state.sceneBadge=text; $('#sceneBadge').textContent=text;}
 function relationship(name){return state.relationships.find(x=>x.name===name);}
@@ -92,7 +92,12 @@ function renderNav(){
 function renderStory(){
   $('#storyFeed').innerHTML = state.story.map(msg=>`<div class="msg ${msg.role==='user'?'user':'system'}"><span class="name">${esc(msg.name)}</span>${esc(msg.text)}</div>`).join('');
   const feed = $('#storyFeed'); feed.scrollTop = feed.scrollHeight;
-  $('#choiceGrid').innerHTML = state.choices.map(c=>`<button class="inline-btn" data-choice="${esc(c.key)}"><strong>${esc(c.title)}</strong>${esc(c.desc)}</button>`).join('');
+  const grid=$('#choiceGrid');
+  grid.replaceChildren(...state.choices.map(c=>{
+    const button=document.createElement('button'),title=document.createElement('strong');
+    button.className='inline-btn';button.dataset.choice=c.key;title.textContent=c.title;
+    button.append(title,c.desc);return button;
+  }));
 }
 function renderHeader(){
   $('#heroClock').textContent = `${state.world.date} · ${state.world.time}`;
@@ -167,9 +172,37 @@ function renderSection(){
   $('#sectionHint').textContent = currentSection;
   renderNav();
 }
-function renderAll(){renderNav();renderStory();renderHeader();renderLogs();renderRelations();renderRoutes();renderTodos();renderSection(); $('#inspectorMode').textContent = overlayOpen?'Drawer Open':'Preview Ready';}
-
-function setSection(id){currentSection=id; renderSection();}
+function renderPanel(){
+  switch(currentSection){
+    case 'map':renderRoutes();break;
+    case 'basketball':renderBasket();break;
+    case 'relations':renderRelations();break;
+    case 'todo':renderTodos();break;
+    case 'tests':renderTests();break;
+    case 'studio':studioLibrary();break;
+    case 'narrative':nsRender();break;
+    case 'characters':csRender();break;
+    case 'consistency':clRender();break;
+    case 'benchmark':bmRender();break;
+  }
+}
+function renderAll(){
+  renderStory();renderHeader();renderLogs();renderPack();renderSection();renderPanel();uiApply();
+  $('#inspectorMode').textContent=overlayOpen?'Drawer Open':'Preview Ready';
+}
+function setSection(id){
+  if(!packEnabled(id))return;
+  currentSection=id;renderSection();renderPanel();uiApply();
+  const active=document.querySelector('.section-frame.active');
+  if(active?.parentElement)active.parentElement.scrollTop=0;
+  if(atlasViewer)atlasViewer.useDefaultRenderLoop=id==='map';
+  if(id==='map'){
+    atlasShow();
+    requestAnimationFrame(()=>{if(atlasViewer&&!atlasViewer.isDestroyed()){atlasViewer.resize();atlasViewer.scene.requestRender();}else if(atlasMode==='online')atlasStart();});
+  }
+  if(id==='characters')csRender(true);
+  if(id==='narrative')nsStatus(blockedStorage.get(nsKey())||saveWarnings.get(activePackId)||pack().title+' · '+nsTree().nodes.length+' / '+NS_MAX+' 节点');
+}
 let drawerTrigger=null;
 function openOverlay(show=true){
   const drawer=$('#overlay');
@@ -335,7 +368,7 @@ function startGame(){const old=state.basketball;if(old.active)return false;state
 function playGame(kind){const b=state.basketball;if(!b.active||b.seconds<=0)return false;const acts={score2:[2,0,2,0,0,0,0,0,24,'两分命中'],score3:[3,0,3,0,0,0,0,0,22,'三分命中'],assistPlay:[2,0,0,0,1,0,0,0,24,'助攻队友得分'],opponentScore:[0,2,0,0,0,0,0,0,24,'对方得分'],rebound:[0,0,0,1,0,0,0,0,12,'篮板'],steal:[0,0,0,0,0,1,0,0,10,'抢断'],block:[0,0,0,0,0,0,1,0,10,'封盖'],foul:[0,0,0,0,0,0,0,1,5,'犯规']};const a=acts[kind];if(!a)return false;['hibiya','opp','pts','reb','ast','stl','blk','fouls'].forEach((k,i)=>b[k]+=a[i]);b.seconds=Math.max(0,b.seconds-a[8]);gameClock(b);state.player.stamina=Math.max(0,state.player.stamina-1);log('BALL',`${a[9]} · ${b.hibiya}:${b.opp} / ${b.clock}`);return true;}
 function advancePeriod(){const b=state.basketball;if(!b.active)return false;if(b.quarter>=4&&b.hibiya!==b.opp)return false;b.periodScores.push({quarter:b.quarter,hibiya:b.hibiya,opp:b.opp});b.quarter++;b.seconds=b.quarter<=4?600:300;gameClock(b);log('BALL','进入 '+periodName(b.quarter)+'（演示跳过本节剩余时间）');return true;}
 function endGame(){const b=state.basketball;if(!b.active||b.quarter<4||b.hibiya===b.opp)return false;b.periodScores.push({quarter:b.quarter,hibiya:b.hibiya,opp:b.opp});b.active=false;b.status='已结束';b.seconds=0;gameClock(b);const win=b.hibiya>b.opp;state.history.unshift({...copy(b),date:state.world.date,win});state.sceneBadge='终场';state.nextEvent=win?'下一轮待安排':'本赛事结束';log('BALL',`终场 ${b.hibiya}:${b.opp} · ${win?'胜':'负'} · 已归档`);story('system','SYSTEM',`终场哨响，日比谷 ${b.hibiya}:${b.opp} ${win?'获胜':'落败'}。`);return true;}
-function renderBasket(){const b=state.basketball;$('#periods').innerHTML=Array.from({length:Math.max(4,b.quarter)},(_,i)=>`<div class="period ${b.quarter===i+1?'on':''}">${periodName(i+1)}</div>`).join('');$('#foulCount').textContent=b.fouls;$('#courtStamina').textContent=state.player.stamina;$('#matchLabel').textContent=`${b.competition} / ${b.round}`;$('#ballHistory').innerHTML=state.history.map(h=>`<div class="history-entry"><div>${esc(h.opponent)} · ${h.win?'胜':'负'}<small>${h.date} · ${esc(h.round)} · ${h.pts}/${h.reb}/${h.ast}/${h.stl}/${h.blk}</small></div><strong>${h.hibiya}:${h.opp}</strong></div>`).join('')||'<div class="empty">完成比赛后自动归档。</div>';const n=state.history.length;$('#avgStats').textContent=n?['pts','reb','ast','stl','blk'].map(k=>(state.history.reduce((sum,h)=>sum+h[k],0)/n).toFixed(1)).join(' / '):'—';$$('[data-ball]').forEach(el=>{const a=el.dataset.ball;el.disabled=a==='startMatch'?b.active:a==='finishMatch'?(!b.active||b.quarter<4||b.hibiya===b.opp):a==='advanceQuarter'?(!b.active||(b.quarter>=4&&b.hibiya!==b.opp)):!b.active||b.seconds<=0;});}
+function renderBasket(){const b=state.basketball;$('#periods').innerHTML=Array.from({length:Math.max(4,b.quarter)},(_,i)=>`<div class="period ${b.quarter===i+1?'on':''}">${periodName(i+1)}</div>`).join('');$('#foulCount').textContent=b.fouls;$('#courtStamina').textContent=state.player.stamina;$('#matchLabel').textContent=`${b.competition} / ${b.round}`;$('#ballHistory').innerHTML=state.history.slice(0,50).map(h=>`<div class="history-entry"><div>${esc(h.opponent)} · ${h.win?'胜':'负'}<small>${h.date} · ${esc(h.round)} · ${h.pts}/${h.reb}/${h.ast}/${h.stl}/${h.blk}</small></div><strong>${h.hibiya}:${h.opp}</strong></div>`).join('')||'<div class="empty">完成比赛后自动归档。</div>';const n=state.history.length;$('#avgStats').textContent=n?['pts','reb','ast','stl','blk'].map(k=>(state.history.reduce((sum,h)=>sum+h[k],0)/n).toFixed(1)).join(' / '):'—';$$('[data-ball]').forEach(el=>{const a=el.dataset.ball;el.disabled=a==='startMatch'?b.active:a==='finishMatch'?(!b.active||b.quarter<4||b.hibiya===b.opp):a==='advanceQuarter'?(!b.active||(b.quarter>=4&&b.hibiya!==b.opp)):!b.active||b.seconds<=0;});}
 function matchAction(a){const ok=a==='startMatch'?startGame():a==='finishMatch'?endGame():a==='advanceQuarter'?advancePeriod():playGame(a);if(!ok)log('WARN','当前比赛状态不允许该操作。');renderAll();return ok;}
 function estimate(from,to,mode='walk'){return HibiyaEngine.estimateTravel(from,to,mode);}
 travelTo=function(id,mode=transport){const loc=spot(id);if(!loc)return false;const from=here(),minutes=estimate(from,loc,mode);addMinutes(minutes);state.world.locationId=loc.id;state.world.location=loc.name;state.world.scene='抵达 '+loc.name;state.lastTravel=`${from.name} → ${loc.name} · ${minutes} min`;state.sceneBadge='路线移动';story('system','SYSTEM',`经过 ${minutes} 分钟（${MODES[mode].name}，演示估算），抵达 ${loc.name}。`);log('MAP',state.lastTravel);selectedPlace=loc.id;camera.center=loc;renderAll();return true;};
@@ -362,12 +395,10 @@ const cases=[
 let testing=false,results={},assertions=0,checks=[],beforeTest=null;
 function check(condition,label){assertions++;checks.push((condition?'PASS ':'FAIL ')+label);if(!condition)throw Error(label);}
 function renderTests(){const passed=Object.values(results).filter(r=>r.status==='pass').length,failed=Object.values(results).filter(r=>r.status==='fail').length;$('#testTotal').textContent=`${passed}/${cases.length}`;$('#testFail').textContent=`${failed} FAIL`;$('#testProgress').style.width=passed/cases.length*100+'%';$('#testCases').innerHTML=cases.map(t=>{const r=results[t.id]||{status:'idle',details:''};return `<div class="test-card"><div><h4>${esc(t.title)}</h4><p>${esc(t.desc)}</p></div><div><div class="test-status ${r.status}">${({pass:'PASS',fail:'FAIL',running:'RUNNING',idle:'NOT RUN'})[r.status]}</div><button class="ghost-btn" data-test="${t.id}" ${testing?'disabled':''}>运行</button></div>${r.details?`<div data-detail>${esc(r.details)}</div>`:''}</div>`;}).join('');$('#runAllTests').disabled=testing;$('#testOutput').textContent=Object.entries(results).map(([id,r])=>`${id.toUpperCase()} / ${r.status.toUpperCase()}\n${r.checks?.join('\n')||''}`).join('\n\n')||'测试未运行。所有断言针对独立模拟器，不代表原版酒馆扩展通过。';}
-async function runTests(ids){if(testing)return;testing=true;beforeTest=copy(state);const previous={selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera:copy(camera)};setSection('tests');try{for(const c of cases.filter(c=>ids.includes(c.id))){state=fresh();results[c.id]={status:'running',details:'正在检查'};assertions=0;checks=[];renderTests();await wait(60);try{await c.run();results[c.id]={status:'pass',details:`${assertions} 项断言通过`,checks:[...checks]};}catch(e){results[c.id]={status:'fail',details:String(e.message||e),checks:[...checks]};}renderTests();}}finally{state=beforeTest;({selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera}=previous);testing=false;beforeTest=null;renderAll();log('TEST','测试完成，原演示存档已恢复。');}}
+async function runCases(ids){if(testing)return;testing=true;beforeTest=copy(state);const previous={selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera:copy(camera)};setSection('tests');try{for(const c of cases.filter(c=>ids.includes(c.id))){state=fresh();results[c.id]={status:'running',details:'正在检查'};assertions=0;checks=[];renderTests();await wait(60);try{await c.run();results[c.id]={status:'pass',details:`${assertions} 项断言通过`,checks:[...checks]};}catch(e){results[c.id]={status:'fail',details:String(e.message||e),checks:[...checks]};}renderTests();}}finally{state=beforeTest;({selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera}=previous);testing=false;beforeTest=null;renderAll();log('TEST','测试完成，原演示存档已恢复。');}}
 function completeTodo(id){const t=state.todos.find(x=>x.id===id);if(!t||t.done)return false;t.done=true;if(t.title.includes('图书'))changeRelation('藤原千夏',{close:2,trust:1},'归还图书');log('TODO',`待办完成：${t.title}`);return true;}
 const SAVE_KEY='hibiya-preview-21';function decodeSave(raw){const s=JSON.parse(raw);if(!s||!s.world||!s.basketball||!Array.isArray(s.relationships)||!Array.isArray(s.history)||!Array.isArray(s.relationHistory)||!Array.isArray(s.todos)||!Array.isArray(s.logs)||!Array.isArray(s.story)||!Array.isArray(s.choices)||!s.director||!s.player||!Number.isFinite(absoluteMinutes(s.world)))throw Error('无效的演示存档');return s;}
 const baseAction=runAction;runAction=async function(a){if(['startMatch','score2','assistPlay','advanceQuarter','finishMatch'].includes(a))return matchAction(a);if(a==='reset'){state=fresh();selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();currentSection='stage';openOverlay(false);renderAll();return;}if(a==='matchPrep'){travelTo('gym','walk');state.world.scene='赛前热身';setSection('basketball');renderAll();return;}if(a==='sunsetJump'){const mins=18*60+10-parseTime(state.world.time);addMinutes(mins>=0?mins:mins+1440);state.world.scene=activePackId==='hibiya'?'傍晚时段的校园收束':'傍晚时段';log('TIME','推进至下一次 18:10');renderAll();return;}if(a==='saveLocal'){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));log('SAVE','本地存档已保存。')}catch(e){log('WARN','浏览器不允许本地存档。')}return;}if(a==='loadLocal'){try{state=decodeSave(localStorage.getItem(SAVE_KEY)||'{}');selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();renderAll();log('SAVE','本地存档已恢复。')}catch(e){log('WARN','没有可用存档。')}return;}return baseAction(a);};
-const baseRender=renderAll;renderAll=function(){baseRender();renderBasket();renderTests();};
-const baseSection=setSection;setSection=function(id){baseSection(id);const active=document.querySelector('.section-frame.active');if(active?.parentElement)active.parentElement.scrollTop=0;if(id==='map')renderRoutes();};
 function bindUpgrade(){document.addEventListener('click',e=>{const action=e.target.closest('[data-person],[data-social],[data-pin],[data-ball],[data-test],#runAllTests,#goDestination,[data-map],[data-done]');if(!action)return;e.preventDefault();e.stopImmediatePropagation();if(testing)return;if(action.dataset.person){selectedPerson=action.dataset.person;renderRelations();}else if(action.dataset.social){socialEvent(action.dataset.social);}else if(action.dataset.pin){if(!mapDragged)selectPlace(action.dataset.pin);}else if(action.dataset.ball){matchAction(action.dataset.ball);}else if(action.dataset.test){runTests([action.dataset.test]);}else if(action.id==='runAllTests'){runTests(cases.map(c=>c.id));}else if(action.id==='goDestination'){travelTo(selectedPlace);}else if(action.dataset.done){completeTodo(action.dataset.done);renderAll();}else if(action.dataset.map){const k=action.dataset.map;if(k==='rotateL')camera.bearing-=25;if(k==='rotateR')camera.bearing+=25;if(k==='zoomIn')camera.zoom=Math.min(7,camera.zoom*1.25);if(k==='zoomOut')camera.zoom=Math.max(.16,camera.zoom/1.25);if(k==='flat')camera.pitch=camera.pitch===0?54:0;if(k==='home'){camera.center=here();camera.zoom=1.4;camera.bearing=-24;camera.pitch=54;}mapSvg();}},true);
 // Protect the isolated test fixture from concurrent user actions.
 document.addEventListener('click',e=>{if(testing){e.preventDefault();e.stopImmediatePropagation();}},true);window.addEventListener('keydown',e=>{if(testing||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){e.stopImmediatePropagation();return;}const p=e.target.closest?.('[data-pin]');if(p&&['Enter',' '].includes(e.key)){e.preventDefault();selectPlace(p.dataset.pin);}},true);
@@ -501,8 +532,6 @@ const atlasTravelOriginal=travelTo;
 travelTo=function(id,mode=transport){const result=atlasTravelOriginal(id,mode);if(result&&currentSection==='map')atlasFocus(true);return result;};
 const atlasRenderSectionOriginal=renderSection;
 renderSection=function(){atlasRenderSectionOriginal();document.body.classList.toggle('atlas-expanded',currentSection==='map'&&atlasExpanded);};
-const atlasSectionOriginal=setSection;
-setSection=function(id){atlasSectionOriginal(id);if(atlasViewer)atlasViewer.useDefaultRenderLoop=id==='map';if(id==='map'){atlasShow();requestAnimationFrame(()=>{if(atlasViewer&&!atlasViewer.isDestroyed()){atlasViewer.resize();atlasViewer.scene.requestRender();}else if(atlasMode==='online')atlasStart();});}};
 function atlasControls(){
   $('#plateauOnline').addEventListener('click',()=>atlasSwitch('online'));
   $('#plateauOffline').addEventListener('click',()=>atlasSwitch('offline'));
@@ -534,7 +563,7 @@ let modelSession=null,modelPending=null,modelBusy=false,modelAbort=null,modelAud
 function modelLog(message){modelAudit.unshift(message);modelAudit=modelAudit.slice(0,12);$('#modelAudit').textContent=modelAudit.join('\n\n');}
 function modelStatus(message){$('#modelStatus').textContent=message;}
 function modelProvider(){return $('#modelProvider').value;}
-let sessionRevision=0;
+let sessionRevision=0,actionRevision=0;
 function modelSnapshot(s=state){return sessionRevision+'|'+JSON.stringify({packId:activePackId,world:s.world,player:s.player,focus:s.focus,director:s.director,relationships:s.relationships,basketball:s.basketball,todos:s.todos,history:s.history,relationHistory:s.relationHistory,story:s.story});}
 function modelPrompt(action,s,baseline=false){
   const p=pack(), cast=csContext(s,p);
@@ -577,11 +606,11 @@ async function modelGenerate(probe=false){
   if(modelBusy||testing)return;
   const p=modelProvider(),action=$('#modelAction').value.trim();
   if(!probe&&!action){modelStatus('请先输入行动');return;}
-  modelResetReview();modelBusy=true;modelRefresh();const snap=modelSnapshot();
+  modelResetReview();modelBusy=true;modelRefresh();const snap=modelSnapshot(),draft=actionRevision;
   try{
     modelStatus(probe?'正在测试真实模型请求…':'正在生成并校验…');
     const raw=p==='demo'?modelFixture(action,state):await modelRequest(modelPrompt(probe?'保持原场景，返回一个零变化的测试结果。':action,state));
-    if((!probe&&$('#modelAction').value.trim()!==action)||modelSnapshot()!==snap||testing)throw Error('请求期间世界状态已改变，结果已丢弃');
+    if((!probe&&(draft!==actionRevision||$('#modelAction').value.trim()!==action))||modelSnapshot()!==snap||testing)throw Error('请求期间世界状态已改变，结果已丢弃');
     const data=modelValidate(raw,state);
     if(probe){modelLog(MODEL_NAMES[p]+' · 实际请求返回有效结构；未写入世界');modelStatus('真实模型请求通过 · 不代表正文语义完全正确');return;}
     modelPending={action,data,snap,provider:p};$('#modelNarrative').textContent=data.narrative;
@@ -611,7 +640,7 @@ function modelApply(){
   }catch(e){state=previous;renderAll();modelStatus('提交失败，已恢复先前状态');}
 }
 function modelInit(){
-  $('#modelAction').addEventListener('input',()=>{if(modelPending){modelResetReview();modelStatus('行动已修改，请重新生成');}});
+  $('#modelAction').addEventListener('input',()=>{actionRevision++;if(modelPending){modelResetReview();modelStatus('行动已修改，请重新生成');}});
   const provider=$('#modelProvider');
   provider.addEventListener('change',()=>{modelResetReview();$('#modelId').value=MODEL_DEFAULTS[provider.value];modelStatus(provider.value==='demo'?'DEMO MODE · 无需密钥':MODEL_LOCAL?'检查本地配置…':'公开网页 / 请使用本地启动器');modelRefresh();if(MODEL_LOCAL&&provider.value!=='demo')modelConnect();});
   $('#modelTemp').addEventListener('input',e=>$('#modelTempValue').textContent=e.target.value);
@@ -668,13 +697,14 @@ function packFresh(p=pack()){
 }
 function packContext(id){if(!packs.has(id))throw Error('世界不存在');activePackId=id;DEMO_LOCATIONS=id==='hibiya'?HIBIYA_POINTS:pack().locations;}
 // Compare the exact bytes observed by this tab inside the same origin-wide lock as the write.
-const observedStorage=new Map(),blockedStorage=new Map();
+const observedStorage=new Map(),blockedStorage=new Map(),saveWarnings=new Map();
 function readRecord(key,decode){
   try{
     const raw=localStorage.getItem(key);
     const value=raw===null?null:decode(raw);
-    observedStorage.set(key,raw);blockedStorage.delete(key);return value;
+    observedStorage.set(key,{raw});blockedStorage.delete(key);return value;
   }catch(e){
+    observedStorage.delete(key);
     blockedStorage.set(key,'读取或校验失败：'+e.message+'。请备份浏览器中 '+key+' 的原始数据，修复后重新载入。');
     throw Error(blockedStorage.get(key));
   }
@@ -682,11 +712,11 @@ function readRecord(key,decode){
 async function writeRecord(key,value){
   if(blockedStorage.has(key))throw Error(blockedStorage.get(key));
   if(typeof navigator==='undefined'||!navigator.locks)throw Error('此环境不支持安全的跨标签页保存；仅当前会话有效');
-  const raw=JSON.stringify(value);
+  const raw=JSON.stringify(value),observed=observedStorage.get(key);
   return navigator.locks.request('hibiya/save/'+key,()=>{
-    if(!observedStorage.has(key)||localStorage.getItem(key)!==observedStorage.get(key))
+    if(!observed||observedStorage.get(key)!==observed||localStorage.getItem(key)!==observed.raw)
       throw Error('其他标签页已更新记录，请重新载入；本页改动仅在当前会话');
-    localStorage.setItem(key,raw);observedStorage.set(key,raw);
+    localStorage.setItem(key,raw);observed.raw=raw;
   });
 }
 function readSave(){return readRecord(packStorageKey(),raw=>packDecode(raw,pack()));}
@@ -750,15 +780,17 @@ function studioDraft(p){const d=copy(p);d.id='world-'+Date.now().toString(36);d.
 function studioOpen(d){$('#studioEditor').hidden=false;$('#studioJSON').value=JSON.stringify(d,null,2);studioFields(d);}
 function studioFields(d){$('#studioTitle').value=d.title||'';$('#studioPlayer').value=d.player||'';$('#studioDate').value=d.start?.date||'';$('#studioTime').value=d.start?.time||'';$('#studioBackground').value=d.background||'';$$('[data-module]').forEach(el=>el.checked=d.modules?.includes(el.value)||false);}
 function studioSync(){try{const d=JSON.parse($('#studioJSON').value);d.title=$('#studioTitle').value;d.player=$('#studioPlayer').value;d.background=$('#studioBackground').value;d.start={...d.start,date:$('#studioDate').value,time:$('#studioTime').value};d.modules=$$('[data-module]').filter(x=>x.checked).map(x=>x.value);$('#studioJSON').value=JSON.stringify(d,null,2);}catch{studioStatus('JSON 当前无效，请修正后再修改基本字段。');}}
-async function studioCreate(){try{
-  if(testing||modelBusy)return;
+let studioCreating=false;
+async function studioCreate(){
+  if(testing||modelBusy||studioCreating)return;
+  studioCreating=true;
+  try{
   const p=packValidate(JSON.parse($('#studioJSON').value));if(packs.has(p.id))throw Error('该 ID 已存在，请使用新 ID，避免覆盖旧配置和存档');if(packs.size>=22)throw Error('最多保留 20 个自定义世界');
-  await writeRecord(PACK_STORE,[...packs.values()].filter(x=>!['hibiya','neo-tokyo'].includes(x.id)).concat(p));packs.set(p.id,p);const saved=true;$('#studioEditor').hidden=true;packActivate(p.id);studioStatus('世界已创建 · '+p.title+(saved?' · 配置已保存到浏览器':' · 浏览器存储不可用，请导出备份'));
-}catch(e){studioStatus('配置未通过：'+String(e.message||e));}}
+  await writeRecord(PACK_STORE,[...packs.values()].filter(x=>!['hibiya','neo-tokyo'].includes(x.id)).concat(p));packs.set(p.id,p);$('#studioEditor').hidden=true;packActivate(p.id);studioStatus('世界已创建 · '+p.title+' · 配置已保存到浏览器');
+}catch(e){studioStatus('配置未通过：'+String(e.message||e));}finally{studioCreating=false;}}
 function studioExport(){const p=packValidate(studioDraft(pack()));const blob=new Blob([JSON.stringify(p,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=p.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);studioStatus('导出可编辑配置（不包含运行存档或 API 密钥）。');}
-const packRenderOriginal=renderAll;
-renderAll=function(){
-  packRenderOriginal();const p=pack(),original=p.id==='hibiya';
+function renderPack(){
+  const p=pack(),original=p.id==='hibiya';
   $('.hero-title small').textContent=original?'TOKYO / STORY OPERATIONS':'WORLD ENGINE / CUSTOM EXPERIENCE';$('.hero-title h2').textContent=p.title;$('.hero-title p').textContent=original?'日比谷世界控制台 · 剧情、赛场、城市与系统测试。':p.background;
   $('#packModeChip').textContent='WORLD / '+p.id.toUpperCase();$('#packPlayerIdentity').textContent=original?'日比谷男子篮球部':p.player;$('#trainingAgenda').textContent=original?'18:00 篮球训练':state.nextEvent;$('#nextMatch').textContent=original?$('#nextMatch').textContent:'篮球未启用';$('#mLocation').textContent=state.world.location;
   const hide=(sel,yes)=>$$(sel).forEach(el=>{el.toggleAttribute('data-pack-hidden',yes)});
@@ -768,10 +800,8 @@ renderAll=function(){
   $$('.plateau-credit').forEach(el=>el.hidden=!original);$('.section-frame[data-section="map"] .module-title').textContent=original?'TOKYO / DIGITAL TWIN':'WORLD / SCHEMATIC ATLAS';
   $('#schematicLabel').textContent=original?'OFFLINE / SCHEMATIC — 非实测建筑':'FICTIONAL / SCHEMATIC — 虚构世界';
   $('#modelAction').placeholder=original?'例如：与千夏交谈几分钟，讨论放学后的安排。':'例如：向当前人物询问下一步线索。';
-  studioLibrary();
-};
-const packSectionOriginal=setSection;
-setSection=function(id){if(!packEnabled(id))return;packSectionOriginal(id);if(id==='studio')studioLibrary();};
+}
+
 const packActionOriginal=runAction;
 runAction=async function(a){
   if(a==='parallelScene'&&!packEnabled('director'))return;
@@ -796,8 +826,19 @@ const packTodoOriginal=completeTodo;
 completeTodo=function(id){if(!packEnabled('todo'))return false;if(activePackId==='hibiya')return packTodoOriginal(id);const t=state.todos.find(x=>x.id===id);if(!t||t.done)return false;t.done=true;log('TODO','已完成 '+t.title);return true;};
 const packAtlasOriginal=atlasSwitch;
 atlasSwitch=function(mode,retry=false){if(mode==='online'&&(activePackId!=='hibiya'||MODEL_LOCAL))return;return packAtlasOriginal(mode,retry);};
-const packTestsOriginal=runTests;
-runTests=async function(ids){if(testing||modelBusy)return;const prior={id:activePackId,state:copy(state),selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera:copy(camera),atlasMode};packContext('hibiya');state=packFresh();selectedPerson=state.focus;selectedPlace=here().id;atlasMode='offline';try{await packTestsOriginal(ids);}finally{packContext(prior.id);state=prior.state;({selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera,atlasMode}=prior);atlasShow();renderAll();}};
+async function runTests(ids){
+  if(testing||modelBusy)return;
+  const prior={id:activePackId,state:copy(state),selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera:copy(camera),atlasMode};
+  nsSuspended=true;
+  try{
+    packContext('hibiya');state=packFresh();selectedPerson=state.focus;selectedPlace=here().id;atlasMode='offline';
+    await runCases(ids);
+  }finally{
+    packContext(prior.id);state=prior.state;
+    ({selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera,atlasMode}=prior);
+    nsSuspended=false;atlasShow();renderAll();
+  }
+}
 function studioInit(){
   try{readSave();}catch(e){studioStatus(e.message);}
   try{const rows=readRecord(PACK_STORE,raw=>{
@@ -819,11 +860,6 @@ function studioInit(){
 }
 
 if(MODEL_LOCAL){atlasMode="offline";}
-init();
-atlasControls();
-bindUpgrade();
-modelInit();
-studioInit();
 
 /* Narrative checkpoints are snapshots, not a destructive undo stack. */
 const NS_MAX=40,NS_PREFIX='hibiya-narrative-v1:';
@@ -862,12 +898,12 @@ function nsAppend(t,s,label,kind='manual'){return HibiyaEngine.appendCheckpoint(
 async function nsSave(silent=false,notify=nsStatus){
   if(nsSuspended||testing)return false;
   const id=activePackId;
-  try{await writeRecord(nsKey(),nsTree());if(activePackId===id&&!silent)notify('剧情树已保存到当前浏览器。');return true;}
-  catch(e){if(activePackId===id)notify('仅当前会话 · '+e.message);return false;}
+  try{await writeRecord(nsKey(),nsTree());saveWarnings.delete(id);if(activePackId===id&&!silent)notify('剧情树已保存到当前浏览器。');return true;}
+  catch(e){saveWarnings.set(id,'仅当前会话 · '+e.message);if(activePackId===id)notify(saveWarnings.get(id));return false;}
 }
 function nsCapture(label,kind='manual'){
   if(nsSuspended||testing||modelBusy&&kind!=='model')return false;
-  try{const t=nsTree(),n=nsAppend(t,state,label,kind);nsSelections.set(activePackId,n.id);nsRender();nsStatus('已记录 '+n.label+' · 正在保存');nsSave();return true;}catch(e){nsStatus(e.message);return false;}
+  try{const t=nsTree();if(blockedStorage.has(nsKey()))throw Error(blockedStorage.get(nsKey()));const n=nsAppend(t,state,label,kind);nsSelections.set(activePackId,n.id);nsRender();nsStatus('已记录 '+n.label+' · 正在保存');nsSave();return true;}catch(e){nsStatus(e.message);return false;}
 }
 function nsRestore(id,fork=false){
   if(testing||modelBusy||nsSuspended)return false;
@@ -898,12 +934,6 @@ function nsRender(){
   const a=$('#nsA').value,b=$('#nsB').value;$('#nsA').innerHTML=opts;$('#nsB').innerHTML=opts;$('#nsA').value=nsNode(t,a)?a:t.nodes[0].id;$('#nsB').value=nsNode(t,b)?b:t.head;nsCompare();
   $('#nsCapture').disabled=t.nodes.length>=NS_MAX||modelBusy;$('#nsRestore').disabled=modelBusy;$('#nsFork').disabled=modelBusy||t.nodes.length>=NS_MAX;
 }
-const nsRenderOriginal=renderAll;
-renderAll=function(){nsRenderOriginal();nsRender();};
-const nsSectionOriginal=setSection;
-setSection=function(id){nsSectionOriginal(id);if(id==='narrative'&&currentSection===id){nsRender();nsStatus(blockedStorage.get(nsKey())||pack().title+' · '+nsTree().nodes.length+' / '+NS_MAX+' 节点');}};
-const nsTestsOriginal=runTests;
-runTests=async function(ids){nsSuspended=true;try{return await nsTestsOriginal(ids);}finally{nsSuspended=false;nsRender();}};
 function nsInit(){
   nsResume(null);
   $('#nsCapture').addEventListener('click',()=>{if(nsCapture($('#nsLabel').value))$('#nsLabel').value='';});
@@ -917,7 +947,6 @@ function nsInit(){
   }});renderTests();
 }
 
-nsInit();
 
 /* Character records belong to world snapshots, not the content pack. */
 function csEnsure(s=state,p=pack()){return HibiyaEngine.characters.ensure(s,p);}
@@ -952,11 +981,9 @@ function csRender(force=false){
   const facts=csKnown(state,name);$('#csMemory').innerHTML=facts.map(f=>'<div class="lab-row"><strong>'+esc(f.id+' / '+(f.visibility==='public'?'公开':'指定知情'))+'</strong><div>'+esc(f.text)+'</div><small>'+esc(f.knownBy.join('、'))+'</small></div>').join('')||'无已记录事实';
   $('#csFactSelect').innerHTML=csOptions(facts.map(f=>({value:f.id,label:f.id+' '+f.text.slice(0,28)})),$('#csFactSelect').value);
 }
-function csAction(fn){if(testing||modelBusy){csStatus('当前正在生成或测试');return;}try{fn();renderAll();csRender(true);csStatus('已更新当前世界；可保存或记录剧情节点。');}catch(e){csStatus(e.message);}}
+function csAction(fn){if(testing||modelBusy){csStatus('当前正在生成或测试');return;}try{fn();sessionRevision++;renderAll();csRender(true);csStatus('已更新当前世界；可保存或记录剧情节点。');}catch(e){csStatus(e.message);}}
 const csDecodeOriginal=packDecode;packDecode=function(raw,p){return csValidateSave(csDecodeOriginal(raw,p),p);};
 const csSnapshotOriginal=modelSnapshot;modelSnapshot=function(s=state){return csSnapshotOriginal(s)+'|'+JSON.stringify(csEnsure(s));};
-const csRenderOriginal=renderAll;renderAll=function(){csRenderOriginal();csRender();};
-const csSectionOriginal=setSection;setSection=function(id){csSectionOriginal(id);if(id==='characters'&&currentSection===id)csRender(true);};
 function csInit(){
   $('#csPerson').addEventListener('change',e=>{csSelected=e.target.value;csRender(true);});
   $('#csSaveProfile').addEventListener('click',()=>csAction(()=>csProfile(state,csSelected,$('#csTraits').value,$('#csGoal').value)));
@@ -970,7 +997,6 @@ function csInit(){
   }});renderTests();
 }
 
-csInit();
 
 /* A structured claim is checkable; prose heuristics only raise warnings. */
 const clReports=new Map();
@@ -987,8 +1013,6 @@ function clRender(){
 }
 const clFixturePrevious=modelFixture;modelFixture=function(action,s){const q=JSON.parse(clFixturePrevious(action,s));q.claims=clClaims(s,q.elapsed_minutes);return JSON.stringify(q);};
 modelValidate=function(raw,s){const report=clInspect(raw,s);clPublish(report);if(report.decision==='block')throw Error(report.issues.filter(x=>x.level==='block').map(x=>x.code+' '+x.message).join('；'));return report.data;};
-const clRenderPrevious=renderAll;renderAll=function(){clRenderPrevious();clRender();};
-const clSectionPrevious=setSection;setSection=function(id){clSectionPrevious(id);if(id==='consistency')clRender();};
 function clInit(){
   $('#clGood').addEventListener('click',()=>$('#clRaw').value=clFixture());$('#clBad').addEventListener('click',()=>$('#clRaw').value=clFixture(state,true));
   $('#clCheck').addEventListener('click',()=>{if(!testing&&!modelBusy)clPublish(clInspect($('#clRaw').value));});
@@ -1000,7 +1024,6 @@ function clInit(){
   }});renderTests();
 }
 
-clInit();
 
 /* Fixed test fixtures and paired generation results are kept separate. */
 let bmFrozen=null,bmBusy=false,bmRows=[],bmFixtureRun=[];
@@ -1070,14 +1093,12 @@ async function bmLive(){
   finally{bmBusy=false;modelBusy=false;modelRefresh();bmRender();}
 }
 function bmExport(){const report={version:1,method:'Fixed fixtures test rules only; paired results require semantic review.',fixtures:bmFixtureRun,pairs:bmRows};const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=url;a.download='hibiya-benchmark.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-const bmSectionPrevious=setSection;setSection=function(id){bmSectionPrevious(id);if(id==='benchmark')bmRender();};
 function bmInit(){
   $('#bmFixtures').addEventListener('click',()=>{if(testing||bmBusy||modelBusy)return;try{bmFixtureRun=bmFixtures();bmRender();bmStatus('固定样本完成；不代表模型生成效果。');}catch(e){bmStatus(e.message);}});
   $('#bmPrepare').addEventListener('click',bmPrepare);$('#bmLive').addEventListener('click',bmLive);$('#bmEvaluate').addEventListener('click',()=>{if(testing||bmBusy||modelBusy)return;try{bmEvaluate($('#bmRawA').value,$('#bmRawB').value);}catch(e){bmStatus(e.message);}});$('#bmExport').addEventListener('click',bmExport);
   cases.push({id:'benchmark',title:'Benchmark Lab / 检测样本',desc:'固定正确、错误和人工审核样本；不修改世界',run:()=>{const before=JSON.stringify(state),rows=bmFixtures();check(rows.length>=10,'固定样本覆盖');check(rows.every(r=>r.match),'预期与实际匹配');check(JSON.stringify(state)===before,'实验不提交世界变化');}});renderTests();
 }
 
-bmInit();
 
 /* Guided case study uses the public engine API and disposable sessions. */
 const UI_LABELS={"继续场景":"Continue scene","+15 分钟":"+15 min","校园事件":"Campus event","训练 / 比赛":"Training / match","保存":"Save","恢复":"Load","重置演示":"Reset demo","体力":"Stamina","疲劳":"Fatigue","状态":"Status","主角身份":"Player identity","主角代行":"Player agency","NPC 执行":"NPC autonomy","描写密度":"Detail level","剧情视角":"Perspective","最近待办":"Next task","近期活动":"Agenda","玩法状态":"Module status","路线状态":"Travel status","本地模拟":"Local simulation","自动测试":"Automated tests","地图网络":"Map source","用途":"Purpose","日期":"Date","时间":"Time","地点":"Location","场景":"Scene","季节":"Season","天气":"Weather","温度":"Temperature","日光":"Daylight","平行镜头":"Parallel scene","推进至傍晚":"Advance to dusk","世界时间单一真源":"Single world clock","授权跳时保护":"Time jump guard","自然环境同步":"Environment sync","开赛":"Start match","两分 +2":"Two points +2","三分 +3":"Three points +3","助攻 +1":"Assist +1","对方 +2":"Opponent +2","篮板 +1":"Rebound +1","抢断 +1":"Steal +1","盖帽 +1":"Block +1","犯规 +1":"Foul +1","下一节 / 加时":"Next period / overtime","终场结算":"Finish match","个人犯规":"Personal fouls","剩余体力":"Stamina remaining","真实城市 / PLATEAU":"Real city / PLATEAU","离线示意":"Offline schematic","重新加载":"Reload","扩大地图":"Expand map","↶ 左转":"↶ Rotate left","↷ 右转":"↷ Rotate right","定位":"Locate","全部分类":"All categories","学校":"School","住宅":"Home","篮球":"Basketball","交通":"Transport","日常":"Daily life","商业":"Shopping","散步":"Leisure","神社":"Shrine","娱乐":"Entertainment","活动":"Event","地标":"Landmark","步行":"Walk","电车（示例）":"Train (estimate)","出租车（示例）":"Car (estimate)","前往此处":"Travel here","主角自然":"Player-led","主角强代行":"Higher delegation","NPC 均衡":"Balanced NPC","NPC 强化":"Higher NPC autonomy","标准描写":"Standard detail","细致描写":"Rich detail","自动攻略演示":"Scripted route","冲突事件":"Conflict scene","温和互动":"Gentle interaction","运行全部":"Run all","测试通过":"Tests passed","模型提供商":"Provider","模型 ID":"Model ID","最大输出 Token":"Max output tokens","检查连接":"Check connection","测试生成（可能消耗额度）":"Test generation (may cost credits)","本地启动指南":"Local setup","自由行动":"Player action","生成并审核":"Generate & review","取消请求":"Cancel request","确认写入世界状态":"Confirm state update","丢弃":"Discard","查看最近校验记录":"Recent validation log","新建世界":"New world","复制当前配置":"Duplicate current pack","导出当前 JSON":"Export JSON","导入 JSON 文件":"Import JSON","世界名称":"World name","主角名称":"Player name","开始日期":"Start date","开始时间":"Start time","世界背景":"World background","人物关系":"Relationships","地图移动":"Map travel","任务":"Tasks","导演":"Director","人物、地点、初始事件及完整配置 (JSON)":"Characters, locations, events and full JSON","验证并创建新世界":"Validate & create world","取消":"Cancel","节点名称":"Checkpoint name","记录当前节点":"Record checkpoint","保存剧情树":"Save tree","回到所选节点":"Restore selected checkpoint","从所选节点创建分支":"Fork selected checkpoint","节点 A":"Node A","节点 B":"Node B","选择角色":"Select character","身份与核心设定（锁定）":"Identity / locked canon","外貌、行为习惯与说话方式":"Appearance, behaviour and speech","短期与长期目标":"Short- and long-term goals","保存补充档案":"Save profile","角色 A":"Character A","角色 B":"Character B","已建立的关系":"Established relationship","记录 NPC 关系":"Record NPC relationship","开始":"Start","结束":"End","添加日程":"Add schedule","清空该角色日程":"Clear schedule","事实或事件":"Fact or event","可见范围":"Visibility","仅所选 NPC 与玩家":"Selected NPC and player","所有 NPC":"All NPCs","添加记忆":"Record memory","共享所选记忆给另一角色":"Share selected memory","记忆":"Memory","接收者":"Recipient","生成结果 JSON":"Model output JSON","检查输出":"Inspect output","合法示例":"Valid example","冲突示例":"Conflict example","运行规则样本":"Run rule fixtures","模型 / 版本":"Model / version","相同用户行动":"Same player action","冻结当前世界并生成两组提示":"Freeze state & prepare A/B prompts","A / B 提示（可复制）":"A/B prompts (copyable)","A 基础提示":"A baseline prompt","B 控制提示":"B controlled prompt","A 基础模式输出":"A baseline output","B 控制模式输出":"B controlled output","同意真实调用可能消耗额度（两次请求）":"I accept potential costs for two requests","本地真实对照":"Run local model pair","评估粘贴结果":"Evaluate pasted outputs","导出实验 JSON":"Export experiment JSON","运行本步":"Run step","下一步":"Next step","查看对应模块":"Open module","重新开始":"Restart","日常交流":"Conversation","提供帮助":"Help","特别互动":"Special interaction","意见不合":"Disagreement","完成事项":"Complete task","进入世界":"Enter world","当前世界":"Current world","恢复布局":"Restore layout","暂无日程":"No schedule","无已记录事实":"No recorded facts","暂无报告":"No report","未运行":"Not run","无对照实验。":"No paired results.","选择两个节点。":"Select two nodes."};
@@ -1126,8 +1147,6 @@ function uiApply(){
   if(currentSection==='showcase')showRender();
 }
 function uiSet(lang){uiLang=lang==='en'?'en':'zh';try{localStorage.setItem('hibiya-ui-language',uiLang);}catch{}renderNav();uiApply();}
-const showRenderPrevious=renderAll;renderAll=function(){showRenderPrevious();uiApply();};
-const showSectionPrevious=setSection;setSection=function(id){showSectionPrevious(id);uiApply();};
 function showInit(){
   try{uiLang=localStorage.getItem('hibiya-ui-language')==='en'?'en':'zh';}catch{}
   $('#langZh').addEventListener('click',()=>uiSet('zh'));$('#langEn').addEventListener('click',()=>uiSet('en'));
@@ -1139,4 +1158,15 @@ function showInit(){
     const before=JSON.stringify(state);check(showResult(0).characters===5,'Hibiya case');check(showResult(1).elapsed_minutes>0,'Travel rule');check(showResult(2).known_by_b===0,'Scoped memory');check(showResult(3).valid==='pass'&&showResult(3).invalid==='block','Review gate');check(showResult(4).restored===showResult(4).branch_a,'Independent checkpoints');check(showResult(5).world===NEO_PACK.title&&!showResult(5).basketball_enabled,'Transfer case');check(JSON.stringify(state)===before,'Active state unchanged');
   }});renderTests();setSection('showcase');uiApply();
 }
+
+// Bind the interface after all modules and their state have been initialized.
+init();
+atlasControls();
+bindUpgrade();
+modelInit();
+studioInit();
+nsInit();
+csInit();
+clInit();
+bmInit();
 showInit();

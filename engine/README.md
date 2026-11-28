@@ -35,7 +35,7 @@ In a browser load `engine/core.js` before the application script; the exported n
 | `getState()` | Detached snapshot; mutating it does not modify the session |
 | `dispatch(action)` | Time, travel, relationship adjustment, remember and share commands |
 | `inspect(raw)` | Check structured proposal against current state |
-| `revision()` | Current-state fingerprint for stale proposal detection |
+| `revision()` | Monotonic session revision for stale proposal detection |
 | `submit(raw, options)` | Explicitly confirmed, validated proposal commit |
 | `checkpoint(label)` / `restore(id)` | In-memory checkpoints |
 | `subscribe(fn)` | Observe committed changes; returns unsubscribe function |

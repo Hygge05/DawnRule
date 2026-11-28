@@ -1,0 +1,4 @@
+/archive/** -text
+/versions/** -text
+/companions/** -text
+/preview/** -text

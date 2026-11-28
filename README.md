@@ -79,3 +79,5 @@ node examples/engine-demo.cjs
 ## 维护
 
 更新记录链接至实际 Git 提交。原始文件不做格式化或跨版本补丁。仓库公开不等于授予再分发许可；使用第三方资源与原创角色资料前须确认权利。实验结果区分本地规则检查、浏览器行为与真实模型调用，不将未运行的测试记为通过。
+
+[工程修复与验收记录](docs/engineering-remediation-3.1.md) · [第三方资源与历史素材来源](docs/resource-sources.md)
