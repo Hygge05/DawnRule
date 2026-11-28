@@ -22,3 +22,15 @@ node examples/engine-demo.cjs
 脚本加载 `engine/core.js` 与 `preview-v2/app.js`，使用模拟 DOM 和浏览器存储执行内置测试，并额外检查分支创建、回溯前快照、存储重载、世界隔离和确认生成后的自动记录。3.0 的结果为 15 组、72 项断言及 18 项集成检查通过。新增覆盖人物知情与日程、一致性声明、固定样本和独立引导演示。外部 Node 示例另外检查会话 API。脚本失败时返回非零退出码。
 
 这不是实际浏览器测试，也不调用外部地图或语言模型服务。页面视觉和真实网络请求需另外验收。变更记录见 [CHANGELOG](../CHANGELOG.md)，维护步骤见 [工作流](../docs/preview-workflow.md)。
+
+## 浏览器冒烟测试
+
+在本机安装 Playwright 与 Chromium 后运行：
+
+```sh
+npm install --no-save --package-lock=false playwright@1.51.1
+npx playwright install chromium
+node tests/browser-smoke.cjs
+```
+
+脚本启动本地 Python 服务（默认端口 8765），验证六步引导、中英文切换、世界切换、固定示例生成审核、自动节点及规则样本。Windows 可通过环境变量 `PYTHON` 指定 Python 命令。该测试不请求真实模型或远程瓦片。GitHub Actions 的 `Preview checks` 工作流执行回归、引擎示例、Python 语法及浏览器冒烟；是否通过以 Actions 实际结果为准。
