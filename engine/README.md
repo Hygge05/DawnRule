@@ -1,4 +1,4 @@
-# Narrative Engine
+# DawnRule / Narrative Engine
 
 The core module is shared by the browser preview and the external Node example. It has no DOM, network, model API or storage dependency.
 
@@ -28,7 +28,7 @@ if (report.decision !== 'block') {
 off();
 ```
 
-In a browser load `engine/core.js` before the application script; the exported namespace is `HibiyaEngine`.
+In a browser load `engine/core.js` before the application script; the exported namespace remains `HibiyaEngine` for backwards compatibility.
 
 | Interface | Purpose |
 |---|---|
