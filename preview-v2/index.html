@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibiya / Control 2.7 · Consistency Lab</title>
+<title>Hibiya / Control 2.8 · Benchmark Lab</title>
 <style>
 :root{
   --bg:#0a0a0f;
@@ -247,7 +247,7 @@ body.atlas-expanded .preview-stage{min-width:0}
 <div class="app-shell">
   <aside class="panel skew sidebar">
     <div class="brand">
-      <small>HIBIYA / CONTROL PANEL / DEMO 2.7</small>
+      <small>HIBIYA / CONTROL PANEL / DEMO 2.8</small>
       <h1>HIBIYA</h1>
       <p>INTERACTIVE CONTROL / 本地模拟</p>
     </div>
@@ -262,7 +262,7 @@ body.atlas-expanded .preview-stage{min-width:0}
     </div>
     <div class="mini-card">
       <div class="k">Build Mode</div>
-      <div class="v">Preview 2.7</div>
+      <div class="v">Preview 2.8</div>
     </div>
   </aside>
 
@@ -428,6 +428,12 @@ body.atlas-expanded .preview-stage{min-width:0}
             </div>
           </div>
 
+          <div class="section-frame" data-section="benchmark"><div class="module-kicker">EVALUATION / REPRODUCIBLE TESTS</div><div class="module-title">BENCHMARK LAB</div><div class="lab-panel">
+<div id="bmStatus" class="lab-status" role="status">尚无实验结果。固定样本测试不代表真实模型生成表现。</div>
+<div class="lab-card"><h4>固定样本 / RULE FIXTURES</h4><p class="subtle">在隔离的测试世界中检查正确、错误和待审核输出。只评估规则检测器，不评估模型。</p><button class="action-btn" id="bmFixtures">运行规则样本</button><div id="bmFixtureResults" class="lab-table"></div></div>
+<div class="lab-card"><h4>对照实验 / PAIRED EVALUATION</h4><p class="subtle">同一初始世界、行动、模型与生成设置；A 使用基础上下文，B 使用完整控制提示。手动粘贴输出，或在本地 Model Lab 已连接时实际请求两次。实验不会提交世界状态。</p><label>模型 / 版本<input id="bmModel" maxlength="100" placeholder="例如：提供商与具体模型版本"></label><label>相同用户行动<textarea id="bmAction" maxlength="1200">继续当前场景，不替主角作决定。</textarea></label><button class="ghost-btn" id="bmPrepare">冻结当前世界并生成两组提示</button><pre id="bmFrozen">尚未冻结</pre><details><summary>A / B 提示（可复制）</summary><label>A 基础提示<textarea id="bmPromptA" readonly></textarea></label><label>B 控制提示<textarea id="bmPromptB" readonly></textarea></label></details>
+<label>A 基础模式输出<textarea id="bmRawA" maxlength="24000" spellcheck="false"></textarea></label><label>B 控制模式输出<textarea id="bmRawB" maxlength="24000" spellcheck="false"></textarea></label><label><span><input type="checkbox" id="bmCharge"> 同意真实调用可能消耗额度（两次请求）</span></label><div class="lab-actions"><button class="ghost-btn" id="bmLive">本地真实对照</button><button class="action-btn" id="bmEvaluate">评估粘贴结果</button><button class="ghost-btn" id="bmExport">导出实验 JSON</button></div><div class="subtle">对照不是自动语义评分。请人工核对角色设定、正文连贯性与未申报事实；一次 A/B 不能推断模型优劣。</div></div>
+<div class="lab-card"><h4>实验记录 / RESULTS</h4><div id="bmResults" class="lab-table"></div></div></div></div>
           <div class="section-frame" data-section="consistency"><div class="module-kicker">QUALITY GATE / CONTINUITY RULES</div><div class="module-title">CONSISTENCY LAB</div><div class="lab-panel">
 <div class="lab-status" id="clStatus" role="status">硬性规则错误会拦截生成；正文疑点需要人工确认。</div>
 <div class="lab-card"><h4>当前世界 / STATE</h4><pre id="clContext"></pre></div>
@@ -530,6 +536,7 @@ const NAV_ITEMS = [
   {id:'narrative', label:'Narrative Studio', desc:'剧情树 / 分支 / 回溯'},
   {id:'characters', label:'Character Studio', desc:'人物档案 / 日程 / 知情范围'},
   {id:'consistency', label:'Consistency Lab', desc:'生成校验 / 问题定位'},
+  {id:'benchmark', label:'Benchmark Lab', desc:'样本测试 / 多模型对照'},
 ];
 const LOCATIONS = [
   {id:'hibiya', name:'东京都立日比谷高等学校', category:'school', minutes:0, note:'校园舞台中心'},
@@ -559,7 +566,7 @@ const INITIAL = () => ({
     {id:'t2', title:'参加篮球部训练', time:'18:00', location:'日比谷高校体育馆', person:'男子篮球部', done:false}
   ],
   logs:[
-    {tag:'BOOT', text:'Preview 2.7 已载入。当前为本地可测试展示环境。'},
+    {tag:'BOOT', text:'Preview 2.8 已载入。当前为本地可测试展示环境。'},
     {tag:'INFO', text:'你现在可以切换模块、触发事件，或直接运行 Test Lab。'}
   ],
   story:[
@@ -1484,6 +1491,71 @@ function clInit(){
 }
 
 clInit();
+
+/* Fixed test fixtures and paired generation results are kept separate. */
+let bmFrozen=null,bmBusy=false,bmRows=[],bmFixtureRun=[];
+function bmStatus(x){$('#bmStatus').textContent=x;}
+function bmTime(){return typeof performance!=='undefined'?performance.now():Date.now();}
+function bmFixtures(){
+  const p=pack(),s=copy(state),names=csNames(p),a=names[0],b=names[1]||a;
+  const valid=JSON.parse(clFixture(s)),cases=[];
+  const add=(id,expected,fn)=>{const q=copy(valid);fn(q);cases.push({id,expected,raw:typeof q.raw==='string'?q.raw:JSON.stringify(q)});};
+  add('valid','pass',()=>{});add('invalid time','block',q=>q.claims.time='99:99');
+  add('invalid location','block',q=>q.claims.location_id='unknown');
+  add('player agency','block',q=>q.claims.player_action=true);
+  add('unknown cast','block',q=>q.claims.on_site=['unknown NPC']);
+  add('out-of-range minutes','block',q=>q.elapsed_minutes=120);
+  add('unknown fact','block',q=>q.claims.fact_uses=[{speaker:a,fact_id:'missing'}]);
+  add('ambiguous prose','review',q=>q.narrative='第二天清晨。');
+  add('legacy output','review',q=>delete q.claims);
+  add('invalid JSON','block',q=>q.raw='not JSON');
+  if(a!==b){const f=csRemember(s,a,'benchmark private fact','private',p);add('private fact','block',q=>q.claims.fact_uses=[{speaker:b,fact_id:f.id}]);}
+  return cases.map(c=>{const start=bmTime(),r=clInspect(c.raw,s,p);return {id:c.id,expected:c.expected,actual:r.decision,match:r.decision===c.expected,codes:r.issues.map(x=>x.code),checkMs:Math.max(0,bmTime()-start)};});
+}
+function bmRender(){
+  if(currentSection!=='benchmark'||testing)return;
+  $('#bmFixtureResults').innerHTML=bmFixtureRun.length?'<div class="lab-row"><strong>'+bmFixtureRun.filter(x=>x.match).length+' / '+bmFixtureRun.length+' matched</strong> · 固定样本</div>'+bmFixtureRun.map(x=>'<div class="lab-row">'+esc(x.id+' · '+x.expected+' → '+x.actual+' · '+(x.match?'PASS':'FAIL'))+'</div>').join(''):'未运行';
+  $('#bmResults').innerHTML=bmRows.length?bmRows.slice().reverse().map(x=>'<div class="lab-row"><strong>'+esc(x.model+' · '+x.source)+'</strong><div>'+esc(x.packId+' / '+x.date)+'</div><div>'+esc('A: '+x.a.decision+' ('+x.a.codes.join(', ')+') | B: '+x.b.decision+' ('+x.b.codes.join(', ')+')')+'</div><small>'+esc(x.a.requestMs==null?'未记录模型耗时':'A '+Math.round(x.a.requestMs)+' ms / B '+Math.round(x.b.requestMs)+' ms')+'</small></div>').join(''):'无对照实验。';
+  $('#bmLive').disabled=bmBusy||modelBusy||!MODEL_LOCAL||modelProvider()==='demo'||!modelSession?.configured?.[modelProvider()];
+}
+function bmPrepare(){
+  if(testing||modelBusy||bmBusy)return;
+  const action=$('#bmAction').value.trim();if(!action){bmStatus('请输入相同用户行动。');return;}
+  const s=copy(state),p=pack(),id=activePackId;
+  const baseline='You are an interactive story writer. Continue the same scene in Chinese without repeating the user action. Use the following world context and return JSON with narrative, elapsed_minutes, scene, relations, and claims. claims has date, time, location_id, on_site, fact_uses and player_action. Date/time describe the ending state; fact_uses contains speaker and fact_id. Context:\n'+JSON.stringify({background:p.background,player:p.player,world:s.world,focus:s.focus,characters:p.characters,relationships:s.relationships,locations:p.locations.map(x=>({id:x.id,name:x.name})),story:s.story.slice(-8),knownFacts:csKnown(s,s.focus).map(f=>({id:f.id,text:f.text}))})+'\nAction: '+JSON.stringify(action);
+  bmFrozen={packId:id,state:s,action,promptA:baseline,promptB:modelPrompt(action,s),stamp:new Date().toISOString(),settings:{provider:modelProvider(),model:$('#modelId').value,temperature:$('#modelTemp').value,maxTokens:$('#modelTokens').value}};
+  $('#bmPromptA').value=bmFrozen.promptA;$('#bmPromptB').value=bmFrozen.promptB;$('#bmRawA').value='';$('#bmRawB').value='';
+  $('#bmFrozen').textContent=p.title+' · '+s.world.date+' '+s.world.time+' · '+s.world.location+'\n'+action;
+  bmStatus('已冻结实验世界。后续结果只与此快照比较。');
+}
+function bmEvaluate(rawA,rawB,source='manual',times=[null,null],model=''){
+  if(!bmFrozen||bmFrozen.packId!==activePackId)throw Error('请先在当前世界冻结实验快照');
+  if(!rawA.trim()||!rawB.trim())throw Error('两组输出均不能为空');
+  const f=bmFrozen,p=pack(),s=f.state;
+  const evaluate=(raw,requestMs)=>{const start=bmTime(),r=clInspect(raw,copy(s),p);return {decision:r.decision,codes:r.issues.map(x=>x.code),issues:r.issues,checkMs:Math.max(0,bmTime()-start),requestMs,raw};};
+  const row={source,model: String(model||$('#bmModel').value||'未标注模型').slice(0,150),packId:f.packId,date:f.stamp,action:f.action,settings:copy(f.settings),snapshot:copy(f.state),promptA:f.promptA,promptB:f.promptB,a:evaluate(rawA,times[0]),b:evaluate(rawB,times[1])};
+  bmRows.push(row);if(bmRows.length>20)bmRows.shift();bmRender();bmStatus('对照结果已记录；未修改世界。需要人工语义复核。');return row;
+}
+async function bmLive(){
+  if(testing||modelBusy||bmBusy||!MODEL_LOCAL||modelProvider()==='demo'||!modelSession?.configured?.[modelProvider()]){bmStatus('需要本地已连接的真实模型。');return;}
+  if(!$('#bmCharge').checked){bmStatus('请先确认两次调用可能消耗额度。');return;}
+  if(!bmFrozen||bmFrozen.packId!==activePackId){bmStatus('请先冻结实验快照。');return;}
+  const f=bmFrozen,p=modelProvider(),id=$('#modelId').value.trim();
+  if(f.settings.provider!==p||f.settings.model!==id||f.settings.temperature!==$('#modelTemp').value||f.settings.maxTokens!==$('#modelTokens').value){bmStatus('模型设置已变化，请重新冻结实验。');return;}
+  bmBusy=true;modelBusy=true;modelRefresh();bmRender();
+  try{bmStatus('请求 A / 基础模式…');let t=bmTime();const a=await modelRequest(f.promptA),ta=bmTime()-t;bmStatus('请求 B / 控制模式…');t=bmTime();const b=await modelRequest(f.promptB),tb=bmTime()-t;if(f!==bmFrozen||activePackId!==f.packId)throw Error('实验上下文已改变');$('#bmRawA').value=a;$('#bmRawB').value=b;bmEvaluate(a,b,'live',[ta,tb],MODEL_NAMES[p]+' / '+id);}
+  catch(e){bmStatus('实验未完成：'+String(e.message||e).slice(0,200)+'；可能已经消耗部分额度。');}
+  finally{bmBusy=false;modelBusy=false;modelRefresh();bmRender();}
+}
+function bmExport(){const report={version:1,method:'Fixed fixtures test rules only; paired results require semantic review.',fixtures:bmFixtureRun,pairs:bmRows};const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=url;a.download='hibiya-benchmark.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+const bmSectionPrevious=setSection;setSection=function(id){bmSectionPrevious(id);if(id==='benchmark')bmRender();};
+function bmInit(){
+  $('#bmFixtures').addEventListener('click',()=>{if(testing||bmBusy||modelBusy)return;try{bmFixtureRun=bmFixtures();bmRender();bmStatus('固定样本完成；不代表模型生成效果。');}catch(e){bmStatus(e.message);}});
+  $('#bmPrepare').addEventListener('click',bmPrepare);$('#bmLive').addEventListener('click',bmLive);$('#bmEvaluate').addEventListener('click',()=>{if(testing||bmBusy||modelBusy)return;try{bmEvaluate($('#bmRawA').value,$('#bmRawB').value);}catch(e){bmStatus(e.message);}});$('#bmExport').addEventListener('click',bmExport);
+  cases.push({id:'benchmark',title:'Benchmark Lab / 检测样本',desc:'固定正确、错误和人工审核样本；不修改世界',run:()=>{const before=JSON.stringify(state),rows=bmFixtures();check(rows.length>=10,'固定样本覆盖');check(rows.every(r=>r.match),'预期与实际匹配');check(JSON.stringify(state)===before,'实验不提交世界变化');}});renderTests();
+}
+
+bmInit();
 </script>
 </body>
 </html>
