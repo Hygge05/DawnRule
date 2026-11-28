@@ -1,4 +1,4 @@
-# Hibiya / Narrative Engine — Case Study
+# Hibiya / Narrative Engine 3.1.0 — Case Study
 
 ## Problem
 

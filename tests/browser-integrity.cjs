@@ -140,6 +140,49 @@ module.exports = async function integrity(browser, origin) {
     }
     await right.waitForFunction(()=>document.querySelector('#studioStatus').textContent.includes('其他标签页'));
     assert.deepEqual(await right.evaluate(()=>JSON.parse(localStorage.getItem(PACK_STORE)).map(p=>p.id)),['world-a']);
+    // Exercise a delayed bridge response without connecting to any provider.
+    const delayed=await ctx.newPage();await delayed.goto(origin);
+    await delayed.route('**/api/status',r=>r.fulfill({json:{token:'fixture',configured:{openai:true}}}));
+    await delayed.locator('[data-nav="models"]').click();
+    await delayed.locator('#modelProvider').selectOption('openai');
+    await delayed.waitForFunction(()=>!document.querySelector('#modelGenerate').disabled);
+    await delayed.locator('#modelId').fill('fixture');
+    const raw=await delayed.evaluate(()=>modelFixture('fixture',state));
+    for(const scenario of ['edit','state','cancel']){
+      let receive;
+      const incoming=new Promise(resolve=>{receive=resolve;});
+      await delayed.route('**/api/generate',r=>receive(r));
+      await delayed.locator('#modelAction').fill('original');
+      await delayed.locator('#modelGenerate').click();
+      let timer;
+      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Bridge request missing")),5000);});
+      const request=await Promise.race([incoming,timeout]).finally(()=>clearTimeout(timer));
+      if(scenario==='edit')await delayed.locator('#modelAction').fill('revision');
+      if(scenario==='state')await delayed.evaluate(()=>runAction('time15'));
+      if(scenario==='cancel')await delayed.locator('#modelCancel').click();
+      await request.fulfill({json:{text:raw}}).catch(e=>{if(scenario!=='cancel')throw e;});
+      await delayed.waitForFunction(()=>!modelBusy);
+      assert.equal(await delayed.evaluate(()=>modelPending),null,scenario);
+      await delayed.unroute('**/api/generate');
+    }
+    // Track mutations to the hidden route list while advancing the world clock.
+    await delayed.locator('[data-nav="stage"]').click();
+    const mutations=await delayed.evaluate(async()=>{
+      const observer=new MutationObserver(()=>{});
+      observer.observe(document.querySelector('#routeList'),{subtree:true,childList:true});
+      runAction('time15');const count=observer.takeRecords().length;observer.disconnect();return count;
+    });
+    assert.equal(mutations,0);
+    await delayed.locator('[data-nav="map"]').click();
+    assert.ok(await delayed.locator('#routeList [data-pin]').count()>0);
+    for(const id of ['hibiya','neo-tokyo','world-a']){
+      await delayed.locator('[data-nav="studio"]').click();
+      if(await delayed.evaluate(()=>activePackId)!==id)await delayed.locator('[data-world-id="'+id+'"]').click();
+      await delayed.locator('[data-nav="world"]').click();
+      await delayed.locator('[data-action="sunsetJump"]').click();
+      const scene=await delayed.evaluate(()=>state.world.scene);
+      assert.equal(scene.includes('校园'),id==='hibiya');
+    }
     console.log('Browser integrity checks passed: concurrent tabs, damaged history, atomic load, drafts, capacity and world isolation.');
   } finally { await ctx.close(); }
 };

@@ -46,7 +46,7 @@ const INITIAL = () => ({
     {id:'t2', title:'参加篮球部训练', time:'18:00', location:'日比谷高校体育馆', person:'男子篮球部', done:false}
   ],
   logs:[
-    {tag:'BOOT', text:'Preview 3.0 已载入。当前为本地可测试展示环境。'},
+    {tag:'BOOT', text:'Preview 3.1.0 已载入。当前为本地可测试展示环境。'},
     {tag:'INFO', text:'你现在可以切换模块、触发事件，或直接运行 Test Lab。'}
   ],
   story:[

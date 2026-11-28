@@ -19,7 +19,7 @@ node tests/preview-narrative.cjs
 node examples/engine-demo.cjs
 ```
 
-脚本加载 `engine/core.js` 与 `preview-v2/app.js`，使用模拟 DOM 和浏览器存储执行内置测试，并额外检查分支创建、回溯前快照、存储重载、世界隔离和确认生成后的自动记录。3.0 的结果为 15 组、72 项断言及 18 项集成检查通过。新增覆盖人物知情与日程、一致性声明、固定样本和独立引导演示。外部 Node 示例另外检查会话 API。脚本失败时返回非零退出码。
+脚本加载 `engine/core.js` 与 `preview-v2/app.js`，使用模拟 DOM 和浏览器存储执行内置测试，并额外检查分支创建、回溯前快照、存储重载、世界隔离和确认生成后的自动记录。3.1.0 的结果为 15 组、72 项断言及 18 项集成检查通过。新增覆盖人物知情与日程、一致性声明、固定样本和独立引导演示。外部 Node 示例另外检查会话 API。脚本失败时返回非零退出码。
 
 这不是实际浏览器测试，也不调用外部地图或语言模型服务。页面视觉和真实网络请求需另外验收。变更记录见 [CHANGELOG](../CHANGELOG.md)，维护步骤见 [工作流](../docs/preview-workflow.md)。
 
@@ -44,6 +44,6 @@ Linux 首次安装 Chromium 时可加 `--with-deps`。依赖锁文件固定 Play
 
 公开子路径测试在真实浏览器中检查无网回退、SRI、390px 布局和抽屉键盘操作。在可联网的开发机执行 `node tests/browser-runtime.cjs --live-map` 可验证真实建筑瓦片、Viewer 暂停、返回、离线释放、重试和跨世界释放。
 
-旧版安装器存在 TLS 证书校验问题；测试锁文件固定在修复后发布的版本。升级时检查锁文件和 `npm audit --prefix tests`。[安装器安全公告](https://github.com/SocketDev/security-research/security/advisories/GHSA-qxm8-4v54-964r)
+旧版安装器存在 TLS 证书校验问题；测试锁文件固定在修复后发布的版本。升级时检查锁文件和 `npm audit --prefix tests`。[安装器安全公告](https://github.com/advisories/GHSA-7mvr-c777-76hp)
 
 GitHub Actions 对 push、pull_request 和手动运行执行归档检查、模拟回归、外部引擎示例、服务测试及真实浏览器检查。对照任务摘要中的实际 checkout SHA 阅读结果。Pages 部署有独立的状态。管理员可在 main 的分支规则中要求 `regression` 成功、限制绕过，并核对测试 SHA 与待发布提交。分支源 Pages 应只发布经过门禁的 main 提交。
