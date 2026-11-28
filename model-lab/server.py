@@ -116,12 +116,26 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, {"token": TOKEN, "configured": {
                 "openai": bool(KEYS.get("openai")), "gemini": bool(KEYS.get("gemini")),
                 "anthropic": bool(KEYS.get("anthropic")), "ollama": True, "custom": bool(CUSTOM)}})
-        if self.path not in ("/", "/preview-v2/", "/preview-v2/index.html"):
+        assets = {
+            "/": ("preview-v2/index.html", "text/html; charset=utf-8"),
+            "/preview-v2/": ("preview-v2/index.html", "text/html; charset=utf-8"),
+            "/preview-v2/index.html": ("preview-v2/index.html", "text/html; charset=utf-8"),
+            "/app.js": ("preview-v2/app.js", "application/javascript; charset=utf-8"),
+            "/preview-v2/app.js": ("preview-v2/app.js", "application/javascript; charset=utf-8"),
+            "/styles.css": ("preview-v2/styles.css", "text/css; charset=utf-8"),
+            "/preview-v2/styles.css": ("preview-v2/styles.css", "text/css; charset=utf-8"),
+            "/engine/core.js": ("engine/core.js", "application/javascript; charset=utf-8"),
+        }
+        asset = assets.get(self.path)
+        if not asset:
             return self.respond(404, {"error": "Not found."})
-        page = (ROOT / "preview-v2" / "index.html").read_bytes()
+        try:
+            page = (ROOT / asset[0]).read_bytes()
+        except OSError:
+            return self.respond(404, {"error": "Missing project asset."})
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header("Content-Type", asset[1])
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(page)))
         self.send_header("X-Content-Type-Options", "nosniff")
