@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibiya / Control 2.9 · Narrative Engine</title>
+<title>Hibiya / Narrative Engine 3.0</title>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <div class="app-shell">
   <aside class="panel skew sidebar">
     <div class="brand">
-      <small>HIBIYA / CONTROL PANEL / DEMO 2.9</small>
+      <small>HIBIYA / CONTROL PANEL / DEMO 3.0</small>
       <h1>HIBIYA</h1>
       <p>INTERACTIVE CONTROL / 本地模拟</p>
     </div>
+    <div class="lang-switch" role="group" aria-label="Language"><button class="ghost-btn" id="langZh" aria-pressed="true">中文</button><button class="ghost-btn" id="langEn" aria-pressed="false">EN</button></div>
     <nav class="nav" id="nav"></nav>
     <div class="mini-card">
       <div class="k">Current Route</div>
@@ -25,7 +26,7 @@
     </div>
     <div class="mini-card">
       <div class="k">Build Mode</div>
-      <div class="v">Preview 2.9</div>
+      <div class="v">Preview 3.0</div>
     </div>
   </aside>
 
@@ -44,11 +45,11 @@
     </section>
 
     <section class="action-bar">
-      <button class="action-btn" data-action="continue">继续场景</button>
-      <button class="ghost-btn" data-action="time15">+15 分钟</button>
-      <button class="ghost-btn" data-action="schoolEvent">校园事件</button>
-      <button class="ghost-btn" data-action="matchPrep">训练 / 比赛</button>
-      <button class="ghost-btn" data-action="saveLocal">保存</button><button class="ghost-btn" data-action="loadLocal">恢复</button><button class="ghost-btn" data-action="reset">重置演示</button>
+      <button class="action-btn" data-action="continue" data-zh="继续场景" data-en="Continue scene">继续场景</button>
+      <button class="ghost-btn" data-action="time15" data-zh="+15 分钟" data-en="+15 min">+15 分钟</button>
+      <button class="ghost-btn" data-action="schoolEvent" data-zh="校园事件" data-en="Campus event">校园事件</button>
+      <button class="ghost-btn" data-action="matchPrep" data-zh="训练 / 比赛" data-en="Training / match">训练 / 比赛</button>
+      <button class="ghost-btn" data-action="saveLocal" data-zh="保存" data-en="Save">保存</button><button class="ghost-btn" data-action="loadLocal" data-zh="恢复" data-en="Load">恢复</button><button class="ghost-btn" data-action="reset" data-zh="重置演示" data-en="Reset demo">重置演示</button>
     </section>
 
     <section class="story-grid">
@@ -78,35 +79,41 @@
         </div>
 
         <div style="min-height:0; overflow:auto; padding-right:2px;">
+          <div class="section-frame" data-section="showcase"><div class="module-kicker">PORTFOLIO / INTERACTIVE CASE STUDY</div><div class="module-title">NARRATIVE CONTROL SYSTEM</div><div class="lab-panel">
+<div class="show-intro"><div class="show-eyebrow">HIBIYA / NARRATIVE ENGINE 3.0</div><h3 id="showHeadline">生成式叙事，规则先行。</h3><p id="showIntro">把语言模型的剧情输出与可追踪的世界状态分离：创作者可以控制角色、时间、地点、知情范围和分支，不需要让模型自行决定一切。</p><div class="show-stats"><div><b>2</b><small id="showWorlds">内置世界</small></div><div><b>5</b><small id="showAdapters">模型适配</small></div><div><b>15</b><small id="showGroups">回归测试组</small></div></div></div>
+<div class="lab-status" id="showStatus" role="status">引导演示使用独立测试数据，不改动当前世界或存档，不调用外部模型。</div>
+<div class="lab-card"><h4 id="showStepTitle">01 / 世界配置</h4><div id="showProgress" class="show-progress"></div><p id="showDescription"></p><pre id="showOutput">—</pre><div class="lab-actions"><button class="action-btn" id="showRun" data-zh="运行本步" data-en="Run step">运行本步</button><button class="ghost-btn" id="showNext" data-zh="下一步" data-en="Next step">下一步</button><button class="ghost-btn" id="showOpen" data-zh="查看对应模块" data-en="Open module">查看对应模块</button><button class="ghost-btn" id="showReset" data-zh="重新开始" data-en="Restart">重新开始</button></div></div>
+<div class="lab-card"><h4 id="showUseTitle">应用方向</h4><div id="showUseCases"></div></div>
+<div class="lab-card"><h4 id="showEvidenceTitle">验证与项目边界</h4><div id="showEvidence"></div><div class="lab-actions"><a href="https://github.com/Hygge05/Hibiya-Floating-Panel" target="_blank" rel="noopener noreferrer">GitHub / Source</a><a href="https://github.com/Hygge05/Hibiya-Floating-Panel/blob/main/docs/portfolio.md" target="_blank" rel="noopener noreferrer">Case Study</a><a href="https://github.com/Hygge05/Hibiya-Floating-Panel/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></div></div></div></div>
           <div class="section-frame active" data-section="stage">
             <div class="card-grid">
               <div class="data-card">
                 <h4>Player Condition</h4>
-                <div class="data-row"><span>体力</span><span id="playerStamina">98</span></div>
-                <div class="data-row"><span>疲劳</span><span id="playerFatigue">无</span></div>
-                <div class="data-row"><span>状态</span><span id="playerCondition">正常</span></div>
-                <div class="data-row"><span>主角身份</span><span id="packPlayerIdentity">日比谷男子篮球部</span></div>
+                <div class="data-row"><span data-zh="体力" data-en="Stamina">体力</span><span id="playerStamina">98</span></div>
+                <div class="data-row"><span data-zh="疲劳" data-en="Fatigue">疲劳</span><span id="playerFatigue">无</span></div>
+                <div class="data-row"><span data-zh="状态" data-en="Status">状态</span><span id="playerCondition">正常</span></div>
+                <div class="data-row"><span data-zh="主角身份" data-en="Player identity">主角身份</span><span id="packPlayerIdentity">日比谷男子篮球部</span></div>
               </div>
               <div class="data-card">
                 <h4>Director Axes</h4>
-                <div class="data-row"><span>主角代行</span><span id="dPlayer">自然</span></div>
-                <div class="data-row"><span>NPC 执行</span><span id="dHeroine">均衡</span></div>
-                <div class="data-row"><span>描写密度</span><span id="dDensity">标准</span></div>
-                <div class="data-row"><span>剧情视角</span><span id="dView">主角视角</span></div>
+                <div class="data-row"><span data-zh="主角代行" data-en="Player agency">主角代行</span><span id="dPlayer">自然</span></div>
+                <div class="data-row"><span data-zh="NPC 执行" data-en="NPC autonomy">NPC 执行</span><span id="dHeroine">均衡</span></div>
+                <div class="data-row"><span data-zh="描写密度" data-en="Detail level">描写密度</span><span id="dDensity">标准</span></div>
+                <div class="data-row"><span data-zh="剧情视角" data-en="Perspective">剧情视角</span><span id="dView">主角视角</span></div>
               </div>
               <div class="data-card">
                 <h4>Pending Agenda</h4>
-                <div class="data-row"><span>最近待办</span><span id="nextTodo">17:00 归还图书</span></div>
-                <div class="data-row"><span>近期活动</span><span id="trainingAgenda">18:00 篮球训练</span></div>
-                <div class="data-row"><span>玩法状态</span><span id="nextMatch">04-12 vs 东城学院</span></div>
-                <div class="data-row"><span>路线状态</span><span id="travelState">校内停留中</span></div>
+                <div class="data-row"><span data-zh="最近待办" data-en="Next task">最近待办</span><span id="nextTodo">17:00 归还图书</span></div>
+                <div class="data-row"><span data-zh="近期活动" data-en="Agenda">近期活动</span><span id="trainingAgenda">18:00 篮球训练</span></div>
+                <div class="data-row"><span data-zh="玩法状态" data-en="Module status">玩法状态</span><span id="nextMatch">04-12 vs 东城学院</span></div>
+                <div class="data-row"><span data-zh="路线状态" data-en="Travel status">路线状态</span><span id="travelState">校内停留中</span></div>
               </div>
               <div class="data-card">
                 <h4>Preview Notes</h4>
-                <div class="data-row"><span>本地模拟</span><span>已启用</span></div>
-                <div class="data-row"><span>自动测试</span><span>可运行</span></div>
-                <div class="data-row"><span>地图网络</span><span>离线立体示意图</span></div>
-                <div class="data-row"><span>用途</span><span>GitHub 展示</span></div>
+                <div class="data-row"><span data-zh="本地模拟" data-en="Local simulation">本地模拟</span><span>已启用</span></div>
+                <div class="data-row"><span data-zh="自动测试" data-en="Automated tests">自动测试</span><span>可运行</span></div>
+                <div class="data-row"><span data-zh="地图网络" data-en="Map source">地图网络</span><span>离线立体示意图</span></div>
+                <div class="data-row"><span data-zh="用途" data-en="Purpose">用途</span><span>GitHub 展示</span></div>
               </div>
             </div>
           </div>
@@ -115,17 +122,17 @@
             <div class="card-grid">
               <div class="data-card">
                 <h4>World State</h4>
-                <div class="data-row"><span>日期</span><span id="wDate"></span></div>
-                <div class="data-row"><span>时间</span><span id="wTime"></span></div>
-                <div class="data-row"><span>地点</span><span id="wLocation"></span></div>
-                <div class="data-row"><span>场景</span><span id="wScene"></span></div>
+                <div class="data-row"><span data-zh="日期" data-en="Date">日期</span><span id="wDate"></span></div>
+                <div class="data-row"><span data-zh="时间" data-en="Time">时间</span><span id="wTime"></span></div>
+                <div class="data-row"><span data-zh="地点" data-en="Location">地点</span><span id="wLocation"></span></div>
+                <div class="data-row"><span data-zh="场景" data-en="Scene">场景</span><span id="wScene"></span></div>
               </div>
               <div class="data-card">
                 <h4>Natural Environment</h4>
-                <div class="data-row"><span>季节</span><span id="wSeason"></span></div>
-                <div class="data-row"><span>天气</span><span id="wWeather"></span></div>
-                <div class="data-row"><span>温度</span><span id="wTemperature"></span></div>
-                <div class="data-row"><span>日光</span><span id="wDaylight"></span></div>
+                <div class="data-row"><span data-zh="季节" data-en="Season">季节</span><span id="wSeason"></span></div>
+                <div class="data-row"><span data-zh="天气" data-en="Weather">天气</span><span id="wWeather"></span></div>
+                <div class="data-row"><span data-zh="温度" data-en="Temperature">温度</span><span id="wTemperature"></span></div>
+                <div class="data-row"><span data-zh="日光" data-en="Daylight">日光</span><span id="wDaylight"></span></div>
               </div>
               <div class="data-card">
                 <h4>Time Controls</h4>
@@ -134,15 +141,15 @@
                   <button class="ghost-btn" data-action="time60">+60 min</button>
                 </div>
                 <div class="form-row" style="margin-top:10px;">
-                  <button class="ghost-btn" data-action="parallelScene">平行镜头</button>
-                  <button class="ghost-btn" data-action="sunsetJump">推进至傍晚</button>
+                  <button class="ghost-btn" data-action="parallelScene" data-zh="平行镜头" data-en="Parallel scene">平行镜头</button>
+                  <button class="ghost-btn" data-action="sunsetJump" data-zh="推进至傍晚" data-en="Advance to dusk">推进至傍晚</button>
                 </div>
               </div>
               <div class="data-card">
                 <h4>World Checks</h4>
-                <div class="data-row"><span>世界时间单一真源</span><span>模拟启用</span></div>
-                <div class="data-row"><span>授权跳时保护</span><span>模拟启用</span></div>
-                <div class="data-row"><span>自然环境同步</span><span>实时联动</span></div>
+                <div class="data-row"><span data-zh="世界时间单一真源" data-en="Single world clock">世界时间单一真源</span><span>模拟启用</span></div>
+                <div class="data-row"><span data-zh="授权跳时保护" data-en="Time jump guard">授权跳时保护</span><span>模拟启用</span></div>
+                <div class="data-row"><span data-zh="自然环境同步" data-en="Environment sync">自然环境同步</span><span>实时联动</span></div>
               </div>
             </div>
           </div>
@@ -150,12 +157,12 @@
           <div class="section-frame" data-section="basketball">
 <div class="module-kicker">MATCH DESK / LIVE SIMULATION</div><div class="module-title">COURT CONTROL</div><div class="subtle" id="matchLabel"></div>
 <div class="hud-score"><div class="team-block"><div class="team-name">HIBIYA / 日比谷</div><div class="team-score" id="scoreHibiya">0</div><div class="sub" id="teamStatus">待赛</div></div><div class="score-mid"><div class="vs">VS</div><div class="clock" id="matchClock">10:00 · Q1</div></div><div class="team-block away"><div class="team-name" id="scoreOpponentName">无</div><div class="team-score" id="scoreOpponent">0</div><div class="sub" id="teamRound">第一轮</div></div></div>
-<div class="periods" id="periods"></div><div class="module-kicker">PLAYER / 陈予哲</div><div class="stat-grid"><div class="stat-tile"><strong id="boxPts">0</strong><small>PTS</small></div><div class="stat-tile"><strong id="boxReb">0</strong><small>REB</small></div><div class="stat-tile"><strong id="boxAst">0</strong><small>AST</small></div><div class="stat-tile"><strong id="boxStl">0</strong><small>STL</small></div><div class="stat-tile"><strong id="boxBlk">0</strong><small>BLK</small></div></div><div class="data-row"><span>个人犯规</span><strong id="foulCount">0</strong></div><div class="data-row"><span>剩余体力</span><strong id="courtStamina">98</strong></div><div class="hud-actions"><button class="action-btn" data-ball="startMatch">开赛</button><button class="ghost-btn" data-ball="score2">两分 +2</button><button class="ghost-btn" data-ball="score3">三分 +3</button><button class="ghost-btn" data-ball="assistPlay">助攻 +1</button><button class="ghost-btn" data-ball="opponentScore">对方 +2</button><button class="ghost-btn" data-ball="rebound">篮板 +1</button><button class="ghost-btn" data-ball="steal">抢断 +1</button><button class="ghost-btn" data-ball="block">盖帽 +1</button><button class="ghost-btn" data-ball="foul">犯规 +1</button><button class="ghost-btn" data-ball="advanceQuarter">下一节 / 加时</button><button class="action-btn" data-ball="finishMatch">终场结算</button></div><div class="subtle">演示回合扣减比赛时钟；推进节次会跳过本节剩余时间。第四节或加时必须非平局才可结算。比分由已执行回合决定。</div><div class="history-box"><strong>赛事履历 / ARCHIVE</strong><div class="data-row"><span>场均 PTS / REB / AST / STL / BLK</span><span id="avgStats">—</span></div><div id="ballHistory"></div></div></div>
+<div class="periods" id="periods"></div><div class="module-kicker">PLAYER / 陈予哲</div><div class="stat-grid"><div class="stat-tile"><strong id="boxPts">0</strong><small>PTS</small></div><div class="stat-tile"><strong id="boxReb">0</strong><small>REB</small></div><div class="stat-tile"><strong id="boxAst">0</strong><small>AST</small></div><div class="stat-tile"><strong id="boxStl">0</strong><small>STL</small></div><div class="stat-tile"><strong id="boxBlk">0</strong><small>BLK</small></div></div><div class="data-row"><span data-zh="个人犯规" data-en="Personal fouls">个人犯规</span><strong id="foulCount">0</strong></div><div class="data-row"><span data-zh="剩余体力" data-en="Stamina remaining">剩余体力</span><strong id="courtStamina">98</strong></div><div class="hud-actions"><button class="action-btn" data-ball="startMatch" data-zh="开赛" data-en="Start match">开赛</button><button class="ghost-btn" data-ball="score2" data-zh="两分 +2" data-en="Two points +2">两分 +2</button><button class="ghost-btn" data-ball="score3" data-zh="三分 +3" data-en="Three points +3">三分 +3</button><button class="ghost-btn" data-ball="assistPlay" data-zh="助攻 +1" data-en="Assist +1">助攻 +1</button><button class="ghost-btn" data-ball="opponentScore" data-zh="对方 +2" data-en="Opponent +2">对方 +2</button><button class="ghost-btn" data-ball="rebound" data-zh="篮板 +1" data-en="Rebound +1">篮板 +1</button><button class="ghost-btn" data-ball="steal" data-zh="抢断 +1" data-en="Steal +1">抢断 +1</button><button class="ghost-btn" data-ball="block" data-zh="盖帽 +1" data-en="Block +1">盖帽 +1</button><button class="ghost-btn" data-ball="foul" data-zh="犯规 +1" data-en="Foul +1">犯规 +1</button><button class="ghost-btn" data-ball="advanceQuarter" data-zh="下一节 / 加时" data-en="Next period / overtime">下一节 / 加时</button><button class="action-btn" data-ball="finishMatch" data-zh="终场结算" data-en="Finish match">终场结算</button></div><div class="subtle">演示回合扣减比赛时钟；推进节次会跳过本节剩余时间。第四节或加时必须非平局才可结算。比分由已执行回合决定。</div><div class="history-box"><strong>赛事履历 / ARCHIVE</strong><div class="data-row"><span>场均 PTS / REB / AST / STL / BLK</span><span id="avgStats">—</span></div><div id="ballHistory"></div></div></div>
 <div class="section-frame" data-section="relations">
             <div id="relationList" style="display:grid; gap:10px"></div>
           </div>
 
-          <div class="section-frame" data-section="map"><div class="module-kicker">TOKYO / CITY ATLAS</div><div class="module-title">TOKYO / DIGITAL TWIN</div><div class="plateau-mode" role="group" aria-label="地图数据源"><button class="action-btn" id="plateauOnline" aria-pressed="true">真实城市 / PLATEAU</button><button class="ghost-btn" id="plateauOffline" aria-pressed="false">离线示意</button><button class="ghost-btn" id="plateauRetry">重新加载</button><button class="ghost-btn" id="plateauExpand" aria-pressed="false">扩大地图</button></div><div id="plateauStatus" role="status" aria-live="polite">进入地图后连接官方三维数据服务。</div><div class="map-wrap"><div id="plateauView" aria-label="PLATEAU 东京三维城市地图"></div><svg id="tokyo3d" hidden class="map-view" viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg" aria-label="东京离线立体示意地图"></svg><div id="schematicLabel" class="map-overlay" hidden>OFFLINE / SCHEMATIC — 非实测建筑</div></div><div class="map-tools"><button class="ghost-btn" data-map="rotateL">↶ 左转</button><button class="ghost-btn" data-map="rotateR">↷ 右转</button><button class="ghost-btn" data-map="zoomIn">+</button><button class="ghost-btn" data-map="zoomOut">−</button><button class="ghost-btn" data-map="flat">2D / 3D</button><button class="ghost-btn" data-map="home">定位</button></div><div class="subtle">在线模式：左键拖动平移，中键拖动旋转与俯仰，滚轮缩放；离线模式：拖动旋转。红色虚线与交通耗时为游戏估算，不是实时导航。<div class="plateau-credit">建筑及地形：<a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener noreferrer">国土交通省 Project PLATEAU</a> · <a href="https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/" target="_blank" rel="noopener noreferrer">3D Tiles 数据</a> · <a href="https://docs.plateauview.mlit.go.jp/datasets/terrain/" target="_blank" rel="noopener noreferrer">地形数据</a> · <a href="https://www.mlit.go.jp/plateau/site-policy/" target="_blank" rel="noopener noreferrer">利用条件</a><br>底图：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院（地理院タイル）</a> · 显示引擎：<a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener noreferrer">CesiumJS</a><br>本项目叠加虚构角色地点、游戏标记与估算连线，调整显示色彩；并非官方制作或实时实景。离线建筑为示意，与 PLATEAU 无关。</div></div><div class="map-tools"><input id="mapSearch" aria-label="搜索地点" placeholder="搜索东京地点"><select id="mapCategory" aria-label="地点分类"><option value="all">全部分类</option><option value="school">学校</option><option value="home">住宅</option><option value="basketball">篮球</option><option value="transport">交通</option><option value="daily">日常</option><option value="shopping">商业</option><option value="leisure">散步</option><option value="shrine">神社</option><option value="entertainment">娱乐</option><option value="event">活动</option><option value="landmark">地标</option></select></div><div class="map-destination"><strong id="destinationName"></strong><div id="destinationMeta" class="subtle"></div><div id="destinationNote" class="subtle"></div><select id="transportMode" aria-label="交通方式"><option value="walk">步行</option><option value="train">电车（示例）</option><option value="car">出租车（示例）</option></select><button class="action-btn" id="goDestination">前往此处</button></div><div id="mapCount" class="subtle"></div><div class="route-list" id="routeList"></div></div>
+          <div class="section-frame" data-section="map"><div class="module-kicker">TOKYO / CITY ATLAS</div><div class="module-title">TOKYO / DIGITAL TWIN</div><div class="plateau-mode" role="group" aria-label="地图数据源"><button class="action-btn" id="plateauOnline" aria-pressed="true" data-zh="真实城市 / PLATEAU" data-en="Real city / PLATEAU">真实城市 / PLATEAU</button><button class="ghost-btn" id="plateauOffline" aria-pressed="false" data-zh="离线示意" data-en="Offline schematic">离线示意</button><button class="ghost-btn" id="plateauRetry" data-zh="重新加载" data-en="Reload">重新加载</button><button class="ghost-btn" id="plateauExpand" aria-pressed="false" data-zh="扩大地图" data-en="Expand map">扩大地图</button></div><div id="plateauStatus" role="status" aria-live="polite">进入地图后连接官方三维数据服务。</div><div class="map-wrap"><div id="plateauView" aria-label="PLATEAU 东京三维城市地图"></div><svg id="tokyo3d" hidden class="map-view" viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg" aria-label="东京离线立体示意地图"></svg><div id="schematicLabel" class="map-overlay" hidden>OFFLINE / SCHEMATIC — 非实测建筑</div></div><div class="map-tools"><button class="ghost-btn" data-map="rotateL" data-zh="↶ 左转" data-en="↶ Rotate left">↶ 左转</button><button class="ghost-btn" data-map="rotateR" data-zh="↷ 右转" data-en="↷ Rotate right">↷ 右转</button><button class="ghost-btn" data-map="zoomIn">+</button><button class="ghost-btn" data-map="zoomOut">−</button><button class="ghost-btn" data-map="flat">2D / 3D</button><button class="ghost-btn" data-map="home" data-zh="定位" data-en="Locate">定位</button></div><div class="subtle">在线模式：左键拖动平移，中键拖动旋转与俯仰，滚轮缩放；离线模式：拖动旋转。红色虚线与交通耗时为游戏估算，不是实时导航。<div class="plateau-credit">建筑及地形：<a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener noreferrer">国土交通省 Project PLATEAU</a> · <a href="https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/" target="_blank" rel="noopener noreferrer">3D Tiles 数据</a> · <a href="https://docs.plateauview.mlit.go.jp/datasets/terrain/" target="_blank" rel="noopener noreferrer">地形数据</a> · <a href="https://www.mlit.go.jp/plateau/site-policy/" target="_blank" rel="noopener noreferrer">利用条件</a><br>底图：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院（地理院タイル）</a> · 显示引擎：<a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener noreferrer">CesiumJS</a><br>本项目叠加虚构角色地点、游戏标记与估算连线，调整显示色彩；并非官方制作或实时实景。离线建筑为示意，与 PLATEAU 无关。</div></div><div class="map-tools"><input id="mapSearch" aria-label="搜索地点" placeholder="搜索东京地点"><select id="mapCategory" aria-label="地点分类"><option value="all" data-zh="全部分类" data-en="All categories">全部分类</option><option value="school" data-zh="学校" data-en="School">学校</option><option value="home" data-zh="住宅" data-en="Home">住宅</option><option value="basketball" data-zh="篮球" data-en="Basketball">篮球</option><option value="transport" data-zh="交通" data-en="Transport">交通</option><option value="daily" data-zh="日常" data-en="Daily life">日常</option><option value="shopping" data-zh="商业" data-en="Shopping">商业</option><option value="leisure" data-zh="散步" data-en="Leisure">散步</option><option value="shrine" data-zh="神社" data-en="Shrine">神社</option><option value="entertainment" data-zh="娱乐" data-en="Entertainment">娱乐</option><option value="event" data-zh="活动" data-en="Event">活动</option><option value="landmark" data-zh="地标" data-en="Landmark">地标</option></select></div><div class="map-destination"><strong id="destinationName"></strong><div id="destinationMeta" class="subtle"></div><div id="destinationNote" class="subtle"></div><select id="transportMode" aria-label="交通方式"><option value="walk" data-zh="步行" data-en="Walk">步行</option><option value="train" data-zh="电车（示例）" data-en="Train (estimate)">电车（示例）</option><option value="car" data-zh="出租车（示例）" data-en="Car (estimate)">出租车（示例）</option></select><button class="action-btn" id="goDestination" data-zh="前往此处" data-en="Travel here">前往此处</button></div><div id="mapCount" class="subtle"></div><div class="route-list" id="routeList"></div></div>
 <div class="section-frame" data-section="todo">
             <div class="todo-list" id="todoList"></div>
           </div>
@@ -165,27 +172,27 @@
               <div class="data-card">
                 <h4>Execution Modes</h4>
                 <div class="form-row">
-                  <button class="ghost-btn" data-action="setPlayerNatural">主角自然</button>
-                  <button class="ghost-btn" data-action="setPlayerStrong">主角强代行</button>
+                  <button class="ghost-btn" data-action="setPlayerNatural" data-zh="主角自然" data-en="Player-led">主角自然</button>
+                  <button class="ghost-btn" data-action="setPlayerStrong" data-zh="主角强代行" data-en="Higher delegation">主角强代行</button>
                 </div>
                 <div class="form-row" style="margin-top:10px;">
-                  <button class="ghost-btn" data-action="setHeroineBalanced">NPC 均衡</button>
-                  <button class="ghost-btn" data-action="setHeroineHigh">NPC 强化</button>
+                  <button class="ghost-btn" data-action="setHeroineBalanced" data-zh="NPC 均衡" data-en="Balanced NPC">NPC 均衡</button>
+                  <button class="ghost-btn" data-action="setHeroineHigh" data-zh="NPC 强化" data-en="Higher NPC autonomy">NPC 强化</button>
                 </div>
                 <div class="form-row" style="margin-top:10px;">
-                  <button class="ghost-btn" data-action="setDensityStd">标准描写</button>
-                  <button class="ghost-btn" data-action="setDensityRich">细致描写</button>
+                  <button class="ghost-btn" data-action="setDensityStd" data-zh="标准描写" data-en="Standard detail">标准描写</button>
+                  <button class="ghost-btn" data-action="setDensityRich" data-zh="细致描写" data-en="Rich detail">细致描写</button>
                 </div>
               </div>
               <div class="data-card">
                 <h4>Scenario Triggers</h4>
                 <div class="form-row">
-                  <button class="action-btn" data-action="autoRoute">自动攻略演示</button>
-                  <button class="ghost-btn" data-action="conflictScene">冲突事件</button>
+                  <button class="action-btn" data-action="autoRoute" data-zh="自动攻略演示" data-en="Scripted route">自动攻略演示</button>
+                  <button class="ghost-btn" data-action="conflictScene" data-zh="冲突事件" data-en="Conflict scene">冲突事件</button>
                 </div>
                 <div class="form-row" style="margin-top:10px;">
-                  <button class="ghost-btn" data-action="gentleScene">温和互动</button>
-                  <button class="ghost-btn" data-action="schoolEvent">校园事件</button>
+                  <button class="ghost-btn" data-action="gentleScene" data-zh="温和互动" data-en="Gentle interaction">温和互动</button>
+                  <button class="ghost-btn" data-action="schoolEvent" data-zh="校园事件" data-en="Campus event">校园事件</button>
                 </div>
               </div>
             </div>
@@ -193,52 +200,52 @@
 
           <div class="section-frame" data-section="benchmark"><div class="module-kicker">EVALUATION / REPRODUCIBLE TESTS</div><div class="module-title">BENCHMARK LAB</div><div class="lab-panel">
 <div id="bmStatus" class="lab-status" role="status">尚无实验结果。固定样本测试不代表真实模型生成表现。</div>
-<div class="lab-card"><h4>固定样本 / RULE FIXTURES</h4><p class="subtle">在隔离的测试世界中检查正确、错误和待审核输出。只评估规则检测器，不评估模型。</p><button class="action-btn" id="bmFixtures">运行规则样本</button><div id="bmFixtureResults" class="lab-table"></div></div>
-<div class="lab-card"><h4>对照实验 / PAIRED EVALUATION</h4><p class="subtle">同一初始世界、行动、模型与生成设置；A 使用基础上下文，B 使用完整控制提示。手动粘贴输出，或在本地 Model Lab 已连接时实际请求两次。实验不会提交世界状态。</p><label>模型 / 版本<input id="bmModel" maxlength="100" placeholder="例如：提供商与具体模型版本"></label><label>相同用户行动<textarea id="bmAction" maxlength="1200">继续当前场景，不替主角作决定。</textarea></label><button class="ghost-btn" id="bmPrepare">冻结当前世界并生成两组提示</button><pre id="bmFrozen">尚未冻结</pre><details><summary>A / B 提示（可复制）</summary><label>A 基础提示<textarea id="bmPromptA" readonly></textarea></label><label>B 控制提示<textarea id="bmPromptB" readonly></textarea></label></details>
-<label>A 基础模式输出<textarea id="bmRawA" maxlength="24000" spellcheck="false"></textarea></label><label>B 控制模式输出<textarea id="bmRawB" maxlength="24000" spellcheck="false"></textarea></label><label><span><input type="checkbox" id="bmCharge"> 同意真实调用可能消耗额度（两次请求）</span></label><div class="lab-actions"><button class="ghost-btn" id="bmLive">本地真实对照</button><button class="action-btn" id="bmEvaluate">评估粘贴结果</button><button class="ghost-btn" id="bmExport">导出实验 JSON</button></div><div class="subtle">对照不是自动语义评分。请人工核对角色设定、正文连贯性与未申报事实；一次 A/B 不能推断模型优劣。</div></div>
+<div class="lab-card"><h4>固定样本 / RULE FIXTURES</h4><p class="subtle">在隔离的测试世界中检查正确、错误和待审核输出。只评估规则检测器，不评估模型。</p><button class="action-btn" id="bmFixtures" data-zh="运行规则样本" data-en="Run rule fixtures">运行规则样本</button><div id="bmFixtureResults" class="lab-table"></div></div>
+<div class="lab-card"><h4>对照实验 / PAIRED EVALUATION</h4><p class="subtle">同一初始世界、行动、模型与生成设置；A 使用基础上下文，B 使用完整控制提示。手动粘贴输出，或在本地 Model Lab 已连接时实际请求两次。实验不会提交世界状态。</p><label><span data-zh="模型 / 版本" data-en="Model / version">模型 / 版本</span><input id="bmModel" maxlength="100" placeholder="例如：提供商与具体模型版本"></label><label><span data-zh="相同用户行动" data-en="Same player action">相同用户行动</span><textarea id="bmAction" maxlength="1200">继续当前场景，不替主角作决定。</textarea></label><button class="ghost-btn" id="bmPrepare" data-zh="冻结当前世界并生成两组提示" data-en="Freeze state &amp; prepare A/B prompts">冻结当前世界并生成两组提示</button><pre id="bmFrozen">尚未冻结</pre><details><summary data-zh="A / B 提示（可复制）" data-en="A/B prompts (copyable)">A / B 提示（可复制）</summary><label><span data-zh="A 基础提示" data-en="A baseline prompt">A 基础提示</span><textarea id="bmPromptA" readonly></textarea></label><label><span data-zh="B 控制提示" data-en="B controlled prompt">B 控制提示</span><textarea id="bmPromptB" readonly></textarea></label></details>
+<label><span data-zh="A 基础模式输出" data-en="A baseline output">A 基础模式输出</span><textarea id="bmRawA" maxlength="24000" spellcheck="false"></textarea></label><label><span data-zh="B 控制模式输出" data-en="B controlled output">B 控制模式输出</span><textarea id="bmRawB" maxlength="24000" spellcheck="false"></textarea></label><label><span><input type="checkbox" id="bmCharge"> 同意真实调用可能消耗额度（两次请求）</span></label><div class="lab-actions"><button class="ghost-btn" id="bmLive" data-zh="本地真实对照" data-en="Run local model pair">本地真实对照</button><button class="action-btn" id="bmEvaluate" data-zh="评估粘贴结果" data-en="Evaluate pasted outputs">评估粘贴结果</button><button class="ghost-btn" id="bmExport" data-zh="导出实验 JSON" data-en="Export experiment JSON">导出实验 JSON</button></div><div class="subtle">对照不是自动语义评分。请人工核对角色设定、正文连贯性与未申报事实；一次 A/B 不能推断模型优劣。</div></div>
 <div class="lab-card"><h4>实验记录 / RESULTS</h4><div id="bmResults" class="lab-table"></div></div></div></div>
           <div class="section-frame" data-section="consistency"><div class="module-kicker">QUALITY GATE / CONTINUITY RULES</div><div class="module-title">CONSISTENCY LAB</div><div class="lab-panel">
 <div class="lab-status" id="clStatus" role="status">硬性规则错误会拦截生成；正文疑点需要人工确认。</div>
 <div class="lab-card"><h4>当前世界 / STATE</h4><pre id="clContext"></pre></div>
-<div class="lab-card"><h4>独立检查 / INSPECT OUTPUT</h4><label>生成结果 JSON<textarea id="clRaw" spellcheck="false" placeholder="粘贴模型返回的 JSON，不会修改世界"></textarea></label><div class="lab-actions"><button class="action-btn" id="clCheck">检查输出</button><button class="ghost-btn" id="clGood">合法示例</button><button class="ghost-btn" id="clBad">冲突示例</button></div></div>
+<div class="lab-card"><h4>独立检查 / INSPECT OUTPUT</h4><label><span data-zh="生成结果 JSON" data-en="Model output JSON">生成结果 JSON</span><textarea id="clRaw" spellcheck="false" placeholder="粘贴模型返回的 JSON，不会修改世界"></textarea></label><div class="lab-actions"><button class="action-btn" id="clCheck" data-zh="检查输出" data-en="Inspect output">检查输出</button><button class="ghost-btn" id="clGood" data-zh="合法示例" data-en="Valid example">合法示例</button><button class="ghost-btn" id="clBad" data-zh="冲突示例" data-en="Conflict example">冲突示例</button></div></div>
 <div class="lab-card"><h4>检测报告 / REPORT</h4><div id="clReport" class="lab-table"></div></div>
 <div class="subtle">显式声明（日期、时间、地点、在场人物、事实引用、主角代行）可确定性检查。正文仅做有限提示，不能保证识别全部语义冲突；仍需人工审核。</div></div></div>
           <div class="section-frame" data-section="characters"><div class="module-kicker">CAST / KNOWLEDGE BOUNDARIES</div><div class="module-title">CHARACTER STUDIO</div><div class="lab-panel">
 <div class="lab-status" id="csStatus" role="status">角色档案、日程与记忆随当前存档保存。不会自动虚构 NPC 之间的关系。</div>
-<div class="lab-card"><h4>人物档案 / PROFILE</h4><label>选择角色<select id="csPerson"></select></label><div id="csPresence" class="subtle"></div><label>身份与核心设定（锁定）<textarea id="csIdentity" readonly></textarea></label><label>外貌、行为习惯与说话方式<textarea id="csTraits" maxlength="600"></textarea></label><label>短期与长期目标<textarea id="csGoal" maxlength="500"></textarea></label><button class="action-btn" id="csSaveProfile">保存补充档案</button><div class="subtle">核心身份来自内容包；模型无修改权限。补充档案由用户编辑。</div></div>
-<div class="lab-card"><h4>关系图谱 / RELATION GRAPH</h4><div id="csGraph"></div><div id="csEdges" class="lab-table"></div><div class="lab-grid"><label>角色 A<select id="csEdgeA"></select></label><label>角色 B<select id="csEdgeB"></select></label></div><label>已建立的关系<input id="csEdgeLabel" maxlength="60" placeholder="同事、朋友、竞争者…"></label><button class="ghost-btn" id="csSaveEdge">记录 NPC 关系</button></div>
-<div class="lab-card"><h4>自主日程 / SCHEDULE</h4><div id="csSchedule" class="lab-table"></div><div class="lab-grid"><label>开始<input id="csFrom" type="time" value="09:00"></label><label>结束<input id="csTo" type="time" value="17:00"></label></div><label>地点<select id="csLocation"></select></label><label>活动<input id="csActivity" maxlength="80" placeholder="自习 / 工作 / 训练"></label><div class="lab-actions"><button class="ghost-btn" id="csAddSchedule">添加日程</button><button class="ghost-btn" id="csClearSchedule">清空该角色日程</button></div><div class="subtle">每天按剧情时钟匹配活动；不调用模型、不自动移动主角。未配置或无匹配时显示未知。</div></div>
-<div class="lab-card"><h4>记忆与知情范围 / KNOWLEDGE</h4><div id="csMemory" class="lab-table"></div><label>事实或事件<input id="csFact" maxlength="400" placeholder="仅记录已经发生的事实"></label><label>可见范围<select id="csVisibility"><option value="private">仅所选 NPC 与玩家</option><option value="public">所有 NPC</option></select></label><div class="lab-actions"><button class="ghost-btn" id="csRemember">添加记忆</button><button class="ghost-btn" id="csShare">共享所选记忆给另一角色</button></div><div class="lab-grid"><label>记忆<select id="csFactSelect"></select></label><label>接收者<select id="csRecipient"></select></label></div><div class="subtle">生成时只传入当前关注角色可知的结构化记忆；普通聊天正文仍可能含有其他信息，不能视为绝对隔离。</div></div></div></div>
+<div class="lab-card"><h4>人物档案 / PROFILE</h4><label><span data-zh="选择角色" data-en="Select character">选择角色</span><select id="csPerson"></select></label><div id="csPresence" class="subtle"></div><label><span data-zh="身份与核心设定（锁定）" data-en="Identity / locked canon">身份与核心设定（锁定）</span><textarea id="csIdentity" readonly></textarea></label><label><span data-zh="外貌、行为习惯与说话方式" data-en="Appearance, behaviour and speech">外貌、行为习惯与说话方式</span><textarea id="csTraits" maxlength="600"></textarea></label><label><span data-zh="短期与长期目标" data-en="Short- and long-term goals">短期与长期目标</span><textarea id="csGoal" maxlength="500"></textarea></label><button class="action-btn" id="csSaveProfile" data-zh="保存补充档案" data-en="Save profile">保存补充档案</button><div class="subtle">核心身份来自内容包；模型无修改权限。补充档案由用户编辑。</div></div>
+<div class="lab-card"><h4>关系图谱 / RELATION GRAPH</h4><div id="csGraph"></div><div id="csEdges" class="lab-table"></div><div class="lab-grid"><label><span data-zh="角色 A" data-en="Character A">角色 A</span><select id="csEdgeA"></select></label><label><span data-zh="角色 B" data-en="Character B">角色 B</span><select id="csEdgeB"></select></label></div><label><span data-zh="已建立的关系" data-en="Established relationship">已建立的关系</span><input id="csEdgeLabel" maxlength="60" placeholder="同事、朋友、竞争者…"></label><button class="ghost-btn" id="csSaveEdge" data-zh="记录 NPC 关系" data-en="Record NPC relationship">记录 NPC 关系</button></div>
+<div class="lab-card"><h4>自主日程 / SCHEDULE</h4><div id="csSchedule" class="lab-table"></div><div class="lab-grid"><label><span data-zh="开始" data-en="Start">开始</span><input id="csFrom" type="time" value="09:00"></label><label><span data-zh="结束" data-en="End">结束</span><input id="csTo" type="time" value="17:00"></label></div><label><span data-zh="地点" data-en="Location">地点</span><select id="csLocation"></select></label><label><span data-zh="活动" data-en="Event">活动</span><input id="csActivity" maxlength="80" placeholder="自习 / 工作 / 训练"></label><div class="lab-actions"><button class="ghost-btn" id="csAddSchedule" data-zh="添加日程" data-en="Add schedule">添加日程</button><button class="ghost-btn" id="csClearSchedule" data-zh="清空该角色日程" data-en="Clear schedule">清空该角色日程</button></div><div class="subtle">每天按剧情时钟匹配活动；不调用模型、不自动移动主角。未配置或无匹配时显示未知。</div></div>
+<div class="lab-card"><h4>记忆与知情范围 / KNOWLEDGE</h4><div id="csMemory" class="lab-table"></div><label><span data-zh="事实或事件" data-en="Fact or event">事实或事件</span><input id="csFact" maxlength="400" placeholder="仅记录已经发生的事实"></label><label><span data-zh="可见范围" data-en="Visibility">可见范围</span><select id="csVisibility"><option value="private" data-zh="仅所选 NPC 与玩家" data-en="Selected NPC and player">仅所选 NPC 与玩家</option><option value="public" data-zh="所有 NPC" data-en="All NPCs">所有 NPC</option></select></label><div class="lab-actions"><button class="ghost-btn" id="csRemember" data-zh="添加记忆" data-en="Record memory">添加记忆</button><button class="ghost-btn" id="csShare" data-zh="共享所选记忆给另一角色" data-en="Share selected memory">共享所选记忆给另一角色</button></div><div class="lab-grid"><label><span data-zh="记忆" data-en="Memory">记忆</span><select id="csFactSelect"></select></label><label><span data-zh="接收者" data-en="Recipient">接收者</span><select id="csRecipient"></select></label></div><div class="subtle">生成时只传入当前关注角色可知的结构化记忆；普通聊天正文仍可能含有其他信息，不能视为绝对隔离。</div></div></div></div>
           <div class="section-frame" data-section="narrative"><div class="module-kicker">NARRATIVE ENGINE / BRANCHING HISTORY</div><div class="module-title">NARRATIVE STUDIO</div><div class="narrative-studio">
 <div id="nsStatus" class="ns-status" role="status">记录当前世界，保留不同剧情路线。</div>
-<div class="ns-card"><strong>CHECKPOINT / 剧情节点</strong><label>节点名称<input id="nsLabel" maxlength="80" placeholder="例如：放学后第一次交谈"></label><div class="ns-actions"><button class="action-btn" id="nsCapture">记录当前节点</button><button class="ghost-btn" id="nsSave">保存剧情树</button></div><div class="subtle">模型生成经确认写入后自动记录节点。普通操作可手动记录；回到旧节点后继续记录会形成新分支。</div></div>
+<div class="ns-card"><strong>CHECKPOINT / 剧情节点</strong><label><span data-zh="节点名称" data-en="Checkpoint name">节点名称</span><input id="nsLabel" maxlength="80" placeholder="例如：放学后第一次交谈"></label><div class="ns-actions"><button class="action-btn" id="nsCapture" data-zh="记录当前节点" data-en="Record checkpoint">记录当前节点</button><button class="ghost-btn" id="nsSave" data-zh="保存剧情树" data-en="Save tree">保存剧情树</button></div><div class="subtle">模型生成经确认写入后自动记录节点。普通操作可手动记录；回到旧节点后继续记录会形成新分支。</div></div>
 <div class="ns-card"><strong>BRANCH TREE / 剧情树</strong><div id="nsTree" class="ns-tree"></div></div>
-<div class="ns-card"><strong>NODE INSPECTOR / 节点详情</strong><pre id="nsDetail"></pre><div class="ns-actions"><button class="action-btn" id="nsRestore">回到所选节点</button><button class="ghost-btn" id="nsFork">从所选节点创建分支</button></div><div class="subtle">回溯前保留尚未记录的当前进度；旧分支不会被覆盖。</div></div>
-<div class="ns-card"><strong>COMPARE / 分支对比</strong><div class="ns-grid"><label>节点 A<select id="nsA"></select></label><label>节点 B<select id="nsB"></select></label></div><pre id="nsCompare"></pre></div>
+<div class="ns-card"><strong>NODE INSPECTOR / 节点详情</strong><pre id="nsDetail"></pre><div class="ns-actions"><button class="action-btn" id="nsRestore" data-zh="回到所选节点" data-en="Restore selected checkpoint">回到所选节点</button><button class="ghost-btn" id="nsFork" data-zh="从所选节点创建分支" data-en="Fork selected checkpoint">从所选节点创建分支</button></div><div class="subtle">回溯前保留尚未记录的当前进度；旧分支不会被覆盖。</div></div>
+<div class="ns-card"><strong>COMPARE / 分支对比</strong><div class="ns-grid"><label><span data-zh="节点 A" data-en="Node A">节点 A</span><select id="nsA"></select></label><label><span data-zh="节点 B" data-en="Node B">节点 B</span><select id="nsB"></select></label></div><pre id="nsCompare"></pre></div>
 <div class="subtle">每个世界最多保存 40 个节点。剧情树与普通存档独立保存于当前浏览器；不含模型密钥。节点保存的是有限剧情窗口与当前世界状态，不是完整无限聊天档案。</div></div></div>
           <div class="section-frame" data-section="studio"><div class="module-kicker">NARRATIVE ENGINE / CONTENT PACKS</div><div class="module-title">WORLD STUDIO</div><div class="studio">
 <div class="studio-status" id="studioStatus" role="status">选择世界，或创建自己的内容包。各世界拥有独立存档。</div>
 <div id="studioLibrary" class="studio"></div>
-<div class="studio-card"><h4>CREATE / EDIT A COPY</h4><p>内置案例不可覆盖。编辑会生成一个新的世界 ID，不迁移旧进度。配置保存在此浏览器，可导出备份。</p><div class="studio-actions"><button class="action-btn" id="studioNew">新建世界</button><button class="ghost-btn" id="studioClone">复制当前配置</button><button class="ghost-btn" id="studioExport">导出当前 JSON</button><button class="ghost-btn" id="studioImport">导入 JSON 文件</button><input type="file" id="studioFile" accept=".json,application/json" hidden></div></div>
+<div class="studio-card"><h4>CREATE / EDIT A COPY</h4><p>内置案例不可覆盖。编辑会生成一个新的世界 ID，不迁移旧进度。配置保存在此浏览器，可导出备份。</p><div class="studio-actions"><button class="action-btn" id="studioNew" data-zh="新建世界" data-en="New world">新建世界</button><button class="ghost-btn" id="studioClone" data-zh="复制当前配置" data-en="Duplicate current pack">复制当前配置</button><button class="ghost-btn" id="studioExport" data-zh="导出当前 JSON" data-en="Export JSON">导出当前 JSON</button><button class="ghost-btn" id="studioImport" data-zh="导入 JSON 文件" data-en="Import JSON">导入 JSON 文件</button><input type="file" id="studioFile" accept=".json,application/json" hidden></div></div>
 <div id="studioEditor" class="studio-card" hidden><h4>WORLD CONFIGURATION</h4>
-<div class="studio-grid"><label>世界名称<input id="studioTitle" maxlength="60"></label><label>主角名称<input id="studioPlayer" maxlength="40"></label><label>开始日期<input id="studioDate" type="date"></label><label>开始时间<input id="studioTime" type="time"></label></div>
-<label>世界背景<textarea id="studioBackground" rows="3" maxlength="3000"></textarea></label>
+<div class="studio-grid"><label><span data-zh="世界名称" data-en="World name">世界名称</span><input id="studioTitle" maxlength="60"></label><label><span data-zh="主角名称" data-en="Player name">主角名称</span><input id="studioPlayer" maxlength="40"></label><label><span data-zh="开始日期" data-en="Start date">开始日期</span><input id="studioDate" type="date"></label><label><span data-zh="开始时间" data-en="Start time">开始时间</span><input id="studioTime" type="time"></label></div>
+<label><span data-zh="世界背景" data-en="World background">世界背景</span><textarea id="studioBackground" rows="3" maxlength="3000"></textarea></label>
 <div class="studio-modules"><label><input type="checkbox" value="relations" data-module> 人物关系</label><label><input type="checkbox" value="map" data-module> 地图移动</label><label><input type="checkbox" value="todo" data-module> 任务</label><label><input type="checkbox" value="director" data-module> 导演</label></div>
-<label>人物、地点、初始事件及完整配置 (JSON)<textarea id="studioJSON" spellcheck="false" aria-label="完整世界配置"></textarea></label><div class="subtle">上方基本字段修改会同步到 JSON；也可以直接编辑完整 JSON。自定义地图使用虚构/示意坐标，日期和时间为本地剧情时钟。篮球仅在日比谷内置案例启用。</div>
-<div class="studio-actions"><button class="action-btn" id="studioCreate">验证并创建新世界</button><button class="ghost-btn" id="studioClose">取消</button></div></div>
+<label><span data-zh="人物、地点、初始事件及完整配置 (JSON)" data-en="Characters, locations, events and full JSON">人物、地点、初始事件及完整配置 (JSON)</span><textarea id="studioJSON" spellcheck="false" aria-label="完整世界配置"></textarea></label><div class="subtle">上方基本字段修改会同步到 JSON；也可以直接编辑完整 JSON。自定义地图使用虚构/示意坐标，日期和时间为本地剧情时钟。篮球仅在日比谷内置案例启用。</div>
+<div class="studio-actions"><button class="action-btn" id="studioCreate" data-zh="验证并创建新世界" data-en="Validate &amp; create world">验证并创建新世界</button><button class="ghost-btn" id="studioClose" data-zh="取消" data-en="Cancel">取消</button></div></div>
 <div class="subtle">核心时间、生成审核、存档与测试模块共享。自定义世界为可运行的配置原型，不是完整商业游戏编辑器。</div></div></div>
           <div class="section-frame" data-section="models"><div class="module-kicker">GENERATIVE NARRATIVE / PROVIDER ROUTER</div><div class="module-title">MODEL LAB</div>
 <div class="model-lab"><div class="model-meta" id="modelStatus" role="status" aria-live="polite">DEMO MODE · 无需密钥</div>
-<div class="model-grid"><label>模型提供商<select id="modelProvider"><option value="demo">Demo / 本地规则示例</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="ollama">Ollama / 本地模型</option><option value="custom">OpenAI-compatible / 自定义</option></select></label><label>模型 ID<input id="modelId" placeholder="输入提供商的模型 ID" autocomplete="off" spellcheck="false"></label></div>
-<div class="model-grid"><label>Temperature <span id="modelTempValue">0.7</span><input type="range" id="modelTemp" min="0" max="1" step="0.1" value="0.7"></label><label>最大输出 Token<select id="modelTokens"><option value="1024">1024</option><option value="2048" selected>2048</option><option value="4096">4096</option></select></label></div>
+<div class="model-grid"><label><span data-zh="模型提供商" data-en="Provider">模型提供商</span><select id="modelProvider"><option value="demo">Demo / 本地规则示例</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="ollama">Ollama / 本地模型</option><option value="custom">OpenAI-compatible / 自定义</option></select></label><label><span data-zh="模型 ID" data-en="Model ID">模型 ID</span><input id="modelId" placeholder="输入提供商的模型 ID" autocomplete="off" spellcheck="false"></label></div>
+<div class="model-grid"><label>Temperature <span id="modelTempValue">0.7</span><input type="range" id="modelTemp" min="0" max="1" step="0.1" value="0.7"></label><label><span data-zh="最大输出 Token" data-en="Max output tokens">最大输出 Token</span><select id="modelTokens"><option value="1024">1024</option><option value="2048" selected>2048</option><option value="4096">4096</option></select></label></div>
 <div class="model-note" id="modelHelp">免费示例仅演示生成与审核流程，不调用语言模型。</div>
-<div class="model-actions"><button class="ghost-btn" id="modelConnect">检查连接</button><button class="ghost-btn" id="modelProbe">测试生成（可能消耗额度）</button><a href="https://github.com/Hygge05/Hibiya-Floating-Panel/tree/main/model-lab" target="_blank" rel="noopener noreferrer">本地启动指南</a></div>
-<label>自由行动<textarea id="modelAction" maxlength="1200" placeholder="例如：与千夏交谈几分钟，讨论放学后的安排。"></textarea></label>
+<div class="model-actions"><button class="ghost-btn" id="modelConnect" data-zh="检查连接" data-en="Check connection">检查连接</button><button class="ghost-btn" id="modelProbe" data-zh="测试生成（可能消耗额度）" data-en="Test generation (may cost credits)">测试生成（可能消耗额度）</button><a href="https://github.com/Hygge05/Hibiya-Floating-Panel/tree/main/model-lab" target="_blank" rel="noopener noreferrer" data-zh="本地启动指南" data-en="Local setup">本地启动指南</a></div>
+<label><span data-zh="自由行动" data-en="Player action">自由行动</span><textarea id="modelAction" maxlength="1200" placeholder="例如：与千夏交谈几分钟，讨论放学后的安排。"></textarea></label>
 <div class="model-note">真实模式会将当前世界状态、最近剧情与本次行动发送给所选模型提供商。请勿输入个人信息。模型只能提出叙事和受限时间/关系变更，不能直接修改比分、地点、赛事、待办或关系阶段。</div>
-<div class="model-actions"><button class="action-btn" id="modelGenerate">生成并审核</button><button class="ghost-btn" id="modelCancel" disabled>取消请求</button></div>
-<div class="model-review" id="modelReview" hidden><strong>CONTINUITY REVIEW / 待确认</strong><div class="model-result" id="modelNarrative"></div><pre id="modelChanges"></pre><pre id="modelConsistency" aria-label="一致性检测结果"></pre><div class="model-actions"><button class="action-btn" id="modelApply">确认写入世界状态</button><button class="ghost-btn" id="modelDiscard">丢弃</button></div></div>
-<details><summary>查看最近校验记录</summary><pre id="modelAudit">暂无记录</pre></details></div></div>
-          <div class="section-frame" data-section="tests"><div class="module-kicker">QUALITY ASSURANCE / LOCAL SIMULATION</div><div class="module-title">TEST LAB</div><div class="test-summary"><strong id="testTotal">0/8</strong><div>测试通过<br><span id="testFail">0 FAIL</span></div><button class="action-btn" id="runAllTests" style="margin-left:auto">运行全部</button></div><div class="test-meter"><span id="testProgress" style="width:0"></span></div><div class="subtle">每项以独立初始数据运行，检查真实条件，并恢复原演示存档。仅覆盖本地模拟器。</div><div class="test-grid" id="testCases"></div><pre class="test-output" id="testOutput" aria-live="polite"></pre></div>
+<div class="model-actions"><button class="action-btn" id="modelGenerate" data-zh="生成并审核" data-en="Generate &amp; review">生成并审核</button><button class="ghost-btn" id="modelCancel" disabled data-zh="取消请求" data-en="Cancel request">取消请求</button></div>
+<div class="model-review" id="modelReview" hidden><strong>CONTINUITY REVIEW / 待确认</strong><div class="model-result" id="modelNarrative"></div><pre id="modelChanges"></pre><pre id="modelConsistency" aria-label="一致性检测结果"></pre><div class="model-actions"><button class="action-btn" id="modelApply" data-zh="确认写入世界状态" data-en="Confirm state update">确认写入世界状态</button><button class="ghost-btn" id="modelDiscard" data-zh="丢弃" data-en="Discard">丢弃</button></div></div>
+<details><summary data-zh="查看最近校验记录" data-en="Recent validation log">查看最近校验记录</summary><pre id="modelAudit">暂无记录</pre></details></div></div>
+          <div class="section-frame" data-section="tests"><div class="module-kicker">QUALITY ASSURANCE / LOCAL SIMULATION</div><div class="module-title">TEST LAB</div><div class="test-summary"><strong id="testTotal">0/8</strong><div>测试通过<br><span id="testFail">0 FAIL</span></div><button class="action-btn" id="runAllTests" style="margin-left:auto" data-zh="运行全部" data-en="Run all">运行全部</button></div><div class="test-meter"><span id="testProgress" style="width:0"></span></div><div class="subtle">每项以独立初始数据运行，检查真实条件，并恢复原演示存档。仅覆盖本地模拟器。</div><div class="test-grid" id="testCases"></div><pre class="test-output" id="testOutput" aria-live="polite"></pre></div>
 
         </div>
       </section>
