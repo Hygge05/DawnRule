@@ -2,6 +2,52 @@
 
 本文件记录独立网页演示的变化。酒馆扩展的原始发布包另见 [版本沿革](docs/version-history.md)。两套版本号互不对应。以下早期记录根据仓库现有提交补写，未重新制作历史版本或补造提交。
 
+## 3.0 — Portfolio Edition
+
+- 默认进入六步 Showcase。每步运行独立 JavaScript 会话，不修改已存在的世界或存档，不发起外部模型请求。
+- 加入中英文导航、引导演示及主要控件切换；剧情数据和部分运行日志仍保留中文。
+- 补充英文案例研究、使用对象、应用边界及测试说明。
+- 模拟 DOM 回归执行 15 组、72 项断言及 18 项集成检查，全部通过。
+
+代码：[d4e9afee](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/d4e9afee4b87aecf9ca80062cbbe00996bb3dda0)、[495ef1ec](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/495ef1ec507bfc710ada782431fa23d27cc2faca)。
+
+## 2.9 — Narrative Engine
+
+- 将时钟、移动、关系、人物事实、一致性检查和快照操作移入 `engine/core.js`；前端拆为 HTML、CSS、运行脚本。
+- 新增 JavaScript 会话 API、订阅、确认提交及过期提案拦截。Node 示例独立使用 Neo Tokyo 数据。
+- 本地服务改为显式静态文件白名单，移除内联脚本权限；保留原有密钥隔离。
+- 14 组模拟测试、65 项断言及 18 项集成检查通过；另检查会话接口。完整商业引擎插件未实现。
+
+代码：[757de82e](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/757de82e7879d9167fdbec3b375db08eb2e01934)、[ffc2ec9f](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/ffc2ec9feba275a35b3ecb6e0fc164430f9bc20a)、[36215d45](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/36215d45c35bef11d53618d781e9601e6485d548)。
+
+## 2.8 — Benchmark Lab
+
+- 增加固定规则样本；将预期判定与实际判定逐项对比。
+- 冻结世界和行动，生成基础与控制提示，支持手动粘贴两组输出，或经已连接的本地提供商发出两次请求。
+- 记录模型标识、提示、输出、规则问题和实际请求耗时（如有），导出 JSON。实验不提交世界状态。
+- 14 组模拟测试、65 项断言通过。未运行真实模型 A/B，未填写虚构错误率。
+
+代码：[cca59d3d](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/cca59d3d241b5aa4eb54737d87406ea728d32d3d)。
+
+## 2.7 — Consistency Lab
+
+- 扩展模型提案，允许显式声明结束时间、场景地点、在场 NPC、引用事实及主角代行。
+- 阻止明确的时间、地点、角色、日程、权限与知情范围冲突；缺少声明或正文疑点进入人工审核。
+- 旧版四字段提案继续兼容，但标记待审核。正文提示不视为确定语义错误。
+- 13 组模拟测试、62 项断言通过。
+
+代码：[1b12a3c7](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/1b12a3c74ef51907355f674c99ac6c441f46ad72)。
+
+## 2.6 — Character Studio
+
+- 新增锁定身份、可编辑人物补充档案、显式 NPC 关系图谱、重复日程与已记录事实。
+- 日程按当前时钟匹配地点及活动，未配置时显示未知；不自行创造关系或活动。
+- 支持私有、公开及手动共享事实。生成上下文传入关注角色可知的结构化事实；普通剧情文本不提供绝对隔离。
+- 角色状态纳入普通存档和剧情节点；旧存档按需补齐字段。
+- 12 组模拟测试、55 项断言通过。
+
+代码：[1b5f108f](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/1b5f108f290d93769dd5cf2eb753164237d3b8f3)。
+
 ## 2.5 — Narrative Studio
 
 - 新增剧情节点、父子分支树、节点详情与状态对比。
