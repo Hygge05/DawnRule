@@ -24,6 +24,11 @@ module.exports = async function integrity(browser, origin) {
     assert.equal(await b.evaluate(()=>localStorage.getItem(nsKey())),bad);
     assert.match(await b.locator('#nsStatus').textContent(),/原始数据/);
 
+    const download=b.waitForEvent('download');
+    await b.locator('#nsBackup').click();
+    const path=await (await download).path();
+    assert.equal(await require('node:fs/promises').readFile(path,'utf8'),bad);
+
     const before=await a.evaluate(()=>JSON.stringify(state));
     for(const field of ['location','people','choices','match']){
       await a.evaluate(field=>{
@@ -87,6 +92,20 @@ module.exports = async function integrity(browser, origin) {
     await b.waitForFunction(()=>document.querySelector('#modelStatus').textContent.includes('仅当前会话'));
     assert.equal(await b.evaluate(()=>nsTree().nodes.length),previous+1);
 
+    // Reload restores the real Storage methods. An unavailable read must never become an empty record.
+    await b.reload();
+    const protectedRaw=await b.evaluate(()=>localStorage.getItem(nsKey()));
+    await b.addInitScript(()=>{
+      const original=Storage.prototype.getItem;
+      Storage.prototype.getItem=function(k){
+        if(k.startsWith('hibiya-narrative-'))throw Error('read unavailable');
+        return original.call(this,k);
+      };
+      window.readOriginal=k=>original.call(localStorage,k);
+    });
+    await b.reload();await record(b,'read failure');
+    assert.match(await b.locator('#nsStatus').textContent(),/read unavailable/);
+    assert.equal(await b.evaluate(()=>window.readOriginal(nsKey())),protectedRaw);
     const budget=await b.evaluate(()=>{
       const p=studioDraft(NEO_PACK);p.todos=[];
       p.characters=Array.from({length:20},(_,i)=>({...p.characters[0],name:'NPC'+i,note:'界'.repeat(1200)}));
@@ -95,11 +114,32 @@ module.exports = async function integrity(browser, origin) {
       const prompt=modelPrompt('行动',state);
       const alt=modelPrompt('行动',state,true);
       const fixed=bmFixtures();
+      $('#bmAction').value='private action';bmPrepare();
+      const fixture=clFixture(state);bmEvaluate(fixture,fixture);
+      const report=JSON.stringify(bmReport());
+      if(report.includes('private action')||report.includes(hidden.text)||report.includes('promptA'))throw Error('Private export');
+      for(let i=1;i<80;i++)csRemember(state,'NPC1','fixture '+i,'private',world);
+      if(bmFixtures().length!==11)throw Error('Fixture count depends on private memories');
       return {lengths:[prompt,alt].map(text=>[text.length,new TextEncoder().encode(JSON.stringify({prompt:text})).length]),
         privateInPrompt:prompt.includes(hidden.text)||alt.includes(hidden.text),fixtures:fixed.filter(x=>x.match).length};
     });
     assert.ok(budget.lengths.every(([chars,bytes])=>chars<=60000&&bytes<=245000));
     assert.equal(budget.privateInPrompt,false);assert.equal(budget.fixtures,11);
+    const [left,right]=await Promise.all([ctx.newPage(),ctx.newPage()]);
+    await Promise.all([left.goto(origin),right.goto(origin)]);
+    await left.locator('[data-action="saveLocal"]').first().click();
+    await left.waitForFunction(()=>state.logs[0].tag==='SAVE');
+    const save=await left.evaluate(()=>localStorage.getItem(packStorageKey()));
+    await right.locator('[data-action="saveLocal"]').first().click();
+    await right.waitForFunction(()=>state.logs[0].text.includes('其他标签页'));
+    assert.equal(await right.evaluate(()=>localStorage.getItem(packStorageKey())),save);
+    for(const [page,id] of [[left,'world-a'],[right,'world-b']]){
+      await page.locator('[data-nav="studio"]').click();await page.locator('#studioNew').click();
+      const input=page.locator('#studioJSON'),draft=JSON.parse(await input.inputValue());
+      draft.id=id;await input.fill(JSON.stringify(draft));await page.locator('#studioCreate').click();
+    }
+    await right.waitForFunction(()=>document.querySelector('#studioStatus').textContent.includes('其他标签页'));
+    assert.deepEqual(await right.evaluate(()=>JSON.parse(localStorage.getItem(PACK_STORE)).map(p=>p.id)),['world-a']);
     console.log('Browser integrity checks passed: concurrent tabs, damaged history, atomic load, drafts, capacity and world isolation.');
   } finally { await ctx.close(); }
 };
