@@ -70,6 +70,7 @@ module.exports = async function integrity(browser, origin) {
     await b.evaluate(raw=>localStorage.setItem(packStorageKey(),raw),JSON.stringify(require('./fixtures/legacy-2.1.json')));
     await b.locator('[data-action="loadLocal"]').first().click();
     assert.equal(await b.evaluate(()=>state.world.time),'16:35');
+    assert.equal(await b.evaluate(()=>nsTree().head),null,'legacy saves have no confirmed parent');
     await b.evaluate(()=>localStorage.removeItem(nsKey()));
     await b.reload();
     await b.locator('[data-nav="narrative"]').click();

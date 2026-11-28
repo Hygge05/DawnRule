@@ -201,7 +201,6 @@ function setSection(id){
     atlasShow();
     requestAnimationFrame(()=>{if(atlasViewer&&!atlasViewer.isDestroyed()){atlasViewer.resize();atlasViewer.scene.requestRender();}else if(atlasMode==='online')atlasStart();});
   }
-  
   if(id==='narrative')nsStatus(blockedStorage.get(nsKey())||saveWarnings.get(activePackId)||pack().title+' · '+nsTree().nodes.length+' / '+NS_MAX+' 节点');
 }
 let drawerTrigger=null;
@@ -779,8 +778,9 @@ function packActivate(id){
   if(testing||modelBusy||!packs.has(id))return false;
   atlasSwitch('offline');switchBenchmark(id);sessionRevision++;packSessions.set(activePackId,copy(state));packContext(id);
   let next=packSessions.get(id);
-  if(!next){try{next=readSave()||packFresh()}catch{next=packFresh()}}
-  state=copy(next);if(!packSessions.has(id)){delete state.narrativeParent;nsResume(next.narrativeParent);}packResetView();atlasMode=id==='hibiya'&&!MODEL_LOCAL?'online':'offline';currentSection='studio';openOverlay(false);atlasShow();renderAll();studioStatus(blockedStorage.get(packStorageKey())||'已切换至 '+pack().title+'。此前世界的进度保留在当前会话；点击保存可保留至刷新后。');return true;
+  let freshStart=false;
+  if(!next){try{next=readSave();}catch{}if(!next){next=packFresh();freshStart=true;}}
+  state=copy(next);if(!packSessions.has(id)){delete state.narrativeParent;nsResume(next.narrativeParent,freshStart);}packResetView();atlasMode=id==='hibiya'&&!MODEL_LOCAL?'online':'offline';currentSection='studio';openOverlay(false);atlasShow();renderAll();studioStatus(blockedStorage.get(packStorageKey())||'已切换至 '+pack().title+'。此前世界的进度保留在当前会话；点击保存可保留至刷新后。');return true;
 }
 function studioStatus(t){$('#studioStatus').textContent=t;}
 function studioLibrary(){
@@ -824,7 +824,7 @@ runAction=async function(a){
     try{const next=readSave();if(!next)throw Error('当前世界没有存档');state=next;const parent=state.narrativeParent;delete state.narrativeParent;nsResume(parent);packResetView();renderAll();log('SAVE','已恢复当前世界。');}
     catch(e){studioStatus(e.message);$('#inspectorMode').textContent=e.message;}return;
   }
-  if(a==='reset'){state=packFresh();nsResume(null);packResetView();currentSection='stage';openOverlay(false);renderAll();return;}
+  if(a==='reset'){state=packFresh();nsResume(null,true);packResetView();currentSection='stage';openOverlay(false);renderAll();return;}
   if(activePackId!=='hibiya'&&['schoolEvent','matchPrep','autoRoute','conflictScene','gentleScene','startMatch','score2','assistPlay','advanceQuarter','finishMatch','openBasketball','runBasketballTest','runRelationTest','runTravelTest','runDirectorTest'].includes(a))return;
   return packActionOriginal(a);
 };
@@ -894,13 +894,15 @@ function nsTree(){
   nsTrees.set(activePackId,t);return t;
 }
 function nsParentReference(){
-  const t=nsTree(),n=nsNode(t,t.head);return n?{id:n.id,snapshot:nsFingerprint(n.snapshot)}:null;
+  const t=nsTree(),n=nsNode(t,t.head);return n?{id:n.id,originId:n.originId,snapshot:nsFingerprint(n.snapshot)}:null;
 }
-function nsResume(parent){
+function nsResume(parent,freshStart=false){
   sessionRevision++;
   const t=nsTree();
   const candidate=nsNode(t,parent?.id);
-  const origin=(candidate&&nsFingerprint(candidate.snapshot)===parent.snapshot?candidate:null)||t.nodes.find(n=>nsFingerprint(n.snapshot)===nsFingerprint(nsSnapshot()));
+  const linked=candidate&&candidate.originId===parent.originId&&nsFingerprint(candidate.snapshot)===parent.snapshot;
+  const root=t.nodes[0];
+  const origin=linked?candidate:freshStart&&nsFingerprint(root.snapshot)===nsFingerprint(nsSnapshot())?root:null;
   t.head=origin?.id||null;nsSelections.delete(activePackId);
 }
 function nsStatus(text){
@@ -918,7 +920,10 @@ function nsBackup(){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){nsStatus('无法读取恢复副本：'+e.message+'。请保留此浏览器配置并重新载入。');}
 }
-function nsAppend(t,s,label,kind='manual'){return HibiyaEngine.appendCheckpoint(t,s,label,kind,NS_MAX);}
+function nsAppend(t,s,label,kind='manual'){
+  const originId=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+  const node=HibiyaEngine.appendCheckpoint(t,s,label,kind,NS_MAX);node.originId=originId;return node;
+}
 async function nsSave(silent=false,notify=nsStatus){
   if(nsSuspended||testing)return false;
   const id=activePackId;
@@ -959,7 +964,7 @@ function nsRender(){
   $('#nsCapture').disabled=t.nodes.length>=NS_MAX||modelBusy;$('#nsRestore').disabled=modelBusy;$('#nsFork').disabled=modelBusy||t.nodes.length>=NS_MAX;
 }
 function nsInit(){
-  nsResume(null);
+  nsResume(null,true);
   $('#nsBackup').addEventListener('click',nsBackup);
   $('#nsCapture').addEventListener('click',()=>{if(nsCapture($('#nsLabel').value))$('#nsLabel').value='';});
   $('#nsSave').addEventListener('click',()=>nsSave());$('#nsRestore').addEventListener('click',()=>nsRestore(nsSelections.get(activePackId)||nsTree().head));$('#nsFork').addEventListener('click',()=>nsRestore(nsSelections.get(activePackId)||nsTree().head,true));
