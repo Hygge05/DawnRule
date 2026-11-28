@@ -193,7 +193,7 @@ function renderAll(){
 }
 function setSection(id){
   if(!packEnabled(id))return;
-  currentSection=id;if(id==='characters')delete $('#csTraits').dataset.person;renderSection();renderPanel();uiApply();
+  currentSection=id;renderSection();renderPanel();uiApply();
   const active=document.querySelector('.section-frame.active');
   if(active?.parentElement)active.parentElement.scrollTop=0;
   if(atlasViewer)atlasViewer.useDefaultRenderLoop=id==='map';
@@ -591,7 +591,7 @@ function modelValidate(raw,s){return HibiyaEngine.validateProposal(raw,s,pack())
 function modelFixture(action,s){
   return JSON.stringify({narrative:'当前场景保持在'+s.world.location+'。片刻过去，周围的日常活动继续，等待'+pack().player+'决定下一步。',elapsed_minutes:2,scene:'等待下一步行动',relations:[]});
 }
-function modelResetReview(){modelPending=null;$('#modelReview').hidden=true;$('#modelApply').disabled=true;}
+function modelResetReview(){modelPending=null;$('#modelReview').hidden=true;$('#modelApply').disabled=true;$('#modelNarrative').textContent='';$('#modelChanges').textContent='';}
 function modelRefresh(){
   const p=modelProvider(),demo=p==='demo';$('#modelId').disabled=demo||modelBusy;$('#modelProvider').disabled=modelBusy;$('#modelTemp').disabled=demo||p==='openai'||modelBusy;$('#modelTokens').disabled=demo||modelBusy;
   $('#modelConnect').disabled=demo||!MODEL_LOCAL||modelBusy;$('#modelProbe').disabled=demo||!MODEL_LOCAL||modelBusy;$('#modelGenerate').disabled=modelBusy||(!demo&&(!MODEL_LOCAL||!modelSession?.configured?.[p]));$('#modelCancel').disabled=!modelBusy;
@@ -774,13 +774,63 @@ function packDecode(raw,p){
   return s;
 }
 function packResetView(){delete $('#csTraits').dataset.person;selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();camera.zoom=1.4;mapSearch='';mapCategory='all';transport='walk';$('#mapSearch').value='';$('#mapCategory').value='all';$('#transportMode').value='walk';atlasKey='';modelResetReview();$('#modelAction').value='';}
-function packActivate(id){
-  if(testing||modelBusy||!packs.has(id))return false;
+// Keep editable forms and audit history in the current page session, keyed by world.
+const workspaceDrafts=new Map();
+let workspaceEpoch=0;
+const workspaceInputs=['modelAction','clRaw','nsLabel'];
+const characterInputs=['csTraits','csGoal','csEdgeLabel','csFrom','csTo','csActivity','csFact'];
+const characterSelects=['csEdgeA','csEdgeB','csLocation','csVisibility','csFactSelect','csRecipient'];
+const studioInputs=['studioTitle','studioPlayer','studioDate','studioTime','studioBackground','studioJSON'];
+function fieldValues(ids){return Object.fromEntries(ids.map(id=>[id,$('#'+id).value]));}
+function restoreFields(ids,values,defaults={}){
+  for(const id of ids)$('#'+id).value=values?.[id]??defaults[id]??'';
+}
+function captureWorkspace(){
+  workspaceDrafts.set(activePackId,{
+    inputs:fieldValues(workspaceInputs),audit:[...modelAudit],
+    character:{name:csSelected,profile:$('#csTraits').dataset.person,values:fieldValues(characterInputs),selects:fieldValues(characterSelects),status:$('#csStatus').textContent},
+    editor:$('#studioEditor').hidden?null:{values:fieldValues(studioInputs),modules:$$('[data-module]').filter(el=>el.checked).map(el=>el.value)}
+  });
+}
+function restoreWorkspace(id){
+  const draft=workspaceDrafts.get(id),char=draft?.character;
+  restoreFields(workspaceInputs,draft?.inputs);
+  actionRevision++;
+  modelAudit=draft?.audit?[...draft.audit]:[];$('#modelAudit').textContent=modelAudit.join('\n\n');
+  const report=clReports.get(id);$('#modelConsistency').textContent=report?clText(report):'';
+  $('#clContext').textContent='';$('#clReport').textContent='';$('#clStatus').textContent='尚未检查生成结果。';
+  modelStatus('当前世界 / '+pack().title+' · 待审提案已清除；可重新生成');
+  $('#nsDetail').textContent='';$('#nsCompare').textContent='';$('#nsTree').textContent='';$('#nsA').textContent='';$('#nsB').textContent='';$('#nsStatus').textContent='当前世界 / '+pack().title;
+  csSelected=csNames().includes(char?.name)?char.name:state.focus;
+  restoreFields(characterInputs,null,{csFrom:'09:00',csTo:'17:00'});
+  // Rebuild options from the incoming pack before restoring any selection.
+  for(const key of characterSelects)$('#'+key).value='';
+  csRender(true,true);
+  if(char){
+    for(const key of characterInputs){
+      if((key==='csTraits'||key==='csGoal')&&char.profile!==csSelected)continue;
+      $('#'+key).value=char.values[key]??'';
+    }
+    for(const key of characterSelects){
+      const el=$('#'+key),value=char.selects[key];
+      if(value&&Array.from(el.options||[]).some(o=>o.value===value))el.value=value;
+    }
+  }
+  $('#csStatus').textContent=char?.status||'当前世界的人物档案；未保存输入仅保留在本次页面会话。';
+  const editor=draft?.editor;
+  restoreFields(studioInputs,editor?.values);
+  $$('[data-module]').forEach(el=>el.checked=!!editor?.modules.includes(el.value));
+  $('#studioEditor').hidden=!editor;$('#studioFile').value='';
+}
+function packActivate(id,fromCreate=false){
+  if(testing||modelBusy||(studioCreating&&!fromCreate)||!packs.has(id))return false;
+  if(id===activePackId)return true;
+  captureWorkspace();workspaceEpoch++;
   atlasSwitch('offline');switchBenchmark(id);sessionRevision++;packSessions.set(activePackId,copy(state));packContext(id);
   let next=packSessions.get(id);
   let freshStart=false;
   if(!next){try{next=readSave();}catch{}if(!next){next=packFresh();freshStart=true;}}
-  state=copy(next);if(!packSessions.has(id)){delete state.narrativeParent;nsResume(next.narrativeParent,freshStart);}packResetView();atlasMode=id==='hibiya'&&!MODEL_LOCAL?'online':'offline';currentSection='studio';openOverlay(false);atlasShow();renderAll();studioStatus(blockedStorage.get(packStorageKey())||'已切换至 '+pack().title+'。此前世界的进度保留在当前会话；点击保存可保留至刷新后。');return true;
+  state=copy(next);if(!packSessions.has(id)){delete state.narrativeParent;nsResume(next.narrativeParent,freshStart);}packResetView();atlasMode=id==='hibiya'&&!MODEL_LOCAL?'online':'offline';currentSection='studio';restoreWorkspace(id);openOverlay(false);atlasShow();renderAll();studioStatus(blockedStorage.get(packStorageKey())||'已切换至 '+pack().title+'。各世界的进度和输入草稿保留在当前会话；待审提案不跨世界恢复。点击保存可保留世界进度至刷新后。');return true;
 }
 function studioStatus(t){$('#studioStatus').textContent=t;}
 function studioLibrary(){
@@ -796,7 +846,7 @@ async function studioCreate(){
   studioCreating=true;
   try{
   const p=packValidate(JSON.parse($('#studioJSON').value));if(packs.has(p.id))throw Error('该 ID 已存在，请使用新 ID，避免覆盖旧配置和存档');if(packs.size>=22)throw Error('最多保留 20 个自定义世界');
-  await writeRecord(PACK_STORE,[...packs.values()].filter(x=>!['hibiya','neo-tokyo'].includes(x.id)).concat(p));packs.set(p.id,p);$('#studioEditor').hidden=true;packActivate(p.id);studioStatus('世界已创建 · '+p.title+' · 配置已保存到浏览器');
+  await writeRecord(PACK_STORE,[...packs.values()].filter(x=>!['hibiya','neo-tokyo'].includes(x.id)).concat(p));packs.set(p.id,p);$('#studioEditor').hidden=true;packActivate(p.id,true);studioStatus('世界已创建 · '+p.title+' · 配置已保存到浏览器');
 }catch(e){studioStatus('配置未通过：'+String(e.message||e));}finally{studioCreating=false;}}
 function studioExport(){const p=packValidate(studioDraft(pack()));const blob=new Blob([JSON.stringify(p,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=p.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);studioStatus('导出可编辑配置（不包含运行存档或 API 密钥）。');}
 function renderPack(){
@@ -859,7 +909,7 @@ function studioInit(){
   $('#studioNew').addEventListener('click',()=>studioOpen(studioDraft({...NEO_PACK,title:'My World',player:'玩家',background:'在这里编写世界观。'})));
   $('#studioClone').addEventListener('click',()=>studioOpen(studioDraft(pack())));$('#studioExport').addEventListener('click',studioExport);
   $('#studioImport').addEventListener('click',()=>$('#studioFile').click());
-  $('#studioFile').addEventListener('change',async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>500000)throw Error('配置文件过大');const p=packValidate(JSON.parse(await file.text()));studioOpen(studioDraft(p));studioStatus('已载入配置副本，请审核后创建。')}catch(err){studioStatus('导入失败：'+err.message)}finally{e.target.value=''}});
+  $('#studioFile').addEventListener('change',async e=>{const epoch=workspaceEpoch;try{const file=e.target.files[0];if(!file)return;if(file.size>500000)throw Error('配置文件过大');const p=packValidate(JSON.parse(await file.text()));if(epoch!==workspaceEpoch)return;studioOpen(studioDraft(p));studioStatus('已载入配置副本，请审核后创建。')}catch(err){if(epoch===workspaceEpoch)studioStatus('导入失败：'+err.message)}finally{if(epoch===workspaceEpoch)e.target.value=''}});
   ['#studioTitle','#studioPlayer','#studioDate','#studioTime','#studioBackground'].forEach(s=>$(s).addEventListener('change',studioSync));$$('[data-module]').forEach(el=>el.addEventListener('change',studioSync));
   $('#studioJSON').addEventListener('change',()=>{try{studioFields(JSON.parse($('#studioJSON').value));}catch{}});
   $('#studioCreate').addEventListener('click',studioCreate);$('#studioClose').addEventListener('click',()=>$('#studioEditor').hidden=true);
@@ -994,13 +1044,13 @@ function csValidateSave(s,p){return HibiyaEngine.characters.validateSave(s,p);}
 function csStatus(s){$('#csStatus').textContent=s;}
 function csOptions(items,value){return items.map(x=>'<option value="'+esc(x.value)+'"'+(x.value===value?' selected':'')+'>'+esc(x.label)+'</option>').join('');}
 let csSelected='';
-function csRender(force=false){
-  if(currentSection!=='characters'||testing)return;
-  const p=pack(),names=csNames(),c=csEnsure();if(!names.includes(csSelected))csSelected=names.includes(state.focus)?state.focus:names[0];
+function csRender(force=false,allowHidden=false){
+  if((currentSection!=='characters'&&!allowHidden)||testing)return;
+  const p=pack(),names=csNames(),view=copy(state),c=csEnsure(view,p);if(!names.includes(csSelected))csSelected=names.includes(state.focus)?state.focus:names[0];
   const name=csSelected,v=c.profiles[name];const opts=names.map(n=>({value:n,label:n}));$('#csPerson').innerHTML=csOptions(opts,name);$('#csPerson').value=name;
   $('#csIdentity').value=p.characters.find(x=>x.name===name).note;
   if(force||$('#csTraits').dataset?.person!==name){$('#csTraits').value=v.traits;$('#csGoal').value=v.goal;$('#csTraits').dataset.person=name;}
-  const present=csPresence(state,name);$('#csPresence').textContent=present?'当前日程：'+present.activity+' / '+present.location:'当前日程：未知（无匹配）';
+  const present=csPresence(view,name);$('#csPresence').textContent=present?'当前日程：'+present.activity+' / '+present.location:'当前日程：未知（无匹配）';
   for(const id of ['#csEdgeA','#csEdgeB','#csRecipient']){const el=$(id),old=el.value;el.innerHTML=csOptions(opts,old);el.value=names.includes(old)?old:(id==='#csEdgeA'?name:names.find(n=>n!==name)||name);}
   $('#csLocation').innerHTML=csOptions(p.locations.map(l=>({value:l.id,label:l.name})),$('#csLocation').value);
   $('#csSchedule').innerHTML=v.schedule.map(x=>'<div class="lab-row">'+esc(x.from+'–'+x.to+' · '+x.activity+' · '+(p.locations.find(l=>l.id===x.locationId)?.name||'未知'))+'</div>').join('')||'暂无日程';
@@ -1008,7 +1058,7 @@ function csRender(force=false){
   const pos=new Map(names.map((n,i)=>{const a=(i/names.length)*Math.PI*2-Math.PI/2;return [n,[210+142*Math.cos(a),155+112*Math.sin(a)]];}));
   const lines=names.map(n=>{const [x,y]=pos.get(n);return '<line x1="210" y1="155" x2="'+x+'" y2="'+y+'" stroke="#a62946" opacity=".7"/>';}).join('')+c.edges.map(e=>{const a=pos.get(e.a),b=pos.get(e.b);return '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#aeb5c6" stroke-dasharray="5 4"/>';}).join('');
   $('#csGraph').innerHTML='<svg class="lab-graph" viewBox="0 0 420 310" role="img" aria-label="角色关系图">'+lines+'<circle cx="210" cy="155" r="24" fill="#d9082f"/><text x="210" y="159" text-anchor="middle" fill="white" font-size="11">'+esc(p.player.slice(0,8))+'</text>'+names.map(n=>{const [x,y]=pos.get(n);return '<circle cx="'+x+'" cy="'+y+'" r="16" fill="#555b6b"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="white" font-size="10">'+esc(n.slice(0,8))+'</text>';}).join('')+'</svg>';
-  const facts=csKnown(state,name);$('#csMemory').innerHTML=facts.map(f=>'<div class="lab-row"><strong>'+esc(f.id+' / '+(f.visibility==='public'?'公开':'指定知情'))+'</strong><div>'+esc(f.text)+'</div><small>'+esc(f.knownBy.join('、'))+'</small></div>').join('')||'无已记录事实';
+  const facts=csKnown(view,name);$('#csMemory').innerHTML=facts.map(f=>'<div class="lab-row"><strong>'+esc(f.id+' / '+(f.visibility==='public'?'公开':'指定知情'))+'</strong><div>'+esc(f.text)+'</div><small>'+esc(f.knownBy.join('、'))+'</small></div>').join('')||'无已记录事实';
   $('#csFactSelect').innerHTML=csOptions(facts.map(f=>({value:f.id,label:f.id+' '+f.text.slice(0,28)})),$('#csFactSelect').value);
 }
 function csAction(fn){if(testing||modelBusy){csStatus('当前正在生成或测试');return;}try{fn();sessionRevision++;renderAll();csRender(true);csStatus('已更新当前世界；可保存或记录剧情节点。');}catch(e){csStatus(e.message);}}
