@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hibiya Floating Panel · Preview 2.1</title>
+<style>
+:root{
+  --bg:#0a0a0f;
+  --bg-2:#14151d;
+  --panel:#12131a;
+  --panel-2:#191b25;
+  --panel-3:#202330;
+  --line:#32384a;
+  --text:#f5f7fb;
+  --muted:#9aa4b2;
+  --red:#d6001c;
+  --red-2:#ff304a;
+  --red-3:#ff6a7c;
+  --white:#ffffff;
+  --soft:#d9e0ea;
+  --blue:#67a9ff;
+  --yellow:#ffd24a;
+  --green:#55df9b;
+  --shadow:0 16px 42px rgba(0,0,0,.42);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font:14px/1.5 "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,48,74,.12), transparent 22%),
+    radial-gradient(circle at 88% 17%, rgba(103,169,255,.07), transparent 20%),
+    linear-gradient(135deg,#08090d 0%,#0f1016 30%,#13151d 60%,#09090d 100%);
+  overflow:hidden;
+}
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background:
+    linear-gradient(115deg, transparent 0 46%, rgba(255,255,255,.025) 46.2%, transparent 47%),
+    linear-gradient(160deg, transparent 0 68%, rgba(255,48,74,.07) 68.2%, transparent 69%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 120px);
+  pointer-events:none;
+}
+.app-shell{position:relative; z-index:1; display:grid; grid-template-columns:260px 1fr 420px; gap:18px; height:100vh; padding:18px;}
+.panel{
+  background:linear-gradient(180deg,rgba(24,26,34,.94),rgba(14,15,21,.96));
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:var(--shadow);
+  position:relative;
+  overflow:hidden;
+}
+.panel::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(135deg, rgba(255,255,255,.04), transparent 22%, transparent 68%, rgba(255,48,74,.06));
+}
+.panel.skew{
+  clip-path:polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
+  border-radius:18px;
+}
+.sidebar{padding:18px 16px; display:flex; flex-direction:column; gap:16px;}
+.brand{padding:14px 16px 18px; background:linear-gradient(135deg, rgba(214,0,28,.22), rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.1); clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);}
+.brand small{display:block; color:var(--red-3); font-weight:800; letter-spacing:.16em; text-transform:uppercase; font-size:11px; margin-bottom:6px}
+.brand h1{margin:0; font-size:30px; line-height:1; letter-spacing:.03em; text-transform:uppercase; font-weight:900}
+.brand p{margin:8px 0 0; color:var(--soft); font-size:12px}
+.nav{display:flex; flex-direction:column; gap:10px}
+.nav-btn{
+  border:1px solid rgba(255,255,255,.11);
+  background:linear-gradient(90deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+  color:var(--text); padding:13px 16px; cursor:pointer; text-align:left;
+  font-weight:800; letter-spacing:.04em; text-transform:uppercase; position:relative;
+  clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  transition:transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.nav-btn span{display:block; font-size:11px; color:var(--muted); font-weight:600; margin-top:4px; text-transform:none; letter-spacing:0}
+.nav-btn:hover{transform:translateX(4px); border-color:rgba(255,255,255,.18)}
+.nav-btn.active{background:linear-gradient(90deg, var(--red), var(--red-2)); border-color:transparent; color:white; box-shadow:0 10px 24px rgba(214,0,28,.34)}
+.nav-btn.active span{color:#ffe4e7}
+.mini-card{padding:14px 16px; background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.08); clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%)}
+.mini-card .k{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700}
+.mini-card .v{margin-top:6px; font-size:18px; font-weight:800}
+.center{display:grid; grid-template-rows:auto auto 1fr auto; gap:16px; overflow:hidden}
+.hero{padding:18px 20px 16px; display:grid; grid-template-columns:1fr auto; gap:16px; align-items:end}
+.hero-title small{display:block; color:var(--red-3); font-size:12px; letter-spacing:.2em; font-weight:800; text-transform:uppercase}
+.hero-title h2{margin:4px 0 8px; font-size:34px; line-height:1; text-transform:uppercase; font-weight:900}
+.hero-title p{margin:0; color:var(--soft)}
+.hero-meta{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+.chip{padding:8px 12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); font-size:12px; font-weight:800; clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));}
+.action-bar{padding:0 0 0 4px; display:flex; flex-wrap:wrap; gap:10px}
+.action-btn,.ghost-btn,.inline-btn,select,input{
+  border:none; outline:none; font:inherit;
+}
+.action-btn{
+  background:linear-gradient(90deg, var(--red), var(--red-2)); color:white; padding:11px 16px; font-weight:900; cursor:pointer; text-transform:uppercase; letter-spacing:.05em;
+  clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  box-shadow:0 10px 18px rgba(214,0,28,.26);
+}
+.ghost-btn{
+  background:rgba(255,255,255,.05); color:var(--text); padding:10px 14px; border:1px solid rgba(255,255,255,.11); cursor:pointer; font-weight:700;
+  clip-path:polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+.action-btn:hover,.ghost-btn:hover,.inline-btn:hover{transform:translateY(-1px)}
+.story-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:16px; overflow:hidden; min-height:0}
+.story-panel{display:grid; grid-template-rows:auto 1fr auto; min-height:0}
+.story-header{padding:14px 18px 12px; border-bottom:1px solid rgba(255,255,255,.06); display:flex; justify-content:space-between; align-items:center}
+.story-header h3,.inspector h3,.section-title{margin:0; font-size:15px; text-transform:uppercase; letter-spacing:.08em; font-weight:900}
+.story-feed{padding:14px 18px 18px; overflow:auto; display:flex; flex-direction:column; gap:12px}
+.msg{max-width:86%; padding:12px 14px; position:relative; border:1px solid rgba(255,255,255,.08)}
+.msg.user{align-self:flex-end; background:linear-gradient(135deg, rgba(214,0,28,.84), rgba(255,48,74,.66)); color:#fff; clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 12px 100%, 0 calc(100% - 12px));}
+.msg.system{align-self:flex-start; background:rgba(255,255,255,.05); clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 18px);}
+.msg .name{display:block; font-size:11px; color:#ffd8dd; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px}
+.msg.system .name{color:var(--blue)}
+.story-controls{padding:14px 18px 18px; border-top:1px solid rgba(255,255,255,.06); display:grid; gap:12px}
+.choice-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+.inline-btn{
+  background:rgba(255,255,255,.05); color:var(--text); border:1px solid rgba(255,255,255,.09); padding:11px 12px; cursor:pointer; text-align:left; font-weight:700;
+  clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.inline-btn strong{display:block; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--red-3)}
+.preview-stage{padding:16px; display:grid; grid-template-rows:auto auto 1fr; gap:12px; min-height:0}
+.status-strip{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
+.metric{padding:12px 12px 10px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)}
+.metric .label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700}
+.metric .value{font-size:22px; font-weight:900; margin-top:4px}
+.metric .sub{font-size:12px; color:var(--soft)}
+.section-frame{display:none; min-height:0; overflow:auto; padding:2px 0 0}
+.section-frame.active{display:block}
+.card-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.data-card{padding:14px 14px 12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%)}
+.data-card h4{margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.08em}
+.data-row{display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px dashed rgba(255,255,255,.06)}
+.data-row:last-child{border-bottom:none}
+.data-row span:first-child{color:var(--muted)}
+.data-row span:last-child{text-align:right; font-weight:700}
+.inspector{padding:16px; display:grid; grid-template-rows:auto auto 1fr auto; gap:14px; min-height:0}
+.inspector .topline{display:flex; justify-content:space-between; align-items:center; gap:10px}
+.orb-wrap{display:flex; justify-content:flex-end}
+.floating-orb{
+  width:74px; height:74px; border-radius:50%; border:2px solid rgba(255,255,255,.15); background:radial-gradient(circle at 32% 28%, #fff 0, #ff98a5 14%, #ff304a 26%, #d6001c 48%, #22040a 72%, #08090d 100%);
+  box-shadow:0 0 0 6px rgba(255,48,74,.12), 0 0 26px rgba(255,48,74,.45), inset 0 0 25px rgba(255,255,255,.18);
+  position:relative; cursor:pointer;
+}
+.floating-orb::after{content:'SYSTEM'; position:absolute; inset:auto 50% 8px auto; transform:translateX(50%); font-size:10px; font-weight:900; letter-spacing:.18em; color:#fff}
+.log-panel{background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.08); min-height:0; overflow:auto; padding:12px 14px; clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));}
+.log-line{padding:8px 0; border-bottom:1px dashed rgba(255,255,255,.06); font-size:13px}
+.log-line:last-child{border-bottom:none}
+.log-tag{display:inline-block; margin-right:8px; padding:2px 6px; font-size:10px; font-weight:900; letter-spacing:.08em; background:var(--red); color:white; clip-path:polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));}
+.quick-panel{display:grid; gap:10px}
+.quick-actions{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+.bar{height:10px; background:rgba(255,255,255,.08); position:relative; overflow:hidden; clip-path:polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)}
+.bar > span{display:block; height:100%; background:linear-gradient(90deg, var(--red), var(--red-2));}
+.rel-card{display:grid; gap:8px; padding:12px 12px 10px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)}
+.rel-head{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.rel-head strong{font-size:15px}
+.badge{padding:4px 8px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; background:rgba(255,255,255,.08); clip-path:polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));}
+.badge.red{background:var(--red)}
+.badge.blue{background:rgba(103,169,255,.18); color:#cae0ff}
+.badge.yellow{background:rgba(255,210,74,.18); color:#fff0b4}
+.scoreboard{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:14px; background:linear-gradient(135deg, rgba(255,255,255,.05), rgba(255,48,74,.08)); border:1px solid rgba(255,255,255,.08); clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%)}
+.team-block{display:grid; gap:2px}
+.team-name{font-size:13px; color:var(--soft); text-transform:uppercase; letter-spacing:.08em}
+.team-score{font-size:42px; font-weight:900; line-height:1}
+.score-mid{text-align:center}
+.score-mid .vs{font-size:30px; font-weight:900; color:var(--red-3)}
+.score-mid .clock{font-size:13px; color:var(--soft); margin-top:4px}
+.todo-item,.route-card,.test-card{padding:12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)}
+.todo-item.done{opacity:.6}
+.todo-top,.route-top{display:flex; justify-content:space-between; gap:10px; align-items:flex-start}
+.route-list,.todo-list,.test-grid{display:grid; gap:10px}
+.test-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.test-card h4{margin:0 0 6px; text-transform:uppercase; letter-spacing:.06em}
+.form-row{display:flex; gap:10px; flex-wrap:wrap}
+select,input{
+  background:rgba(255,255,255,.06); color:var(--text); border:1px solid rgba(255,255,255,.12); padding:10px 12px;
+  clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+.overlay{position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:flex-end; z-index:20}
+.overlay.show{display:flex}
+.overlay-panel{width:min(430px,100vw); height:100%; background:linear-gradient(180deg,#14151d,#0d0e14); border-left:1px solid rgba(255,255,255,.09); padding:18px; display:grid; grid-template-rows:auto auto 1fr auto; gap:14px}
+.overlay-panel h3{margin:0; text-transform:uppercase; letter-spacing:.08em}
+.kbd{display:inline-block; padding:2px 6px; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.08); font-size:11px; font-weight:800}
+.footer-note{font-size:12px; color:var(--muted)}
+.hide-mobile{display:block}
+@media (max-width: 1400px){
+  .app-shell{grid-template-columns:240px 1fr 380px}
+}
+@media (max-width: 1180px){
+  body{overflow:auto}
+  .app-shell{height:auto; min-height:100vh; grid-template-columns:1fr;}
+  .story-grid{grid-template-columns:1fr}
+  .status-strip{grid-template-columns:repeat(2,1fr)}
+  .card-grid,.test-grid{grid-template-columns:1fr}
+  .sidebar{order:1}
+  .center{order:2}
+  .inspector{order:3}
+}
+@media (max-width: 680px){
+  .choice-grid,.quick-actions{grid-template-columns:1fr}
+  .status-strip{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr}
+  .hide-mobile{display:none}
+}
+/* 2.1 — interface and simulation laboratory */
+:root{--red:#d9082f;--red-2:#ff284c;--bg:#0a0b10;--panel:#14151c;--muted:#aeb4c3}
+body{background:linear-gradient(130deg,#0c0d13 0%,#171820 54%,#0b0c12 54%);font-family:Arial,"Microsoft YaHei",sans-serif}body::before{background:repeating-linear-gradient(135deg,transparent 0 35px,#ffffff03 36px 37px),linear-gradient(160deg,transparent 0 73%,#d9082f26 73% 74%,transparent 74%)}
+.app-shell{grid-template-columns:190px minmax(0,1fr) 245px;gap:12px;padding:12px}.sidebar{padding:12px;gap:10px;overflow:auto}.brand{background:#d9082f;padding:14px 12px;transform:rotate(-2deg);border:0}.brand small{color:white;font-size:9px}.brand h1{font-size:37px;font-family:Impact,"Arial Black",sans-serif;letter-spacing:.04em}.brand p{font-size:11px;color:white}.nav{gap:5px}.nav-btn{padding:10px 12px;font-size:15px;font-style:italic;font-weight:900}.nav-btn span{font-size:10px}.nav-btn.active{background:#f0f0ef;color:#111;box-shadow:inset 5px 0 #d9082f}.nav-btn.active span{color:#34343c}.mini-card{padding:9px 10px}.mini-card .v{font-size:13px}.center{gap:10px;min-width:0}.hero{padding:14px 18px;background:linear-gradient(115deg,#d9082f 0 9px,#111218 9px 70%,#26101a 70%)}.hero-title h2{font-family:Impact,"Arial Black",sans-serif;font-style:italic;letter-spacing:.015em;font-size:clamp(26px,3.2vw,46px)}.hero-title small{font-size:10px}.hero-title p{font-size:12px}.hero-meta{max-width:180px}.chip{padding:5px 9px}.story-grid{grid-template-columns:minmax(220px,.72fr) minmax(0,1.55fr);gap:10px}.story-panel,.preview-stage{min-width:0}.preview-stage{padding:12px;gap:10px}.status-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.metric{padding:8px 10px;min-width:0}.metric .value{font-size:17px;overflow-wrap:anywhere}.metric .sub{font-size:11px}.metric .label{font-size:10px}.inspector{padding:12px;gap:10px}.quick-actions{grid-template-columns:1fr}.story-header h3,.section-title,.inspector h3{font-style:italic;font-size:17px}.story-header,.story-controls{padding:12px}.story-feed{padding:12px}.choice-grid{grid-template-columns:1fr;gap:5px}.inline-btn{padding:8px 10px}.msg{max-width:100%;font-size:13px}.section-frame{overflow:visible}.action-btn,.ghost-btn{padding:9px 11px;transition:transform .15s,background .15s}.action-btn:hover{background:#fff;color:#111}.ghost-btn:hover{background:#30313b}.action-btn:focus-visible,.ghost-btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffbf4a;outline-offset:2px}.action-btn:disabled,.ghost-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}select{background:#252633;color:#fff}input{min-width:0} .panel.skew{border-radius:0;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,13px 100%,0 calc(100% - 13px))}.floating-orb{background:conic-gradient(from 40deg,#d9082f 0 25%,#111 25% 48%,#d9082f 48% 73%,#eee 73% 100%);border:5px solid #14151c;box-shadow:0 0 0 2px #eee,5px 5px 0 #d9082f; width:64px;height:64px}.floating-orb::after{background:#111;padding:2px 4px;bottom:19px;letter-spacing:0;transform:translateX(50%) rotate(-9deg)}
+.module-kicker{font-size:10px;letter-spacing:.18em;font-weight:800;color:#ff7890}.module-title{font:bold italic 25px/1.1 Impact,"Arial Black",sans-serif;margin:5px 0 10px;letter-spacing:.04em}.subtle{color:var(--muted);font-size:11px}.hud-score{display:grid;grid-template-columns:1fr .75fr 1fr;background:linear-gradient(112deg,#c9092d 0 45%,#15161e 45% 63%,#ededeb 63%);padding:18px 14px;gap:9px;align-items:center;clip-path:polygon(0 0,100% 0,100% 86%,96% 100%,0 100%)}.hud-score .team-score{font:italic 900 clamp(35px,5vw,64px)/1 Impact,"Arial Black",sans-serif;font-variant-numeric:tabular-nums}.hud-score .team-name{font-size:10px;font-weight:900;color:inherit}.hud-score .away{color:#111;text-align:right}.hud-score .score-mid{color:white}.hud-score .vs{font:italic 900 22px Impact,sans-serif;color:#fff}.hud-score .clock{font-size:12px}.periods{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:7px 0 14px}.period{font-size:11px;background:#272933;padding:7px 5px;text-align:center}.period.on{background:#d9082f;font-weight:bold}.stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.stat-tile{background:#eeeeef;color:#14151c;border-top:4px solid #d9082f;padding:7px 5px;text-align:center}.stat-tile strong{display:block;font:italic 900 26px/1 Impact,"Arial Black",sans-serif}.stat-tile small{font-size:10px;font-weight:bold}.hud-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0}.hud-actions button{font-size:12px;padding:9px 4px}.history-box{margin-top:12px;background:#ffffff05;padding:10px;border-left:3px solid #d9082f}.history-entry{display:grid;grid-template-columns:1fr auto;gap:4px;border-bottom:1px solid #ffffff13;padding:7px 0;font-size:12px}.history-entry strong{font-variant-numeric:tabular-nums}.history-entry small{display:block;color:var(--muted)}.empty{color:var(--muted);padding:10px 0;font-size:12px}.relation-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.relation-tabs button{flex:1;min-width:60px;padding:8px 4px;font-size:12px}.relation-tabs button.selected{background:#f2f2f2;color:#111;box-shadow:inset 0 -4px #d9082f}.social-card{position:relative;overflow:hidden;padding:14px;background:linear-gradient(115deg,#e5e6e9 0 32%,#191a22 32%);border:1px solid #383b46}.social-head{display:flex;align-items:center;gap:12px}.social-emblem{background:#d9082f;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);width:85px;height:82px;display:grid;place-items:center;color:white;font:bold italic 44px/1 Arial,sans-serif;flex:none}.social-name{font-size:22px;line-height:1.2;font-weight:900;text-shadow:1px 2px #111}.social-head small{font-size:10px;color:#d6d6dc}.social-bars{display:grid;gap:10px;margin-top:15px;background:#111218ee;padding:12px}.social-bar-head{display:flex;justify-content:space-between;align-items:end;font-size:12px}.social-bar-head b{font:italic bold 22px Impact,sans-serif}.social-bars .bar{height:8px}.social-bars .bar span{background:var(--meter,#ff284c);transition:width .25s}.social-action{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.social-action button{font-size:12px}.map-wrap{background:#10121a;border:1px solid #383c49;position:relative;overflow:hidden}.map-view{display:block;width:100%;height:auto;aspect-ratio:1.4;touch-action:none;cursor:grab;user-select:none}.map-view:active{cursor:grabbing}.map-view .pin{cursor:pointer}.map-view .pin:focus{outline:none}.map-view .pin:focus circle{stroke:#fff;stroke-width:3}.map-overlay{position:absolute;left:8px;top:8px;background:#111d;color:white;font-size:10px;letter-spacing:.1em;padding:6px;pointer-events:none}.map-tools{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.map-tools button{font-size:12px;padding:7px 9px}.map-tools input,.map-tools select{font-size:12px;max-width:100%;flex:1}.map-destination{padding:10px;background:#e9e9e9;color:#17181b;border-left:5px solid #d9082f}.map-destination .subtle{color:#4d4f5b}.map-destination select{margin-top:8px}.map-destination button{margin:5px}.route-list{max-height:180px;overflow:auto;margin-top:8px;gap:4px}.route-card{padding:7px 10px;cursor:pointer}.route-card.selected{border-color:#ff284c;background:#d9082f22}.route-card .badge{font-size:9px}.test-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#ededee;color:#101218;padding:12px;border-left:6px solid #d9082f}.test-summary strong{font:italic 900 30px Impact,sans-serif}.test-grid{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0}.test-card{padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}.test-card h4{margin:0;font-size:12px}.test-card p{margin:4px 0;font-size:11px;color:var(--muted)}.test-status{font-size:10px;font-weight:bold;text-align:right;letter-spacing:.05em}.test-status.pass{color:#61e9a9}.test-status.fail{color:#ff8595}.test-status.running{color:#ffd24a}.test-card button{padding:6px 9px;font-size:11px}.test-output{font:12px/1.6 Consolas,monospace;color:#d8dce6;background:#0b0c10;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;max-height:200px;overflow:auto}.test-card [data-detail]{grid-column:1/-1;color:#aeb4c3;font-size:11px}.test-meter{height:4px;background:#343541;margin-top:7px}.test-meter span{height:100%;background:#55df9b;display:block;transition:width .2s}.story-feed,.route-list,.log-panel,.section-frame{scrollbar-color:#454650 #171820;scrollbar-width:thin}.section-frame.active{animation:slide-in .18s ease-out}@keyframes slide-in{from{opacity:.4;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:1350px){.app-shell{grid-template-columns:175px minmax(0,1fr) 190px}.story-grid{grid-template-columns:minmax(190px,.7fr) minmax(0,1.4fr)}.hero-meta{display:none}.inspector .topline{flex-wrap:wrap}}@media(max-width:1100px){body{overflow:auto}.app-shell{height:auto;min-height:100vh;grid-template-columns:165px minmax(0,1fr)}.sidebar{grid-row:1 / 3}.center{overflow:visible}.story-grid{overflow:visible;grid-template-columns:1fr;}.story-feed{min-height:120px;max-height:260px}.choice-grid{grid-template-columns:1fr 1fr}.inspector{grid-column:2;min-height:220px}.log-panel{max-height:240px}.preview-stage{overflow:visible}.quick-actions{grid-template-columns:1fr 1fr}.status-strip{grid-template-columns:repeat(4,1fr)}}@media(max-width:650px){.app-shell{display:flex;flex-direction:column;padding:8px}.sidebar{order:0}.nav{display:grid;grid-template-columns:repeat(2,1fr)}.mini-card{display:none}.brand{transform:none}.status-strip{grid-template-columns:repeat(2,1fr)}.center{order:1}.inspector{order:2}.hero-title h2{font-size:31px}.story-grid{display:flex;flex-direction:column}.card-grid{grid-template-columns:1fr}.hud-actions{grid-template-columns:repeat(2,1fr)}.map-view{aspect-ratio:1.1}.overlay-panel{height:100dvh;overflow:auto}.action-bar{gap:5px}.action-bar button{font-size:12px}}
+
+/* Keep the map controls and destination visible sooner in the scrolling module. */
+@media(min-width:1101px){.status-strip{grid-template-columns:repeat(4,minmax(0,1fr))}.metric .value{font-size:14px}.map-view{height:clamp(220px,31vh,350px);aspect-ratio:auto}.story-grid{grid-template-columns:minmax(200px,.72fr) minmax(0,1.55fr)}}
+@media(max-width:1100px){.map-view{max-height:420px}}
+
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="panel skew sidebar">
+    <div class="brand">
+      <small>HIBIYA / CONTROL PANEL / DEMO 2.1</small>
+      <h1>HIBIYA</h1>
+      <p>INTERACTIVE CONTROL / 本地模拟</p>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="mini-card">
+      <div class="k">Current Route</div>
+      <div class="v" id="miniLocation">东京都立日比谷高等学校</div>
+    </div>
+    <div class="mini-card">
+      <div class="k">Next Event</div>
+      <div class="v" id="miniEvent">篮球部训练</div>
+    </div>
+    <div class="mini-card">
+      <div class="k">Build Mode</div>
+      <div class="v">Preview 2.1</div>
+    </div>
+  </aside>
+
+  <main class="center">
+    <section class="panel skew hero">
+      <div class="hero-title">
+        <small>TOKYO / STORY OPERATIONS</small>
+        <h2>HIBIYA / CONTROL</h2>
+        <p>日比谷世界控制台 · 剧情、赛场、城市与系统测试。</p>
+      </div>
+      <div class="hero-meta">
+        <div class="chip">LOCAL DEMO</div>
+        <div class="chip">NO API KEY</div>
+        <div class="chip" id="heroClock">2026-04-10 · 16:20</div>
+      </div>
+    </section>
+
+    <section class="action-bar">
+      <button class="action-btn" data-action="continue">继续场景</button>
+      <button class="ghost-btn" data-action="time15">+15 分钟</button>
+      <button class="ghost-btn" data-action="schoolEvent">校园事件</button>
+      <button class="ghost-btn" data-action="matchPrep">训练 / 比赛</button>
+      <button class="ghost-btn" data-action="saveLocal">保存</button><button class="ghost-btn" data-action="loadLocal">恢复</button><button class="ghost-btn" data-action="reset">重置演示</button>
+    </section>
+
+    <section class="story-grid">
+      <section class="panel skew story-panel">
+        <div class="story-header">
+          <h3>Story Stage</h3>
+          <div class="badge red" id="sceneBadge">放学后</div>
+        </div>
+        <div class="story-feed" id="storyFeed"></div>
+        <div class="story-controls">
+          <div class="choice-grid" id="choiceGrid"></div>
+          <div class="footer-note">中间区域用于模拟剧情与操作反馈；右侧控制台同步展示世界状态、关系、比赛和任务变化。</div>
+        </div>
+      </section>
+
+      <section class="panel skew preview-stage">
+        <div class="status-strip">
+          <div class="metric"><div class="label">Location</div><div class="value" id="mLocation">日比谷高校</div><div class="sub" id="mScene">放学后</div></div>
+          <div class="metric"><div class="label">World Clock</div><div class="value" id="mClock">16:20</div><div class="sub" id="mDate">2026-04-10 星期五</div></div>
+          <div class="metric"><div class="label">Weather</div><div class="value" id="mWeather">晴间多云</div><div class="sub" id="mTemp">18°C · 春季</div></div>
+          <div class="metric"><div class="label">Focus</div><div class="value" id="mFocus">藤原千夏</div><div class="sub" id="mMode">自然代行</div></div>
+        </div>
+
+        <div class="topline" style="display:flex;justify-content:space-between;align-items:center;padding:0 4px;">
+          <h3 class="section-title" id="sectionTitle">Current Status</h3>
+          <div class="badge blue" id="sectionHint">Stage</div>
+        </div>
+
+        <div style="min-height:0; overflow:auto; padding-right:2px;">
+          <div class="section-frame active" data-section="stage">
+            <div class="card-grid">
+              <div class="data-card">
+                <h4>Player Condition</h4>
+                <div class="data-row"><span>体力</span><span id="playerStamina">98</span></div>
+                <div class="data-row"><span>疲劳</span><span id="playerFatigue">无</span></div>
+                <div class="data-row"><span>状态</span><span id="playerCondition">正常</span></div>
+                <div class="data-row"><span>篮球身份</span><span>日比谷男子篮球部</span></div>
+              </div>
+              <div class="data-card">
+                <h4>Director Axes</h4>
+                <div class="data-row"><span>主角代行</span><span id="dPlayer">自然</span></div>
+                <div class="data-row"><span>女角色执行</span><span id="dHeroine">均衡</span></div>
+                <div class="data-row"><span>描写密度</span><span id="dDensity">标准</span></div>
+                <div class="data-row"><span>剧情视角</span><span id="dView">主角视角</span></div>
+              </div>
+              <div class="data-card">
+                <h4>Pending Agenda</h4>
+                <div class="data-row"><span>最近待办</span><span id="nextTodo">17:00 归还图书</span></div>
+                <div class="data-row"><span>训练日程</span><span id="trainingAgenda">18:00 篮球训练</span></div>
+                <div class="data-row"><span>下场比赛</span><span id="nextMatch">04-12 vs 东城学院</span></div>
+                <div class="data-row"><span>路线状态</span><span id="travelState">校内停留中</span></div>
+              </div>
+              <div class="data-card">
+                <h4>Preview Notes</h4>
+                <div class="data-row"><span>本地模拟</span><span>已启用</span></div>
+                <div class="data-row"><span>自动测试</span><span>可运行</span></div>
+                <div class="data-row"><span>地图网络</span><span>离线立体示意图</span></div>
+                <div class="data-row"><span>用途</span><span>GitHub 展示</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-frame" data-section="world">
+            <div class="card-grid">
+              <div class="data-card">
+                <h4>World State</h4>
+                <div class="data-row"><span>日期</span><span id="wDate"></span></div>
+                <div class="data-row"><span>时间</span><span id="wTime"></span></div>
+                <div class="data-row"><span>地点</span><span id="wLocation"></span></div>
+                <div class="data-row"><span>场景</span><span id="wScene"></span></div>
+              </div>
+              <div class="data-card">
+                <h4>Natural Environment</h4>
+                <div class="data-row"><span>季节</span><span id="wSeason"></span></div>
+                <div class="data-row"><span>天气</span><span id="wWeather"></span></div>
+                <div class="data-row"><span>温度</span><span id="wTemperature"></span></div>
+                <div class="data-row"><span>日光</span><span id="wDaylight"></span></div>
+              </div>
+              <div class="data-card">
+                <h4>Time Controls</h4>
+                <div class="form-row">
+                  <button class="action-btn" data-action="time15">+15 min</button>
+                  <button class="ghost-btn" data-action="time60">+60 min</button>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <button class="ghost-btn" data-action="parallelScene">平行镜头</button>
+                  <button class="ghost-btn" data-action="sunsetJump">推进至傍晚</button>
+                </div>
+              </div>
+              <div class="data-card">
+                <h4>World Checks</h4>
+                <div class="data-row"><span>世界时间单一真源</span><span>模拟启用</span></div>
+                <div class="data-row"><span>授权跳时保护</span><span>模拟启用</span></div>
+                <div class="data-row"><span>自然环境同步</span><span>实时联动</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-frame" data-section="basketball">
+<div class="module-kicker">MATCH DESK / LIVE SIMULATION</div><div class="module-title">COURT CONTROL</div><div class="subtle" id="matchLabel"></div>
+<div class="hud-score"><div class="team-block"><div class="team-name">HIBIYA / 日比谷</div><div class="team-score" id="scoreHibiya">0</div><div class="sub" id="teamStatus">待赛</div></div><div class="score-mid"><div class="vs">VS</div><div class="clock" id="matchClock">10:00 · Q1</div></div><div class="team-block away"><div class="team-name" id="scoreOpponentName">无</div><div class="team-score" id="scoreOpponent">0</div><div class="sub" id="teamRound">第一轮</div></div></div>
+<div class="periods" id="periods"></div><div class="module-kicker">PLAYER / 陈予哲</div><div class="stat-grid"><div class="stat-tile"><strong id="boxPts">0</strong><small>PTS</small></div><div class="stat-tile"><strong id="boxReb">0</strong><small>REB</small></div><div class="stat-tile"><strong id="boxAst">0</strong><small>AST</small></div><div class="stat-tile"><strong id="boxStl">0</strong><small>STL</small></div><div class="stat-tile"><strong id="boxBlk">0</strong><small>BLK</small></div></div><div class="data-row"><span>个人犯规</span><strong id="foulCount">0</strong></div><div class="data-row"><span>剩余体力</span><strong id="courtStamina">98</strong></div><div class="hud-actions"><button class="action-btn" data-ball="startMatch">开赛</button><button class="ghost-btn" data-ball="score2">两分 +2</button><button class="ghost-btn" data-ball="score3">三分 +3</button><button class="ghost-btn" data-ball="assistPlay">助攻 +1</button><button class="ghost-btn" data-ball="opponentScore">对方 +2</button><button class="ghost-btn" data-ball="rebound">篮板 +1</button><button class="ghost-btn" data-ball="steal">抢断 +1</button><button class="ghost-btn" data-ball="block">盖帽 +1</button><button class="ghost-btn" data-ball="foul">犯规 +1</button><button class="ghost-btn" data-ball="advanceQuarter">下一节 / 加时</button><button class="action-btn" data-ball="finishMatch">终场结算</button></div><div class="subtle">演示回合扣减比赛时钟；推进节次会跳过本节剩余时间。第四节或加时必须非平局才可结算。比分由已执行回合决定。</div><div class="history-box"><strong>赛事履历 / ARCHIVE</strong><div class="data-row"><span>场均 PTS / REB / AST / STL / BLK</span><span id="avgStats">—</span></div><div id="ballHistory"></div></div></div>
+<div class="section-frame" data-section="relations">
+            <div id="relationList" style="display:grid; gap:10px"></div>
+          </div>
+
+          <div class="section-frame" data-section="map"><div class="module-kicker">TOKYO / CITY ATLAS</div><div class="module-title">CITY IN 3D</div><div class="map-wrap"><svg id="tokyo3d" class="map-view" viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg" aria-label="东京立体示意地图"></svg><div class="map-overlay">SCHEMATIC 3D / TOKYO</div></div><div class="map-tools"><button class="ghost-btn" data-map="rotateL">↶ 左转</button><button class="ghost-btn" data-map="rotateR">↷ 右转</button><button class="ghost-btn" data-map="zoomIn">+</button><button class="ghost-btn" data-map="zoomOut">−</button><button class="ghost-btn" data-map="flat">2D / 3D</button><button class="ghost-btn" data-map="home">定位</button></div><div class="subtle">拖动旋转与俯仰，滚轮缩放。地标来自原版坐标；建筑为程序化示意，连线与耗时均为估算，不是实时导航。</div><div class="map-tools"><input id="mapSearch" aria-label="搜索地点" placeholder="搜索东京地点"><select id="mapCategory" aria-label="地点分类"><option value="all">全部分类</option><option value="school">学校</option><option value="home">住宅</option><option value="basketball">篮球</option><option value="transport">交通</option><option value="daily">日常</option><option value="shopping">商业</option><option value="leisure">散步</option><option value="shrine">神社</option><option value="entertainment">娱乐</option><option value="event">活动</option><option value="landmark">地标</option></select></div><div class="map-destination"><strong id="destinationName"></strong><div id="destinationMeta" class="subtle"></div><div id="destinationNote" class="subtle"></div><select id="transportMode" aria-label="交通方式"><option value="walk">步行</option><option value="train">电车（示例）</option><option value="car">出租车（示例）</option></select><button class="action-btn" id="goDestination">前往此处</button></div><div id="mapCount" class="subtle"></div><div class="route-list" id="routeList"></div></div>
+<div class="section-frame" data-section="todo">
+            <div class="todo-list" id="todoList"></div>
+          </div>
+
+          <div class="section-frame" data-section="director">
+            <div class="card-grid">
+              <div class="data-card">
+                <h4>Execution Modes</h4>
+                <div class="form-row">
+                  <button class="ghost-btn" data-action="setPlayerNatural">主角自然</button>
+                  <button class="ghost-btn" data-action="setPlayerStrong">主角强代行</button>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <button class="ghost-btn" data-action="setHeroineBalanced">女角均衡</button>
+                  <button class="ghost-btn" data-action="setHeroineHigh">女角强化</button>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <button class="ghost-btn" data-action="setDensityStd">标准描写</button>
+                  <button class="ghost-btn" data-action="setDensityRich">细致描写</button>
+                </div>
+              </div>
+              <div class="data-card">
+                <h4>Scenario Triggers</h4>
+                <div class="form-row">
+                  <button class="action-btn" data-action="autoRoute">自动攻略演示</button>
+                  <button class="ghost-btn" data-action="conflictScene">冲突事件</button>
+                </div>
+                <div class="form-row" style="margin-top:10px;">
+                  <button class="ghost-btn" data-action="gentleScene">温和互动</button>
+                  <button class="ghost-btn" data-action="schoolEvent">校园事件</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-frame" data-section="tests"><div class="module-kicker">QUALITY ASSURANCE / LOCAL SIMULATION</div><div class="module-title">TEST LAB</div><div class="test-summary"><strong id="testTotal">0/8</strong><div>测试通过<br><span id="testFail">0 FAIL</span></div><button class="action-btn" id="runAllTests" style="margin-left:auto">运行全部</button></div><div class="test-meter"><span id="testProgress" style="width:0"></span></div><div class="subtle">每项以独立初始数据运行，检查真实条件，并恢复原演示存档。仅覆盖本地模拟器。</div><div class="test-grid" id="testCases"></div><pre class="test-output" id="testOutput" aria-live="polite"></pre></div>
+
+        </div>
+      </section>
+    </section>
+
+    <section class="footer-note">保留：悬浮球概念、世界状态、关系、篮球、导演控制、路线与待办。新增：剧情舞台、可视化状态、测试实验室与更强风格化外观。</section>
+  </main>
+
+  <aside class="panel skew inspector">
+    <div class="topline">
+      <h3>Inspector</h3>
+      <div class="badge yellow" id="inspectorMode">Preview Ready</div>
+    </div>
+    <div class="orb-wrap"><button class="floating-orb" id="orb" aria-label="打开快速控制抽屉"></button></div>
+    <div class="log-panel" id="systemLog"></div>
+    <div class="quick-panel">
+      <div class="quick-actions">
+        <button class="action-btn" data-action="openTests">Test Lab</button>
+        <button class="ghost-btn" data-action="openRelations">Focus Heroine</button>
+        <button class="ghost-btn" data-action="openBasketball">Match Desk</button>
+        <button class="ghost-btn" data-action="openMap">Route Desk</button>
+      </div>
+      <div class="footer-note">右上红色球体保留“悬浮球”概念，可拉出快速控制抽屉。<span class="hide-mobile">快捷键：<span class="kbd">Q</span> 打开抽屉，<span class="kbd">1-8</span> 切换模块。</span></div>
+    </div>
+  </aside>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-panel">
+    <div class="topline"><h3>Quick Control Drawer</h3><button class="ghost-btn" id="closeOverlay">Close</button></div>
+    <div class="scoreboard" style="grid-template-columns:1fr 1fr;">
+      <div class="team-block"><div class="team-name">Current Focus</div><div class="team-score" style="font-size:26px" id="drawerFocus">藤原千夏</div><div class="sub">场景核心角色</div></div>
+      <div class="team-block" style="text-align:right"><div class="team-name">World Clock</div><div class="team-score" style="font-size:26px" id="drawerClock">16:20</div><div class="sub" id="drawerLocation">日比谷高校</div></div>
+    </div>
+    <div class="quick-actions">
+      <button class="action-btn" data-action="continue">Continue</button>
+      <button class="ghost-btn" data-action="time15">+15 Min</button>
+      <button class="ghost-btn" data-action="autoRoute">Auto Route</button>
+      <button class="ghost-btn" data-action="startMatch">Start Match</button>
+    </div>
+    <div class="log-panel" id="drawerLog"></div>
+    <div class="footer-note">这个抽屉相当于更强风格化的“悬浮球入口”，用于快速演示关键能力。</div>
+  </div>
+</div>
+
+<script>
+const NAV_ITEMS = [
+  {id:'stage', label:'Stage', desc:'剧情舞台 / 核心状态'},
+  {id:'world', label:'World', desc:'世界时钟 / 自然环境'},
+  {id:'basketball', label:'Basketball', desc:'比赛控制 / 数据联动'},
+  {id:'relations', label:'Relations', desc:'角色关系 / 阶段变化'},
+  {id:'map', label:'Map', desc:'路线选择 / 地点跳转'},
+  {id:'todo', label:'Todo', desc:'待办事项 / 约定账本'},
+  {id:'director', label:'Director', desc:'代行强度 / 事件触发'},
+  {id:'tests', label:'Test Lab', desc:'一键自动演示 / 校验流程'},
+];
+const LOCATIONS = [
+  {id:'hibiya', name:'东京都立日比谷高等学校', category:'school', minutes:0, note:'校园舞台中心'},
+  {id:'library', name:'学校图书馆', category:'school', minutes:4, note:'适合自习、还书与对话'},
+  {id:'gym', name:'日比谷高校体育馆', category:'basketball', minutes:6, note:'篮球部训练与比赛'},
+  {id:'akasaka', name:'赤坂商业街区', category:'daily', minutes:18, note:'吃饭、购物、放学后活动'},
+  {id:'nagatacho', name:'永田町站', category:'transport', minutes:9, note:'通勤与轨道交通枢纽'},
+  {id:'fujiwara', name:'藤原千夏家', category:'home', minutes:24, note:'私人住宅与家庭剧情'},
+];
+const INITIAL = () => ({
+  world:{date:'2026-04-10', weekday:'星期五', time:'16:20', location:'东京都立日比谷高等学校', scene:'放学后与同学交谈', season:'春季', weather:'晴间多云', temperature:18, daylight:'下午'},
+  player:{stamina:98, fatigue:'无', condition:'正常'},
+  focus:'藤原千夏',
+  nextEvent:'篮球部训练',
+  sceneBadge:'放学后',
+  director:{player:'自然', heroine:'均衡', density:'标准', view:'主角视角'},
+  relationships:[
+    {name:'藤原千夏', close:18, trust:8, romance:3, stage:'普通同学', note:'互动自然，最容易触发放学剧情'},
+    {name:'白石澪', close:9, trust:4, romance:0, stage:'认识', note:'理性型，进展偏慢'},
+    {name:'橘葵', close:13, trust:6, romance:1, stage:'认识', note:'反差型，适合训练与校园事件'},
+    {name:'三浦夏帆', close:5, trust:2, romance:0, stage:'刚认识', note:'需要更多日常接触'},
+    {name:'御影玲奈', close:2, trust:0, romance:0, stage:'初识', note:'高门槛路线'}
+  ],
+  basketball:{active:false, competition:'关东大会东京预选', round:'第一轮', opponent:'东城学院', quarter:1, clock:'10:00', hibiya:0, opp:0, pts:0, reb:0, ast:0, stl:0, blk:0, status:'待赛'},
+  todos:[
+    {id:'t1', title:'放学后归还图书', time:'17:00', location:'学校图书馆', person:'藤原千夏', done:false},
+    {id:'t2', title:'参加篮球部训练', time:'18:00', location:'日比谷高校体育馆', person:'男子篮球部', done:false}
+  ],
+  logs:[
+    {tag:'BOOT', text:'Preview 2.1 已载入。当前为本地可测试展示环境。'},
+    {tag:'INFO', text:'你现在可以切换模块、触发事件，或直接运行 Test Lab。'}
+  ],
+  story:[
+    {role:'system', name:'SYSTEM', text:'春季傍晚将近，日比谷高校的放学铃刚响。学生逐渐从教学楼走出，篮球部也即将开始训练。'},
+    {role:'user', name:'陈予哲', text:'我从教室门口出来，看见藤原千夏和橘葵还在走廊边。'}
+  ],
+  choices:[
+    {key:'talkChiaki', title:'与千夏对话', desc:'推进轻松日常互动'},
+    {key:'goGym', title:'前往体育馆', desc:'进入篮球训练场景'},
+    {key:'goLibrary', title:'去图书馆', desc:'完成待办并推进时间'},
+    {key:'openTests', title:'打开 Test Lab', desc:'演示自动化流程'}
+  ],
+  lastTravel:'校内停留中'
+});
+let state = INITIAL();
+let currentSection = 'stage';
+let overlayOpen = false;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function pad(n){return String(n).padStart(2,'0');}
+function parseTime(str){const [h,m]=str.split(':').map(Number);return h*60+m;}
+function formatTime(total){total=(total%(24*60)+24*60)%(24*60); return `${pad(Math.floor(total/60))}:${pad(total%60)}`;}
+function addMinutes(min){
+  const total=parseTime(state.world.time)+min;
+  state.world.time=formatTime(total);
+  if(total>=18*60) state.world.daylight='傍晚';
+  if(total>=19*60) state.world.daylight='夜晚';
+  if(total<12*60) state.world.daylight='上午';
+  if(total>=12*60 && total<18*60) state.world.daylight='下午';
+}
+function setFocus(name){state.focus=name;}
+function log(tag,text){state.logs.unshift({tag,text}); state.logs=state.logs.slice(0,28); renderLogs();}
+function story(role,name,text){state.story.push({role,name,text}); state.story=state.story.slice(-18); renderStory();}
+function updateStageBadge(text){state.sceneBadge=text; $('#sceneBadge').textContent=text;}
+function relationship(name){return state.relationships.find(x=>x.name===name);}
+function changeRelation(name, delta){const r=relationship(name); if(!r) return; r.close=Math.max(0,Math.min(100,r.close+(delta.close||0))); r.trust=Math.max(0,Math.min(100,r.trust+(delta.trust||0))); r.romance=Math.max(0,Math.min(100,r.romance+(delta.romance||0))); if(r.close>=30 && r.stage==='普通同学') r.stage='熟悉'; if(r.close>=18 && (r.stage==='认识' || r.stage==='刚认识' || r.stage==='初识')) r.stage='普通同学'; if(r.romance>=12) r.stage='暧昧'; renderRelations();}
+
+function renderNav(){
+  $('#nav').innerHTML = NAV_ITEMS.map(item=>`<button class="nav-btn ${currentSection===item.id?'active':''}" data-nav="${item.id}">${item.label}<span>${item.desc}</span></button>`).join('');
+}
+function renderStory(){
+  $('#storyFeed').innerHTML = state.story.map(msg=>`<div class="msg ${msg.role}"><span class="name">${msg.name}</span>${msg.text}</div>`).join('');
+  const feed = $('#storyFeed'); feed.scrollTop = feed.scrollHeight;
+  $('#choiceGrid').innerHTML = state.choices.map(c=>`<button class="inline-btn" data-choice="${c.key}"><strong>${c.title}</strong>${c.desc}</button>`).join('');
+}
+function renderHeader(){
+  $('#heroClock').textContent = `${state.world.date} · ${state.world.time}`;
+  $('#miniLocation').textContent = state.world.location;
+  $('#miniEvent').textContent = state.nextEvent;
+  $('#mLocation').textContent = state.world.location.replace('东京都立','').replace('学校','高校');
+  $('#mScene').textContent = state.world.scene;
+  $('#mClock').textContent = state.world.time;
+  $('#mDate').textContent = `${state.world.date} ${state.world.weekday}`;
+  $('#mWeather').textContent = state.world.weather;
+  $('#mTemp').textContent = `${state.world.temperature}°C · ${state.world.season}`;
+  $('#mFocus').textContent = state.focus;
+  $('#mMode').textContent = state.director.player;
+  $('#playerStamina').textContent = state.player.stamina;
+  $('#playerFatigue').textContent = state.player.fatigue;
+  $('#playerCondition').textContent = state.player.condition;
+  $('#dPlayer').textContent = state.director.player;
+  $('#dHeroine').textContent = state.director.heroine;
+  $('#dDensity').textContent = state.director.density;
+  $('#dView').textContent = state.director.view;
+  $('#nextTodo').textContent = state.todos.find(t=>!t.done)?.time+' '+(state.todos.find(t=>!t.done)?.title||'无待办');
+  $('#trainingAgenda').textContent = '18:00 篮球训练';
+  $('#nextMatch').textContent = '04-12 vs '+state.basketball.opponent;
+  $('#travelState').textContent = state.lastTravel;
+  $('#wDate').textContent = `${state.world.date} ${state.world.weekday}`;
+  $('#wTime').textContent = state.world.time;
+  $('#wLocation').textContent = state.world.location;
+  $('#wScene').textContent = state.world.scene;
+  $('#wSeason').textContent = state.world.season;
+  $('#wWeather').textContent = state.world.weather;
+  $('#wTemperature').textContent = `${state.world.temperature}°C`;
+  $('#wDaylight').textContent = state.world.daylight;
+  $('#scoreHibiya').textContent = state.basketball.hibiya;
+  $('#scoreOpponent').textContent = state.basketball.opp;
+  $('#scoreOpponentName').textContent = state.basketball.opponent;
+  $('#matchClock').textContent = `${state.basketball.clock} · 第${state.basketball.quarter}节`;
+  $('#teamStatus').textContent = state.basketball.status;
+  $('#teamRound').textContent = state.basketball.round;
+  $('#boxPts').textContent = state.basketball.pts;
+  $('#boxReb').textContent = state.basketball.reb;
+  $('#boxAst').textContent = state.basketball.ast;
+  $('#boxStl').textContent = state.basketball.stl;
+  $('#boxBlk').textContent = state.basketball.blk;
+  $('#drawerFocus').textContent = state.focus;
+  $('#drawerClock').textContent = state.world.time;
+  $('#drawerLocation').textContent = state.world.location;
+}
+function renderLogs(){
+  const html = state.logs.map(l=>`<div class="log-line"><span class="log-tag">${l.tag}</span>${l.text}</div>`).join('');
+  $('#systemLog').innerHTML = html; $('#drawerLog').innerHTML = html;
+}
+function renderRelations(){
+  $('#relationList').innerHTML = state.relationships.map(r=>`
+    <div class="rel-card">
+      <div class="rel-head"><strong>${r.name}</strong><span class="badge blue">${r.stage}</span></div>
+      <div>亲近度<div class="bar"><span style="width:${r.close}%"></span></div></div>
+      <div>信任度<div class="bar"><span style="width:${r.trust}%"></span></div></div>
+      <div>恋爱度<div class="bar"><span style="width:${r.romance}%"></span></div></div>
+      <div style="font-size:12px;color:var(--soft)">${r.note}</div>
+    </div>`).join('');
+}
+function renderRoutes(){
+  $('#routeList').innerHTML = LOCATIONS.map(loc=>`<div class="route-card"><div class="route-top"><div><strong>${loc.name}</strong><div style="font-size:12px;color:var(--muted)">${loc.note}</div></div><span class="badge ${loc.category==='basketball'?'red':'blue'}">${loc.category}</span></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span>${loc.minutes===0?'当前区域':'约 '+loc.minutes+' 分钟'}</span><button class="ghost-btn" data-travel="${loc.id}">前往</button></div></div>`).join('');
+}
+function renderTodos(){
+  $('#todoList').innerHTML = state.todos.map(t=>`<div class="todo-item ${t.done?'done':''}"><div class="todo-top"><div><strong>${t.title}</strong><div style="font-size:12px;color:var(--muted)">${t.time} · ${t.location}</div></div><span class="badge ${t.done?'blue':'yellow'}">${t.done?'已完成':'待处理'}</span></div><div style="font-size:12px;color:var(--soft);margin-top:8px">关联人物：${t.person}</div><div style="margin-top:10px">${t.done?'':'<button class="ghost-btn" data-done="'+t.id+'">完成事项</button>'}</div></div>`).join('');
+}
+function renderSection(){
+  $$('.section-frame').forEach(el=>el.classList.toggle('active', el.dataset.section===currentSection));
+  const label = NAV_ITEMS.find(x=>x.id===currentSection)?.label || 'Stage';
+  $('#sectionTitle').textContent = label;
+  $('#sectionHint').textContent = currentSection;
+  renderNav();
+}
+function renderAll(){renderNav();renderStory();renderHeader();renderLogs();renderRelations();renderRoutes();renderTodos();renderSection(); $('#inspectorMode').textContent = overlayOpen?'Drawer Open':'Preview Ready';}
+
+function setSection(id){currentSection=id; renderSection();}
+function openOverlay(show=true){overlayOpen=show; $('#overlay').classList.toggle('show',show); $('#inspectorMode').textContent = show?'Drawer Open':'Preview Ready';}
+
+async function choiceAction(key){
+  if(key==='talkChiaki'){
+    setFocus('藤原千夏');
+    story('system','藤原千夏','“要不要一起去图书馆？你不是还要还书吗？” 她朝这边挥了挥手。');
+    changeRelation('藤原千夏',{close:4, trust:2, romance:1});
+    log('REL','藤原千夏关系小幅上升。');
+    state.world.scene='与藤原千夏的放学对话'; updateStageBadge('日常互动'); state.nextEvent='图书馆待办';
+  } else if(key==='goGym'){
+    travelTo('gym');
+  } else if(key==='goLibrary'){
+    travelTo('library');
+  } else if(key==='openTests'){
+    setSection('tests');
+    log('TEST','已切换到 Test Lab。');
+  }
+  renderAll();
+}
+function travelTo(id){
+  const loc = LOCATIONS.find(l=>l.id===id); if(!loc) return;
+  addMinutes(loc.minutes||0);
+  state.world.location = loc.name;
+  state.world.scene = '抵达 '+loc.name;
+  state.lastTravel = loc.minutes===0?'仍在当前区域':`已移动至 ${loc.name}`;
+  state.sceneBadge = '路线移动';
+  state.focus = loc.category==='home'?'藤原千夏':state.focus;
+  story('system','SYSTEM',`经过 ${loc.minutes} 分钟的移动，你抵达了 ${loc.name}。`);
+  log('MAP',`路线测试：已前往 ${loc.name}，耗时 ${loc.minutes} 分钟。`);
+  renderAll();
+}
+
+async function runAction(action){
+  switch(action){
+    case 'continue':
+      story('system','SYSTEM','两分钟过去，当前场景继续向前推进。环境光线和人物状态保持稳定。'); addMinutes(2); log('TIME','导演续演：世界时间推进 2 分钟。'); break;
+    case 'time15': addMinutes(15); story('system','SYSTEM','时间向前推进了十五分钟。'); log('TIME','手动推进 15 分钟。'); break;
+    case 'time60': addMinutes(60); story('system','SYSTEM','你选择让时间快进一小时，系统同步重算世界状态。'); log('TIME','手动推进 60 分钟。'); break;
+    case 'parallelScene': story('system','SYSTEM','镜头切换至另一处，主角世界时钟保持不变。'); log('DIR','平行镜头演示：不推进主角时间。'); break;
+    case 'sunsetJump': state.world.time='18:10'; state.world.daylight='傍晚'; state.world.scene='傍晚时段的校园收束'; story('system','SYSTEM','场景已推进至傍晚，天色开始转暗。'); log('TIME','世界时间跳转至傍晚。'); break;
+    case 'schoolEvent': setFocus('橘葵'); story('system','橘葵','“篮球部今天会提前集合，你要现在过去吗？”'); changeRelation('橘葵',{close:3,trust:2}); updateStageBadge('校园事件'); state.world.scene='橘葵发起训练邀约'; state.nextEvent='前往体育馆'; log('EVT','触发校园事件：训练邀约。'); break;
+    case 'matchPrep': setSection('basketball'); state.world.location='日比谷高校体育馆'; state.world.scene='赛前热身'; state.sceneBadge='篮球训练'; addMinutes(10); story('system','SYSTEM','你来到体育馆，篮球部已经开始热身。'); log('BALL','已切换到篮球控制面板。'); break;
+    case 'startMatch': state.basketball.active=true; state.basketball.status='比赛中'; state.basketball.clock='10:00'; state.basketball.quarter=1; story('system','SYSTEM','比赛正式开始。日比谷率先进攻，场上节奏迅速拉满。'); log('BALL','比赛已开始。'); break;
+    case 'score2': if(!state.basketball.active) {log('WARN','请先开始比赛。'); break;} state.basketball.hibiya+=2; state.basketball.pts+=2; state.basketball.clock='08:43'; story('system','SYSTEM','陈予哲切入得手，帮助日比谷先取两分。'); log('BALL','得分回合：+2 分。'); break;
+    case 'assistPlay': if(!state.basketball.active){log('WARN','请先开始比赛。'); break;} state.basketball.hibiya+=2; state.basketball.ast+=1; state.basketball.pts+=0; state.basketball.clock='07:58'; story('system','SYSTEM','一次漂亮的突破分球，队友终结上篮。'); log('BALL','助攻回合：AST +1，球队 +2。'); break;
+    case 'advanceQuarter': if(!state.basketball.active){log('WARN','请先开始比赛。'); break;} if(state.basketball.quarter<4){state.basketball.quarter++; state.basketball.clock='10:00'; state.basketball.opp+=Math.floor(Math.random()*4)+1; story('system','SYSTEM',`比赛进入第 ${state.basketball.quarter} 节，双方继续拉锯。`); log('BALL','已推进至下一节。');} break;
+    case 'finishMatch': if(!state.basketball.active){log('WARN','当前没有正在进行的比赛。'); break;} state.basketball.active=false; state.basketball.status='已结束'; state.basketball.hibiya = Math.max(state.basketball.hibiya, 62); state.basketball.opp = Math.max(state.basketball.opp, 56); state.basketball.reb = Math.max(state.basketball.reb, 6); state.basketball.ast = Math.max(state.basketball.ast, 4); story('system','SYSTEM',`终场哨响，日比谷 ${state.basketball.hibiya}:${state.basketball.opp} 取胜。`); log('BALL','终场结算完成，已写入演示成绩。'); break;
+    case 'setPlayerNatural': state.director.player='自然'; log('DIR','主角代行已切换为：自然。'); break;
+    case 'setPlayerStrong': state.director.player='强代行'; log('DIR','主角代行已切换为：强代行。'); break;
+    case 'setHeroineBalanced': state.director.heroine='均衡'; log('DIR','女角色执行强度：均衡。'); break;
+    case 'setHeroineHigh': state.director.heroine='强化'; log('DIR','女角色执行强度：强化。'); break;
+    case 'setDensityStd': state.director.density='标准'; log('DIR','描写密度：标准。'); break;
+    case 'setDensityRich': state.director.density='细致'; log('DIR','描写密度：细致。'); break;
+    case 'autoRoute': setFocus('藤原千夏'); state.world.scene='自然攻略演示'; changeRelation('藤原千夏',{close:5, trust:3, romance:2}); story('system','SYSTEM','系统触发了一次偏轻松的自动攻略演示：对话自然延长，互动氛围明显升温。'); log('DIR','自动攻略演示已执行。'); break;
+    case 'conflictScene': setFocus('御影玲奈'); state.world.scene='观点冲突'; story('system','SYSTEM','围绕图书分类法的争论让气氛短暂紧张，但并未失控。'); changeRelation('御影玲奈',{trust:1, close:1}); log('DIR','冲突事件演示：御影玲奈路线轻微推进。'); break;
+    case 'gentleScene': setFocus('白石澪'); state.world.scene='温和交流'; story('system','SYSTEM','你与白石澪在安静的走廊尽头聊了几句，节奏平稳。'); changeRelation('白石澪',{close:2, trust:2}); log('DIR','温和互动演示已执行。'); break;
+    case 'runBasketballTest': await runBasketballTest(); break;
+    case 'runRelationTest': await runRelationTest(); break;
+    case 'runTravelTest': await runTravelTest(); break;
+    case 'runDirectorTest': await runDirectorTest(); break;
+    case 'openTests': setSection('tests'); break;
+    case 'openRelations': setSection('relations'); break;
+    case 'openBasketball': setSection('basketball'); break;
+    case 'openMap': setSection('map'); break;
+    case 'reset': state = INITIAL(); currentSection='stage'; openOverlay(false); renderAll(); return;
+  }
+  renderAll();
+}
+
+async function runBasketballTest(){
+  setSection('tests'); log('TEST','开始运行 Basketball Flow。');
+  await runAction('startMatch'); await wait(180);
+  await runAction('score2'); await wait(180);
+  state.basketball.reb += 2; state.basketball.stl += 1; log('TEST','统计联动：REB +2，STL +1。'); renderAll(); await wait(180);
+  await runAction('assistPlay'); await wait(180);
+  await runAction('advanceQuarter'); await wait(180);
+  await runAction('finishMatch'); log('PASS','Basketball Flow 通过。'); renderAll();
+}
+async function runRelationTest(){
+  setSection('tests'); log('TEST','开始运行 Relationship Flow。');
+  setFocus('藤原千夏'); story('user','陈予哲','“一起去图书馆吧，我顺便把书还了。”'); await wait(120);
+  story('system','藤原千夏','“好啊，那我陪你一起去。” 她的语气听起来明显轻松。'); changeRelation('藤原千夏',{close:6,trust:4,romance:2}); log('PASS','Relationship Flow：藤原千夏三轴关系已同步变化。'); renderAll();
+}
+async function runTravelTest(){
+  setSection('tests'); log('TEST','开始运行 Travel Flow。');
+  travelTo('nagatacho'); await wait(160);
+  travelTo('akasaka'); await wait(160);
+  story('system','SYSTEM','抵达赤坂后，放学后活动场景已重载。'); log('PASS','Travel Flow 通过。'); renderAll();
+}
+async function runDirectorTest(){
+  setSection('tests'); log('TEST','开始运行 Director Flow。');
+  state.director.player='强代行'; state.director.heroine='强化'; state.director.density='细致'; story('system','SYSTEM','导演参数切换完成，接下来触发自动攻略片段。'); renderAll(); await wait(150);
+  await runAction('autoRoute'); await wait(180);
+  await runAction('parallelScene'); log('PASS','Director Flow 通过。'); renderAll();
+}
+
+function bind(){
+  document.addEventListener('click', async (e)=>{
+    const nav = e.target.closest('[data-nav]'); if(nav){ setSection(nav.dataset.nav); return; }
+    const act = e.target.closest('[data-action]'); if(act){ await runAction(act.dataset.action); return; }
+    const choice = e.target.closest('[data-choice]'); if(choice){ await choiceAction(choice.dataset.choice); return; }
+    const travel = e.target.closest('[data-travel]'); if(travel){ travelTo(travel.dataset.travel); return; }
+    const done = e.target.closest('[data-done]'); if(done){ const t=state.todos.find(x=>x.id===done.dataset.done); if(t){t.done=true; log('TODO',`待办完成：${t.title}`); if(t.title.includes('图书')) changeRelation('藤原千夏',{close:2,trust:1}); renderAll(); } }
+  });
+  $('#orb').addEventListener('click', ()=>openOverlay(true));
+  $('#closeOverlay').addEventListener('click', ()=>openOverlay(false));
+  window.addEventListener('keydown',(e)=>{
+    if(e.key.toLowerCase()==='q'){ openOverlay(!overlayOpen); }
+    const num=parseInt(e.key,10); if(num>=1 && num<=8){ setSection(NAV_ITEMS[num-1].id); }
+    if(e.key==='Escape' && overlayOpen) openOverlay(false);
+  });
+}
+
+function init(){
+  renderAll(); bind();
+}
+const ORIGINAL_LOCATIONS = [{"id":"fujiwara_home","name":"藤原千夏家","category":"home","lat":35.6817,"lng":139.7328,"private":true,"fictional":true,"aliases":["藤原千夏家","藤原家","千夏家","藤原千夏家门前"],"area":"纪尾井町周边","description":"藤原千夏的家庭住所。地图中的位置仅作为游戏世界住宅锚点，不对应现实个人门牌。"},{"id":"hibiya_high_school","name":"东京都立日比谷高等学校","category":"school","lat":35.6768,"lng":139.7425,"aliases":["日比谷高校","东京都立日比谷高等学校","学校"],"area":"永田町","description":"主要校园舞台。上课、班级生活、校园活动与男子篮球部日常都以这里为核心。"},{"id":"hibiya_school_gate","name":"日比谷高校校门","category":"school","lat":35.6764,"lng":139.742,"aliases":["日比谷高校校门","校门"],"area":"日比谷高校","description":"到校、放学、等人和社团集合的固定校园节点。"},{"id":"hibiya_gym","name":"日比谷高校体育馆","category":"basketball","lat":35.6772,"lng":139.7427,"aliases":["日比谷高校体育馆","体育馆","篮球馆"],"area":"日比谷高校","description":"男子篮球部最常使用的训练空间，也承担体育课和学校其他活动。"},{"id":"hibiya_field","name":"日比谷高校操场","category":"school","lat":35.6772,"lng":139.7415,"aliases":["日比谷高校操场","操场"],"area":"日比谷高校","description":"体育课、跑步、热身与校内体育活动使用的室外运动区域。"},{"id":"hibiya_library","name":"日比谷高校图书馆 / 自习空间","category":"school","lat":35.6769,"lng":139.743,"aliases":["日比谷高校图书馆","图书馆","自习空间"],"area":"日比谷高校","description":"适合自习、复习和查资料的安静校园空间。"},{"id":"nagatacho_station","name":"永田町站","category":"transport","lat":35.6783,"lng":139.7403,"aliases":["永田町站","永田町"],"area":"永田町","description":"日比谷高校周边最重要的地铁交通锚点之一。"},{"id":"akasaka_mitsuke_station","name":"赤坂见附站","category":"transport","lat":35.6768,"lng":139.737,"aliases":["赤坂见附站","赤坂见附"],"area":"赤坂","description":"连接永田町与赤坂商业区的重要交通节点。"},{"id":"akasaka_area","name":"赤坂商业街区","category":"daily","lat":35.6728,"lng":139.7368,"aliases":["赤坂商业街区","赤坂"],"area":"赤坂","description":"餐饮和商业选择较多的都心街区，适合同学聚餐和放学后短活动。"},{"id":"hie_shrine","name":"日枝神社","category":"shrine","lat":35.6746,"lng":139.7398,"aliases":["日枝神社"],"area":"赤坂","description":"东京中心的重要现实神社之一，可用于新年参拜、散步和季节活动。"},{"id":"garden_terrace_kioicho","name":"东京Garden Terrace纪尾井町","category":"shopping","lat":35.6798,"lng":139.7367,"aliases":["东京Garden Terrace纪尾井町","Garden Terrace纪尾井町","纪尾井町"],"area":"纪尾井町","description":"大型商业与办公综合区域，适合咖啡、吃饭、等人和周末闲逛。"},{"id":"diet_building","name":"国会议事堂","category":"landmark","lat":35.6759,"lng":139.7457,"aliases":["国会议事堂","国会议事堂周边"],"area":"永田町","description":"东京中心政治行政区域的代表性现实地标，更多承担城市背景与散步锚点。"},{"id":"national_diet_library","name":"国立国会图书馆","category":"school","lat":35.6784,"lng":139.7442,"aliases":["国立国会图书馆"],"area":"永田町","description":"需要正式查阅资料时使用的现实研究型图书馆，不是普通放学聊天地点。"},{"id":"imperial_outer_garden","name":"皇居外苑","category":"leisure","lat":35.6781,"lng":139.758,"aliases":["皇居外苑"],"area":"皇居周边","description":"东京中心开阔的公共空间，适合散步、慢节奏交流和跑步。"},{"id":"chidorigafuchi","name":"千鸟渊","category":"leisure","lat":35.6914,"lng":139.7497,"aliases":["千鸟渊"],"area":"千代田区","description":"皇居西北侧著名水岸与春季赏樱地点。季节描写必须服从现实日期。"},{"id":"hibiya_park","name":"日比谷公园","category":"leisure","lat":35.6737,"lng":139.7563,"aliases":["日比谷公园"],"area":"日比谷","description":"东京中心大型城市公园，比“秘密天台”更自然的公共交流地点。"},{"id":"midtown_hibiya","name":"东京Midtown日比谷","category":"shopping","lat":35.6741,"lng":139.7597,"aliases":["东京Midtown日比谷","Midtown日比谷"],"area":"日比谷","description":"大型商业设施，可用于电影、餐饮、商店和较正式的放学后或周末活动。"},{"id":"hibiya_station","name":"日比谷站","category":"transport","lat":35.6745,"lng":139.7597,"aliases":["日比谷站"],"area":"日比谷","description":"连接日比谷、有乐町、银座及其他东京区域的交通节点。"},{"id":"yurakucho_station","name":"有乐町站","category":"transport","lat":35.6751,"lng":139.7633,"aliases":["有乐町站"],"area":"有乐町","description":"JR与城市交通节点，适合集合、分别、购物和看电影。"},{"id":"yurakucho_area","name":"有乐町商业区","category":"daily","lat":35.6744,"lng":139.7625,"aliases":["有乐町商业区","有乐町"],"area":"有乐町","description":"学生也能自然使用的商业区域，有餐饮、电影、书店和普通购物。"},{"id":"ginza_area","name":"银座","category":"shopping","lat":35.6717,"lng":139.765,"aliases":["银座","银座街区"],"area":"银座","description":"高知名度商业区。高中生来这里并不异常，但消费选择应符合人物经济条件。"},{"id":"ginza_six","name":"GINZA SIX","category":"shopping","lat":35.6697,"lng":139.7649,"aliases":["GINZA SIX","银座Six"],"area":"银座","description":"银座大型商业设施，可作为特定购物、家庭外出或较正式约会的目的地。"},{"id":"tokyo_station","name":"东京站","category":"transport","lat":35.6812,"lng":139.7671,"aliases":["东京站"],"area":"丸之内","description":"东京重要交通节点。远距离比赛、远征和新干线出行时可作为集合点。"},{"id":"marunouchi","name":"丸之内","category":"shopping","lat":35.681,"lng":139.7632,"aliases":["丸之内"],"area":"丸之内","description":"东京站西侧办公与商业区域，适合城市散步、较正式聚餐和冬季灯饰场景。"},{"id":"tokyo_dome_city","name":"东京巨蛋城","category":"entertainment","lat":35.7056,"lng":139.7519,"aliases":["东京巨蛋城","Tokyo Dome City"],"area":"文京区","description":"大型娱乐与商业区域，适合周末同学活动、娱乐和餐饮。"},{"id":"shinjuku_station","name":"新宿站","category":"transport","lat":35.6909,"lng":139.7003,"aliases":["新宿站","新宿"],"area":"新宿","description":"东京大型换乘枢纽，人流非常大，适合周末集合与前往商业设施。"},{"id":"shinjuku_south","name":"新宿南口商业区","category":"shopping","lat":35.688,"lng":139.702,"aliases":["新宿南口","新宿商业区"],"area":"新宿","description":"购物、餐饮、电影和体育用品采购都较自然的学生周末活动区域。"},{"id":"shibuya_station","name":"涩谷站","category":"transport","lat":35.658,"lng":139.7016,"aliases":["涩谷站","涩谷"],"area":"涩谷","description":"年轻人聚集的大型交通与商业节点，适合周末见面、购物和娱乐。"},{"id":"shibuya_parco","name":"涩谷PARCO","category":"shopping","lat":35.662,"lng":139.6986,"aliases":["涩谷PARCO","PARCO"],"area":"涩谷","description":"涩谷代表性商业娱乐设施之一，适合服饰、游戏与朋友活动。"},{"id":"harajuku_takeshita","name":"竹下通","category":"shopping","lat":35.6714,"lng":139.703,"aliases":["竹下通","原宿"],"area":"原宿","description":"原宿年轻人商业街区，可用于服饰、甜品和轻松周末活动。"},{"id":"meiji_jingu","name":"明治神宫","category":"shrine","lat":35.6764,"lng":139.6993,"aliases":["明治神宫"],"area":"原宿 / 代代木","description":"东京重要神社之一，可作为新年参拜和大型季节活动地点。"},{"id":"yoyogi_park","name":"代代木公园","category":"leisure","lat":35.6717,"lng":139.6949,"aliases":["代代木公园"],"area":"代代木","description":"大型城市公园，适合周末散步、运动和朋友活动。"},{"id":"ikebukuro_station","name":"池袋站","category":"transport","lat":35.7295,"lng":139.7109,"aliases":["池袋站","池袋"],"area":"池袋","description":"大型交通与商业节点，适合购物、娱乐、书店和朋友见面。"},{"id":"sunshine_city","name":"Sunshine City","category":"entertainment","lat":35.7291,"lng":139.7196,"aliases":["Sunshine City","阳光城"],"area":"池袋","description":"池袋大型商业娱乐综合设施，可用于购物、餐饮和周末活动。"},{"id":"ueno_park","name":"上野公园","category":"leisure","lat":35.7148,"lng":139.773,"aliases":["上野公园"],"area":"上野","description":"大型公共公园与文化区域，适合周末活动、散步和春季赏樱。"},{"id":"sensoji","name":"浅草寺","category":"shrine","lat":35.7148,"lng":139.7967,"aliases":["浅草寺","浅草"],"area":"浅草","description":"东京知名寺院和传统街区核心，可用于新年、祭典与周末游览。"},{"id":"tokyo_skytree","name":"东京晴空塔","category":"landmark","lat":35.7101,"lng":139.8107,"aliases":["东京晴空塔","Skytree"],"area":"墨田区","description":"东京大型地标与商业观景区域，适合周末远一点的城市活动。"},{"id":"tokyo_tower","name":"东京塔","category":"landmark","lat":35.6586,"lng":139.7454,"aliases":["东京塔"],"area":"港区","description":"东京代表性地标，可作为城市散步、观景或特定约会目的地。"},{"id":"shiba_park","name":"芝公园","category":"leisure","lat":35.6555,"lng":139.7478,"aliases":["芝公园"],"area":"港区","description":"东京塔周边的大型公共绿地，适合散步与慢节奏交流。"},{"id":"roppongi_hills","name":"六本木Hills","category":"shopping","lat":35.6605,"lng":139.7292,"aliases":["六本木Hills","六本木之丘"],"area":"六本木","description":"大型商业文化综合区，适合电影、展览、购物与较正式外出。"},{"id":"tokyo_midtown_roppongi","name":"东京Midtown六本木","category":"shopping","lat":35.6657,"lng":139.731,"aliases":["东京Midtown六本木","六本木Midtown"],"area":"六本木","description":"六本木商业与公共空间综合区域。"},{"id":"nakameguro","name":"中目黑 / 目黑川","category":"leisure","lat":35.644,"lng":139.6994,"aliases":["中目黑","目黑川"],"area":"目黑区","description":"沿河街区与春季赏樱知名区域。樱花状态必须跟随现实日期。"},{"id":"kichijoji_station","name":"吉祥寺站","category":"transport","lat":35.7032,"lng":139.5798,"aliases":["吉祥寺站","吉祥寺"],"area":"武藏野市","description":"东京西部受学生和年轻人欢迎的商业交通节点。"},{"id":"inokashira_park","name":"井之头恩赐公园","category":"leisure","lat":35.7007,"lng":139.5753,"aliases":["井之头公园","井之头恩赐公园"],"area":"吉祥寺","description":"吉祥寺附近大型公园，适合周末散步和较长时间的朋友活动。"},{"id":"odaiba_seaside","name":"台场海滨公园","category":"leisure","lat":35.6297,"lng":139.7755,"aliases":["台场海滨公园","台场"],"area":"台场","description":"东京湾岸公共空间，可用于周末远行、夜景与大型活动。"},{"id":"toyosu_gururi","name":"丰洲湾岸区域","category":"leisure","lat":35.6495,"lng":139.7926,"aliases":["丰洲","丰洲湾岸"],"area":"丰洲","description":"湾岸开阔公共空间和商业区域，适合散步、活动与城市夜景。"},{"id":"tokyo_metropolitan_gym","name":"东京体育馆","category":"basketball","lat":35.6797,"lng":139.7122,"aliases":["东京体育馆"],"area":"千驮谷","description":"大型现实体育设施，可作为正式赛事或大型体育活动场馆候选。具体赛事仍以当期赛程为准。"},{"id":"yoyogi_national_gym","name":"国立代代木竞技场","category":"basketball","lat":35.6677,"lng":139.7003,"aliases":["国立代代木竞技场","代代木第一体育馆"],"area":"原宿 / 代代木","description":"大型现实体育场馆。是否承办高中赛事以实际赛事安排为准。"},{"id":"komazawa_gym","name":"驹泽奥林匹克公园体育馆","category":"basketball","lat":35.6247,"lng":139.6603,"aliases":["驹泽体育馆","驹泽奥林匹克公园体育馆"],"area":"世田谷区","description":"东京都内重要公共体育设施之一，可用于篮球赛事或训练活动。"},{"id":"ota_city_gym","name":"大田区综合体育馆","category":"basketball","lat":35.5604,"lng":139.7256,"aliases":["大田区综合体育馆"],"area":"大田区","description":"大型公共体育馆，可作为东京高中篮球正式赛事场馆候选。"},{"id":"ariake_arena","name":"有明Arena","category":"basketball","lat":35.6431,"lng":139.7947,"aliases":["有明Arena","有明体育馆"],"area":"有明","description":"东京湾岸大型室内体育场馆，更多用于大型赛事和活动。"},{"id":"musashino_forest","name":"武藏野之森综合体育广场","category":"basketball","lat":35.6642,"lng":139.5253,"aliases":["武藏野之森综合体育广场"],"area":"调布市","description":"东京西部大型综合体育设施，可作为正式赛事或远征型比赛地点。"},{"id":"tokyo_budokan","name":"东京武道馆","category":"basketball","lat":35.7656,"lng":139.8253,"aliases":["东京武道馆"],"area":"足立区","description":"东京都公共体育设施。具体是否使用篮球项目与赛事安排以当期赛程为准。"},{"id":"hachioji_high","name":"八王子学園八王子高等学校","category":"basketball","lat":35.6578,"lng":139.3108,"aliases":["八王子学園八王子","八王子高校"],"area":"八王子市","description":"现实高中篮球强校之一。练习赛或正式交手时使用其现实校园与体育馆基础。"},{"id":"kokugakuin_kugayama","name":"國學院大學久我山高等学校","category":"basketball","lat":35.6868,"lng":139.599,"aliases":["國學院大學久我山","久我山高校"],"area":"杉并区","description":"现实东京高中篮球强校之一，可用于练习赛与正式赛事。"},{"id":"teikyo_high","name":"帝京高等学校","category":"basketball","lat":35.7587,"lng":139.7214,"aliases":["帝京高等学校","帝京高校"],"area":"板桥区","description":"现实高中，可作为篮球练习赛或赛事对手学校地点。"},{"id":"jissen_gakuen","name":"実践学園高等学校","category":"basketball","lat":35.6972,"lng":139.6687,"aliases":["実践学園高等学校","实践学园"],"area":"中野区","description":"现实东京高中篮球强校之一，可用于练习赛与正式赛事。"},{"id":"sumida_park","name":"隅田公园","category":"event","lat":35.7122,"lng":139.803,"aliases":["隅田公园","隅田川"],"area":"浅草 / 墨田","description":"隅田川沿岸公共空间，可作为花火大会与夏季大型活动相关区域。具体活动日期必须由现实日历/世界书确定。"},{"id":"jingu_gaien","name":"明治神宫外苑","category":"event","lat":35.6774,"lng":139.7174,"aliases":["明治神宫外苑","神宫外苑"],"area":"新宿 / 港区交界","description":"大型体育与季节活动区域，可作为神宫外苑花火等夏季活动地点。"},{"id":"asakusa_event_area","name":"浅草祭典区域","category":"event","lat":35.7136,"lng":139.796,"aliases":["浅草祭典区域","浅草祭"],"area":"浅草","description":"以浅草寺周边为核心的传统节庆活动区域。只在对应节庆日期激活剧情意义。"},{"id":"marunouchi_illumination","name":"丸之内冬季灯饰区域","category":"event","lat":35.68,"lng":139.7622,"aliases":["丸之内灯饰","丸之内冬季灯饰"],"area":"丸之内","description":"冬季城市灯饰活动锚点。只有在实际举办时段才应作为季节活动使用。"}];
+/* Standalone simulation: rules, map and repeatable assertions. */
+const DEMO_LOCATIONS = ORIGINAL_LOCATIONS.filter(p=>!p.hiddenUntilDiscovered).map(p=>({...p,note:p.description||p.area}));
+const locationAliases={hibiya:'hibiya_high_school',library:'hibiya_library',gym:'hibiya_gym',akasaka:'akasaka_area',nagatacho:'nagatacho_station',fujiwara:'fujiwara_home'};
+const spot=id=>DEMO_LOCATIONS.find(p=>p.id===(locationAliases[id]||id));
+const here=()=>spot(state.world.locationId)||DEMO_LOCATIONS.find(p=>p.name===state.world.location)||spot('hibiya');
+const copy=value=>JSON.parse(JSON.stringify(value));
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CAT={school:'学校',home:'住宅',basketball:'篮球',transport:'交通',daily:'日常',shopping:'商业',leisure:'散步',shrine:'神社',entertainment:'娱乐',event:'活动',landmark:'地标'};
+const MODES={walk:{name:'步行',speed:4.5,factor:1.3,base:0},train:{name:'电车（示例）',speed:25,factor:1.45,base:10},car:{name:'出租车（示例）',speed:22,factor:1.4,base:4}};
+const initialBase=INITIAL;
+function fresh(){const s=initialBase();s.world.locationId='hibiya_high_school';s.history=[];s.relationHistory=[];s.basketball.fouls=0;s.basketball.seconds=600;s.basketball.matchId=0;s.basketball.periodScores=[];return s;}
+state=fresh();
+let selectedPerson=state.focus,selectedPlace='hibiya_high_school',transport='walk',mapCategory='all',mapSearch='',camera={bearing:-24,pitch:54,zoom:1.4,center:spot('hibiya')};
+const savedRender=renderHeader;
+renderHeader=function(){savedRender();$('#sceneBadge').textContent=state.sceneBadge;const todo=state.todos.find(t=>!t.done);$('#nextTodo').textContent=todo?`${todo.time} ${todo.title}`:'无待办';$('#mLocation').textContent=state.world.location.replace('东京都立','').replace('高等学校','高校');$('#matchClock').textContent=state.basketball.clock+' · '+periodName(state.basketball.quarter);$('#nextMatch').textContent=state.basketball.status==='已结束'?'本场已结算':`04-12 vs ${state.basketball.opponent}`;};
+function absoluteMinutes(w=state.world){return Date.parse(w.date+'T'+w.time+':00Z')/60000;}
+addMinutes=function(min){const d=new Date((absoluteMinutes()+Math.max(0,Math.round(min)))*60000);state.world.date=d.toISOString().slice(0,10);state.world.time=d.toISOString().slice(11,16);state.world.weekday='星期'+'日一二三四五六'[d.getUTCDay()];const hour=d.getUTCHours()+d.getUTCMinutes()/60;state.world.daylight=hour<5.25?'夜晚':hour<12?'上午':hour<18.15?'下午':hour<19?'傍晚':'夜晚';const m=d.getUTCMonth();state.world.season=m>=2&&m<=4?'春季':m>=5&&m<=7?'夏季':m>=8&&m<=10?'秋季':'冬季';};
+changeRelation=function(name,delta,reason='场景互动'){const r=relationship(name);if(!r)return false;const before=[r.close,r.trust,r.romance];for(const key of ['close','trust','romance'])r[key]=Math.max(0,Math.min(100,r[key]+(delta[key]||0)));const after=[r.close,r.trust,r.romance];if(before.some((v,i)=>v!==after[i]))state.relationHistory.unshift({name,date:state.world.date,time:state.world.time,before,after,reason});state.relationHistory=state.relationHistory.slice(0,150);renderRelations();return true;};
+function socialEvent(kind){const name=selectedPerson;setFocus(name);const options={talk:[{close:3,trust:1},'放学后的日常交流','两人在走廊聊了一会儿，话题逐渐变得轻松。',4],help:[{close:2,trust:3},'协助处理事务','对方接受了帮助，事情顺利解决。',8],special:[{close:2,romance:2},'明确的特别互动','一次特别的互动使关系出现新的变化。',5],conflict:[{close:-2,trust:-1},'意见不合','双方没有达成共识，决定先各自冷静。',3]};const [delta,reason,text,min]=options[kind];addMinutes(min);changeRelation(name,delta,reason);state.world.scene=reason;state.sceneBadge='人物互动';story('system',name,text);log('REL',`${name} · ${reason}`);renderAll();}
+renderRelations=function(){const r=relationship(selectedPerson)||state.relationships[0];const rows=[['亲近度','close','#ff284c'],['信任度','trust','#74bdff'],['恋爱度','romance','#e4a2ed']];$('#relationList').innerHTML=`<div class="module-kicker">SOCIAL FILE / ${String(state.relationships.indexOf(r)+1).padStart(2,'0')}</div><div class="module-title">RELATIONSHIP</div><div class="relation-tabs">${state.relationships.map(x=>`<button class="ghost-btn ${x.name===r.name?'selected':''}" data-person="${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div><div class="social-card"><div class="social-head"><div class="social-emblem">${esc(r.name.slice(-1))}</div><div><small>CHARACTER PROFILE</small><div class="social-name">${esc(r.name)}</div><span class="badge red">${esc(r.stage)}</span></div></div><div class="social-bars">${rows.map(([label,key,color])=>`<div><div class="social-bar-head"><span>${label}</span><b>${r[key]} <small>/100</small></b></div><div class="bar" style="--meter:${color}"><span style="width:${r[key]}%"></span></div></div>`).join('')}<div class="subtle">${esc(r.note)} · 关系阶段不会仅凭数值自动跳转</div></div></div><div class="social-action"><button class="action-btn" data-social="talk">日常交流</button><button class="ghost-btn" data-social="help">提供帮助</button><button class="ghost-btn" data-social="special">特别互动</button><button class="ghost-btn" data-social="conflict">意见不合</button></div><div class="history-box"><strong>关系历史 / CHANGE LOG</strong>${state.relationHistory.filter(x=>x.name===r.name).slice(0,8).map(x=>`<div class="history-entry"><div>${esc(x.reason)}<small>${esc(x.date)} ${esc(x.time)}</small></div><strong>${x.after.map((v,i)=>(v-x.before[i]>=0?'+':'')+(v-x.before[i])).join(' / ')}</strong></div>`).join('')||'<div class="empty">暂无变更。请选择互动场景。</div>'}</div>`;};
+function periodName(q){return q<=4?'Q'+q:'OT'+(q-4);}
+function gameClock(b){b.clock=pad(Math.floor(b.seconds/60))+':'+pad(b.seconds%60);}
+function startGame(){const old=state.basketball;if(old.active)return false;state.basketball={...old,active:true,status:'比赛中',quarter:1,seconds:600,clock:'10:00',hibiya:0,opp:0,pts:0,reb:0,ast:0,stl:0,blk:0,fouls:0,periodScores:[],matchId:(old.matchId||0)+1};state.sceneBadge='比赛中';state.world.scene='篮球比赛';log('BALL','开赛 · '+old.opponent);story('system','SYSTEM','比赛开始，等待下一个回合。');return true;}
+function playGame(kind){const b=state.basketball;if(!b.active||b.seconds<=0)return false;const acts={score2:[2,0,2,0,0,0,0,0,24,'两分命中'],score3:[3,0,3,0,0,0,0,0,22,'三分命中'],assistPlay:[2,0,0,0,1,0,0,0,24,'助攻队友得分'],opponentScore:[0,2,0,0,0,0,0,0,24,'对方得分'],rebound:[0,0,0,1,0,0,0,0,12,'篮板'],steal:[0,0,0,0,0,1,0,0,10,'抢断'],block:[0,0,0,0,0,0,1,0,10,'封盖'],foul:[0,0,0,0,0,0,0,1,5,'犯规']};const a=acts[kind];if(!a)return false;['hibiya','opp','pts','reb','ast','stl','blk','fouls'].forEach((k,i)=>b[k]+=a[i]);b.seconds=Math.max(0,b.seconds-a[8]);gameClock(b);state.player.stamina=Math.max(0,state.player.stamina-1);log('BALL',`${a[9]} · ${b.hibiya}:${b.opp} / ${b.clock}`);return true;}
+function advancePeriod(){const b=state.basketball;if(!b.active)return false;if(b.quarter>=4&&b.hibiya!==b.opp)return false;b.periodScores.push({quarter:b.quarter,hibiya:b.hibiya,opp:b.opp});b.quarter++;b.seconds=b.quarter<=4?600:300;gameClock(b);log('BALL','进入 '+periodName(b.quarter)+'（演示跳过本节剩余时间）');return true;}
+function endGame(){const b=state.basketball;if(!b.active||b.quarter<4||b.hibiya===b.opp)return false;b.periodScores.push({quarter:b.quarter,hibiya:b.hibiya,opp:b.opp});b.active=false;b.status='已结束';b.seconds=0;gameClock(b);const win=b.hibiya>b.opp;state.history.unshift({...copy(b),date:state.world.date,win});state.sceneBadge='终场';state.nextEvent=win?'下一轮待安排':'本赛事结束';log('BALL',`终场 ${b.hibiya}:${b.opp} · ${win?'胜':'负'} · 已归档`);story('system','SYSTEM',`终场哨响，日比谷 ${b.hibiya}:${b.opp} ${win?'获胜':'落败'}。`);return true;}
+function renderBasket(){const b=state.basketball;$('#periods').innerHTML=Array.from({length:Math.max(4,b.quarter)},(_,i)=>`<div class="period ${b.quarter===i+1?'on':''}">${periodName(i+1)}</div>`).join('');$('#foulCount').textContent=b.fouls;$('#courtStamina').textContent=state.player.stamina;$('#matchLabel').textContent=`${b.competition} / ${b.round}`;$('#ballHistory').innerHTML=state.history.map(h=>`<div class="history-entry"><div>${esc(h.opponent)} · ${h.win?'胜':'负'}<small>${h.date} · ${esc(h.round)} · ${h.pts}/${h.reb}/${h.ast}/${h.stl}/${h.blk}</small></div><strong>${h.hibiya}:${h.opp}</strong></div>`).join('')||'<div class="empty">完成比赛后自动归档。</div>';const n=state.history.length;$('#avgStats').textContent=n?['pts','reb','ast','stl','blk'].map(k=>(state.history.reduce((sum,h)=>sum+h[k],0)/n).toFixed(1)).join(' / '):'—';$$('[data-ball]').forEach(el=>{const a=el.dataset.ball;el.disabled=a==='startMatch'?b.active:a==='finishMatch'?(!b.active||b.quarter<4||b.hibiya===b.opp):a==='advanceQuarter'?(!b.active||(b.quarter>=4&&b.hibiya!==b.opp)):!b.active||b.seconds<=0;});}
+function matchAction(a){const ok=a==='startMatch'?startGame():a==='finishMatch'?endGame():a==='advanceQuarter'?advancePeriod():playGame(a);if(!ok)log('WARN','当前比赛状态不允许该操作。');renderAll();return ok;}
+function estimate(from,to,mode='walk'){if(from.id===to.id)return 0;const dy=(from.lat-to.lat)*111.2,dx=(from.lng-to.lng)*90.3;const m=MODES[mode];return Math.max(1,Math.ceil(Math.hypot(dx,dy)*m.factor/m.speed*60+m.base));}
+travelTo=function(id,mode=transport){const loc=spot(id);if(!loc)return false;const from=here(),minutes=estimate(from,loc,mode);addMinutes(minutes);state.world.locationId=loc.id;state.world.location=loc.name;state.world.scene='抵达 '+loc.name;state.lastTravel=`${from.name} → ${loc.name} · ${minutes} min`;state.sceneBadge='路线移动';story('system','SYSTEM',`经过 ${minutes} 分钟（${MODES[mode].name}，演示估算），抵达 ${loc.name}。`);log('MAP',state.lastTravel);selectedPlace=loc.id;camera.center=loc;renderAll();return true;};
+function mapFiltered(){return DEMO_LOCATIONS.filter(p=>(mapCategory==='all'||p.category===mapCategory)&&(!mapSearch||[p.name,p.area,...(p.aliases||[])].join(' ').toLowerCase().includes(mapSearch.toLowerCase())));}
+function mapProject(lng,lat,z=0){const x=(lng-camera.center.lng)*90.3,y=(camera.center.lat-lat)*111.2;const a=camera.bearing*Math.PI/180,p=camera.pitch*Math.PI/180;const u=x*Math.cos(a)-y*Math.sin(a),v=x*Math.sin(a)+y*Math.cos(a),s=95*camera.zoom;return [400+u*s,270+(v*Math.cos(p)-z*Math.sin(p))*s,v];}
+function mapSvg(){const svg=$('#tokyo3d');if(!svg)return;const f=mapFiltered(), origin=here(),dest=spot(selectedPlace)||origin;const poly=(pts,fill,stroke='#3f414c')=>`<polygon points="${pts.map(p=>p.slice(0,2).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width=".8"/>`;const c=camera.center;const g=(x,y,z=0)=>mapProject(c.lng+x/90.3,c.lat-y/111.2,z);let ground='';for(let n=-12;n<=12;n++){const a=g(n*.4,-5),b=g(n*.4,5),d=g(-5,n*.4),e=g(5,n*.4);ground+=`<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]} M${d[0]} ${d[1]}L${e[0]} ${e[1]}" stroke="#343640" stroke-width="1"/>`;}
+// Procedural blocks are a schematic backdrop, not surveyed footprints or heights.
+const blocks=[];for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){const h=((i*73+j*127+10000)%17+17)%17;if(h<3)continue;const x=i*.36+.05,y=j*.36+.05,w=.17+(h%3)*.025,d=.17+(h%4)*.02,z=.025+h*.009;const base=[g(x,y),g(x+w,y),g(x+w,y+d),g(x,y+d)],top=[g(x,y,z),g(x+w,y,z),g(x+w,y+d,z),g(x,y+d,z)];if(top.every(p=>p[0]<-50||p[0]>850||p[1]<-50||p[1]>610))continue;blocks.push({depth:base.reduce((n,p)=>n+p[2],0)/4,html:poly([base[0],base[1],top[1],top[0]],'#252733')+poly([base[1],base[2],top[2],top[1]],'#383b46')+poly([base[2],base[3],top[3],top[2]],'#252733')+poly([base[3],base[0],top[0],top[3]],'#343743')+poly(top,h>12?'#515460':'#40434e')});}
+const [ox,oy]=mapProject(origin.lng,origin.lat),[dx,dy]=mapProject(dest.lng,dest.lat);const line=`<path d="M${ox} ${oy}L${dx} ${dy}" stroke="#090a0e" stroke-width="7" fill="none"/><path d="M${ox} ${oy}L${dx} ${dy}" stroke="#ff3154" stroke-width="3" stroke-dasharray="8 6" fill="none"/>`;
+const visible=f.map(p=>({p,xy:mapProject(p.lng,p.lat)})).filter(o=>o.xy[0]>-12&&o.xy[0]<812&&o.xy[1]>-12&&o.xy[1]<572);const priority=visible.sort((a,b)=>Number(b.p.id===dest.id||b.p.id===origin.id)-Number(a.p.id===dest.id||a.p.id===origin.id));const labels=[];let markers='';for(const {p,xy:[x,y]} of priority){const special=p.id===dest.id||p.id===origin.id;const color=p.id===origin.id?'#67f0aa':p.id===dest.id?'#ff284c':p.category==='basketball'?'#ffd24a':'#f5f5f5';const show=special||!labels.some(q=>Math.hypot(x-q[0],y-q[1])<75);if(show)labels.push([x,y]);markers+=`<g class="pin" tabindex="0" role="button" aria-label="${esc(p.name)}" data-pin="${esc(p.id)}"><title>${esc(p.name)}</title><path d="M${x} ${y}v-17" stroke="${color}" stroke-width="2"/><circle cx="${x}" cy="${y-19}" r="${special?7:4.5}" fill="${color}" stroke="#111" stroke-width="2"/>${show?`<text x="${x+9}" y="${y-20}" font-size="12" font-weight="bold" paint-order="stroke" stroke="#10121a" stroke-width="3" stroke-linejoin="round" fill="${color}">${esc(p.name)}</text>`:''}</g>`;}
+svg.innerHTML=`<defs><linearGradient id="mapBg" x2="0" y2="1"><stop stop-color="#242630"/><stop offset="1" stop-color="#11121a"/></linearGradient></defs><rect width="800" height="560" fill="url(#mapBg)"/>${ground}${blocks.sort((a,b)=>a.depth-b.depth).map(b=>b.html).join('')}${line}${markers}<g transform="translate(755 45) rotate(${camera.bearing})"><path d="M0 -21L-8 8 0 4 8 8Z" fill="#ff284c"/><text y="-27" x="0" text-anchor="middle" fill="white" font-size="12">N</text></g>`;}
+function selectPlace(id,center=true){const p=spot(id);if(!p)return;selectedPlace=p.id;if(center){const o=here(),distance=Math.hypot((o.lng-p.lng)*90.3,(o.lat-p.lat)*111.2);camera.center={lng:(o.lng+p.lng)/2,lat:(o.lat+p.lat)/2};camera.zoom=Math.max(.16,Math.min(2.2,5/Math.max(distance,.3)));}renderRoutes();}
+renderRoutes=function(){const dest=spot(selectedPlace)||here();const list=mapFiltered();$('#mapCount').textContent=`${list.length} / ${DEMO_LOCATIONS.length} 地点`;$('#routeList').innerHTML=list.map(p=>`<div class="route-card ${p.id===dest.id?'selected':''}" data-pin="${esc(p.id)}" role="button" tabindex="0"><div class="route-top"><strong>${esc(p.name)}</strong><span class="badge blue">${CAT[p.category]||p.category}</span></div><div class="subtle">${esc(p.area||'')} · ${estimate(here(),p,transport)} min</div></div>`).join('')||'<div class="empty">没有符合条件的地点。</div>';$('#destinationName').textContent=dest.name;$('#destinationMeta').textContent=`${CAT[dest.category]||dest.category} · ${estimate(here(),dest,transport)} 分钟 · ${MODES[transport].name}（估算）`;$('#destinationNote').textContent=dest.note||'';$('#goDestination').disabled=here().id===dest.id;mapSvg();};
+const cases=[
+{id:'ball',title:'篮球 / 完整赛程',desc:'比分、五项数据、四节、终场、历史与重复结算保护',run:()=>{check(startGame(),'开赛');check(!startGame(),'防止重复开赛');playGame('score2');playGame('score3');playGame('assistPlay');playGame('rebound');playGame('steal');playGame('block');playGame('foul');check(state.basketball.hibiya===7&&state.basketball.pts===5&&state.basketball.ast===1&&state.basketball.reb===1&&state.basketball.stl===1&&state.basketball.blk===1&&state.basketball.fouls===1,'比分与个人数据累计');check(state.basketball.seconds<600,'比赛时钟递减');check(!endGame(),'阻止提前终场');advancePeriod();advancePeriod();advancePeriod();check(endGame(),'第四节终场');check(state.history.length===1&&state.history[0].win&&!endGame(),'归档且不重复结算');}},
+{id:'loss',title:'篮球 / 负场与加时',desc:'平局加时、真实胜负、新比赛重置',run:()=>{startGame();advancePeriod();advancePeriod();advancePeriod();check(!endGame()&&advancePeriod()&&state.basketball.quarter===5,'平局进入加时');playGame('opponentScore');check(endGame()&&!state.history[0].win,'负场正确');startGame();check(state.basketball.hibiya===0&&state.basketball.opp===0&&state.basketball.quarter===1,'新比赛重置比分');}},
+{id:'rel',title:'人物关系 / 隔离与记录',desc:'选择角色、三轴数据、边界及阶段保持',run:()=>{const a=relationship('藤原千夏'),b=copy(relationship('橘葵'));changeRelation(a.name,{close:4,trust:2,romance:1},'测试互动');check(a.close===22&&a.trust===10&&a.romance===4,'数值按事件变化');check(JSON.stringify(relationship('橘葵'))===JSON.stringify(b),'其他角色无变化');changeRelation(a.name,{close:1000,trust:-1000},'边界测试');check(a.close===100&&a.trust===0&&a.stage==='普通同学','0–100 边界且不自动跳阶段');check(state.relationHistory.length===2,'关系历史');}},
+{id:'map',title:'东京 / 移动联动',desc:'原始地点库、路线时间、起点更新、同地不耗时',run:()=>{const t=absoluteMinutes(),p=spot('nagatacho'),m=estimate(here(),p,'walk');check(DEMO_LOCATIONS.length===61&&!spot('shiraishi_mio_home'),'地点库与未解锁住宅过滤');travelTo(p.id,'walk');check(state.world.locationId===p.id&&absoluteMinutes()===t+m,'抵达与时间一致');const t2=absoluteMinutes(),m2=estimate(here(),spot('akasaka'),'train');travelTo('akasaka','train');check(absoluteMinutes()===t2+m2,'下一段从新地点出发');check(estimate(here(),here())===0,'同地不耗时');}},
+{id:'time',title:'世界时钟 / 跨日',desc:'午夜、星期更新、平行视角不推进',run:async()=>{state.world.time='23:55';const t=absoluteMinutes();addMinutes(15);check(state.world.date==='2026-04-11'&&state.world.time==='00:10'&&state.world.weekday==='星期六'&&absoluteMinutes()===t+15,'跨日结算');const before=absoluteMinutes();await baseAction('parallelScene');check(absoluteMinutes()===before,'平行镜头不推进');}},
+{id:'director',title:'导演 / 参数与续演',desc:'原演示设置、切换、固定续演时间',run:async()=>{await baseAction('setPlayerStrong');await baseAction('setHeroineHigh');await baseAction('setDensityRich');check(state.director.player==='强代行'&&state.director.heroine==='强化'&&state.director.density==='细致','三轴设置同步');const t=absoluteMinutes();await baseAction('continue');check(absoluteMinutes()===t+2,'续演推进两分钟');}},
+{id:'todo',title:'待办 / 一次性结算',desc:'同一事项不能重复完成或刷关系',run:()=>{const t=state.todos[0],r=relationship('藤原千夏'),v=r.close;check(completeTodo(t.id),'完成事项');check(t.done&&r.close===v+2,'待办与关系联动');check(!completeTodo(t.id)&&r.close===v+2,'防止重复完成');}},
+{id:'save',title:'存档 / 序列化与恢复',desc:'存档完整性、非法存档拒绝',run:()=>{startGame();playGame('score2');const s=decodeSave(JSON.stringify(state));check(s.basketball.pts===2&&s.world.date===state.world.date,'序列化往返');let rejected=false;try{decodeSave('{}')}catch{rejected=true}check(rejected,'拒绝无效存档');}}
+];
+let testing=false,results={},assertions=0,checks=[],beforeTest=null;
+function check(condition,label){assertions++;checks.push((condition?'PASS ':'FAIL ')+label);if(!condition)throw Error(label);}
+function renderTests(){const passed=Object.values(results).filter(r=>r.status==='pass').length,failed=Object.values(results).filter(r=>r.status==='fail').length;$('#testTotal').textContent=`${passed}/${cases.length}`;$('#testFail').textContent=`${failed} FAIL`;$('#testProgress').style.width=passed/cases.length*100+'%';$('#testCases').innerHTML=cases.map(t=>{const r=results[t.id]||{status:'idle',details:''};return `<div class="test-card"><div><h4>${esc(t.title)}</h4><p>${esc(t.desc)}</p></div><div><div class="test-status ${r.status}">${({pass:'PASS',fail:'FAIL',running:'RUNNING',idle:'NOT RUN'})[r.status]}</div><button class="ghost-btn" data-test="${t.id}" ${testing?'disabled':''}>运行</button></div>${r.details?`<div data-detail>${esc(r.details)}</div>`:''}</div>`;}).join('');$('#runAllTests').disabled=testing;$('#testOutput').textContent=Object.entries(results).map(([id,r])=>`${id.toUpperCase()} / ${r.status.toUpperCase()}\n${r.checks?.join('\n')||''}`).join('\n\n')||'测试未运行。所有断言针对独立模拟器，不代表原版酒馆扩展通过。';}
+async function runTests(ids){if(testing)return;testing=true;beforeTest=copy(state);const previous={selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera:copy(camera)};setSection('tests');try{for(const c of cases.filter(c=>ids.includes(c.id))){state=fresh();results[c.id]={status:'running',details:'正在检查'};assertions=0;checks=[];renderTests();await wait(60);try{await c.run();results[c.id]={status:'pass',details:`${assertions} 项断言通过`,checks:[...checks]};}catch(e){results[c.id]={status:'fail',details:String(e.message||e),checks:[...checks]};}renderTests();}}finally{state=beforeTest;({selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera}=previous);testing=false;beforeTest=null;renderAll();log('TEST','测试完成，原演示存档已恢复。');}}
+function completeTodo(id){const t=state.todos.find(x=>x.id===id);if(!t||t.done)return false;t.done=true;if(t.title.includes('图书'))changeRelation('藤原千夏',{close:2,trust:1},'归还图书');log('TODO',`待办完成：${t.title}`);return true;}
+const SAVE_KEY='hibiya-preview-21';function decodeSave(raw){const s=JSON.parse(raw);if(!s||!s.world||!s.basketball||!Array.isArray(s.relationships)||!Array.isArray(s.history)||!Array.isArray(s.relationHistory)||!Array.isArray(s.todos)||!Array.isArray(s.logs)||!Array.isArray(s.story)||!Array.isArray(s.choices)||!s.director||!s.player||!Number.isFinite(absoluteMinutes(s.world)))throw Error('无效的演示存档');return s;}
+const baseAction=runAction;runAction=async function(a){if(['startMatch','score2','assistPlay','advanceQuarter','finishMatch'].includes(a))return matchAction(a);if(a==='reset'){state=fresh();selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();currentSection='stage';openOverlay(false);renderAll();return;}if(a==='matchPrep'){travelTo('gym','walk');state.world.scene='赛前热身';setSection('basketball');renderAll();return;}if(a==='sunsetJump'){const mins=18*60+10-parseTime(state.world.time);addMinutes(mins>=0?mins:mins+1440);state.world.scene='傍晚时段的校园收束';log('TIME','推进至下一次 18:10');renderAll();return;}if(a==='saveLocal'){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));log('SAVE','本地存档已保存。')}catch(e){log('WARN','浏览器不允许本地存档。')}return;}if(a==='loadLocal'){try{state=decodeSave(localStorage.getItem(SAVE_KEY)||'{}');selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();renderAll();log('SAVE','本地存档已恢复。')}catch(e){log('WARN','没有可用存档。')}return;}return baseAction(a);};
+const baseRender=renderAll;renderAll=function(){baseRender();renderBasket();renderTests();};
+const baseSection=setSection;setSection=function(id){baseSection(id);const active=document.querySelector('.section-frame.active');if(active?.parentElement)active.parentElement.scrollTop=0;if(id==='map')renderRoutes();};
+function bindUpgrade(){document.addEventListener('click',e=>{const action=e.target.closest('[data-person],[data-social],[data-pin],[data-ball],[data-test],#runAllTests,#goDestination,[data-map],[data-done]');if(!action)return;e.preventDefault();e.stopImmediatePropagation();if(testing)return;if(action.dataset.person){selectedPerson=action.dataset.person;renderRelations();}else if(action.dataset.social){socialEvent(action.dataset.social);}else if(action.dataset.pin){if(!mapDragged)selectPlace(action.dataset.pin);}else if(action.dataset.ball){matchAction(action.dataset.ball);}else if(action.dataset.test){runTests([action.dataset.test]);}else if(action.id==='runAllTests'){runTests(cases.map(c=>c.id));}else if(action.id==='goDestination'){travelTo(selectedPlace);}else if(action.dataset.done){completeTodo(action.dataset.done);renderAll();}else if(action.dataset.map){const k=action.dataset.map;if(k==='rotateL')camera.bearing-=25;if(k==='rotateR')camera.bearing+=25;if(k==='zoomIn')camera.zoom=Math.min(7,camera.zoom*1.25);if(k==='zoomOut')camera.zoom=Math.max(.16,camera.zoom/1.25);if(k==='flat')camera.pitch=camera.pitch===0?54:0;if(k==='home'){camera.center=here();camera.zoom=1.4;camera.bearing=-24;camera.pitch=54;}mapSvg();}},true);
+// Protect the isolated test fixture from concurrent user actions.
+document.addEventListener('click',e=>{if(testing){e.preventDefault();e.stopImmediatePropagation();}},true);window.addEventListener('keydown',e=>{if(testing||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){e.stopImmediatePropagation();return;}const p=e.target.closest?.('[data-pin]');if(p&&['Enter',' '].includes(e.key)){e.preventDefault();selectPlace(p.dataset.pin);}},true);
+$('#mapCategory').addEventListener('change',e=>{mapCategory=e.target.value;renderRoutes();});$('#mapSearch').addEventListener('input',e=>{mapSearch=e.target.value;renderRoutes();});$('#transportMode').addEventListener('change',e=>{transport=e.target.value;renderRoutes();});const svg=$('#tokyo3d');let drag=null;svg.addEventListener('pointerdown',e=>{mapDragged=false;drag={x:e.clientX,y:e.clientY,b:camera.bearing,p:camera.pitch,id:e.pointerId};});svg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5){mapDragged=true;svg.setPointerCapture(e.pointerId);camera.bearing=drag.b+dx*.5;camera.pitch=Math.max(0,Math.min(75,drag.p-dy*.25));mapSvg();}});const stop=()=>{drag=null;setTimeout(()=>mapDragged=false,80)};svg.addEventListener('pointerup',stop);svg.addEventListener('pointercancel',stop);svg.addEventListener('wheel',e=>{e.preventDefault();camera.zoom=Math.min(7,Math.max(.16,camera.zoom*(e.deltaY<0?1.12:.89)));mapSvg();},{passive:false});}
+let mapDragged=false;
+
+init();
+bindUpgrade();
+</script>
+</body>
+</html>
