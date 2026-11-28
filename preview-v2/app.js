@@ -170,7 +170,19 @@ function renderSection(){
 function renderAll(){renderNav();renderStory();renderHeader();renderLogs();renderRelations();renderRoutes();renderTodos();renderSection(); $('#inspectorMode').textContent = overlayOpen?'Drawer Open':'Preview Ready';}
 
 function setSection(id){currentSection=id; renderSection();}
-function openOverlay(show=true){overlayOpen=show; $('#overlay').classList.toggle('show',show); $('#inspectorMode').textContent = show?'Drawer Open':'Preview Ready';}
+let drawerTrigger=null;
+function openOverlay(show=true){
+  const drawer=$('#overlay');
+  if(show&&!overlayOpen)drawerTrigger=document.activeElement;
+  drawer.inert=!show;drawer.classList.toggle('show',show);
+  $('#orb').setAttribute('aria-expanded',String(show));
+  for(const el of document.body.children||[]){
+    if(el!==drawer&&el.tagName!=='SCRIPT')el.inert=show;
+  }
+  if(show)$('#closeOverlay').focus();
+  else if(overlayOpen)(drawerTrigger?.isConnected&&drawerTrigger!==document.body?drawerTrigger:$('#orb')).focus();
+  overlayOpen=show;$('#inspectorMode').textContent=show?'Drawer Open':'Preview Ready';
+}
 
 async function choiceAction(key){
   if(key==='talkChiaki'){
@@ -209,7 +221,7 @@ async function runAction(action){
     case 'time15': addMinutes(15); story('system','SYSTEM','时间向前推进了十五分钟。'); log('TIME','手动推进 15 分钟。'); break;
     case 'time60': addMinutes(60); story('system','SYSTEM','你选择让时间快进一小时，系统同步重算世界状态。'); log('TIME','手动推进 60 分钟。'); break;
     case 'parallelScene': story('system','SYSTEM','镜头切换至另一处，主角世界时钟保持不变。'); log('DIR','平行镜头演示：不推进主角时间。'); break;
-    case 'sunsetJump': state.world.time='18:10'; state.world.daylight='傍晚'; state.world.scene='傍晚时段的校园收束'; story('system','SYSTEM','场景已推进至傍晚，天色开始转暗。'); log('TIME','世界时间跳转至傍晚。'); break;
+    case 'sunsetJump': state.world.time='18:10'; state.world.daylight='傍晚'; state.world.scene=activePackId==='hibiya'?'傍晚时段的校园收束':'傍晚时段'; story('system','SYSTEM','场景已推进至傍晚，天色开始转暗。'); log('TIME','世界时间跳转至傍晚。'); break;
     case 'schoolEvent': setFocus('橘葵'); story('system','橘葵','“篮球部今天会提前集合，你要现在过去吗？”'); changeRelation('橘葵',{close:3,trust:2}); updateStageBadge('校园事件'); state.world.scene='橘葵发起训练邀约'; state.nextEvent='前往体育馆'; log('EVT','触发校园事件：训练邀约。'); break;
     case 'matchPrep': setSection('basketball'); state.world.location='日比谷高校体育馆'; state.world.scene='赛前热身'; state.sceneBadge='篮球训练'; addMinutes(10); story('system','SYSTEM','你来到体育馆，篮球部已经开始热身。'); log('BALL','已切换到篮球控制面板。'); break;
     case 'startMatch': state.basketball.active=true; state.basketball.status='比赛中'; state.basketball.clock='10:00'; state.basketball.quarter=1; story('system','SYSTEM','比赛正式开始。日比谷率先进攻，场上节奏迅速拉满。'); log('BALL','比赛已开始。'); break;
@@ -277,7 +289,16 @@ function bind(){
   $('#orb').addEventListener('click', ()=>openOverlay(true));
   $('#closeOverlay').addEventListener('click', ()=>openOverlay(false));
   window.addEventListener('keydown',(e)=>{
-    if(e.key.toLowerCase()==='q'){ openOverlay(!overlayOpen); }
+    if(e.key.toLowerCase()==='q'){e.preventDefault();openOverlay(!overlayOpen);return;}
+    if(overlayOpen){
+      if(e.key==='Escape'){e.preventDefault();openOverlay(false);}
+      if(e.key==='Tab'){
+        const items=$$('#overlay button:not(:disabled)').filter(el=>el.getClientRects().length);
+        const edge=e.shiftKey?items[0]:items.at(-1);
+        if(document.activeElement===edge){e.preventDefault();(e.shiftKey?items.at(-1):items[0]).focus();}
+      }
+      return;
+    }
     const num=parseInt(e.key,10); const available=NAV_ITEMS.filter(x=>packEnabled(x.id)); if(num>=1 && num<=9&&available[num-1]){ setSection(available[num-1].id); }
     if(e.key==='Escape' && overlayOpen) openOverlay(false);
   });
@@ -344,7 +365,7 @@ function renderTests(){const passed=Object.values(results).filter(r=>r.status===
 async function runTests(ids){if(testing)return;testing=true;beforeTest=copy(state);const previous={selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera:copy(camera)};setSection('tests');try{for(const c of cases.filter(c=>ids.includes(c.id))){state=fresh();results[c.id]={status:'running',details:'正在检查'};assertions=0;checks=[];renderTests();await wait(60);try{await c.run();results[c.id]={status:'pass',details:`${assertions} 项断言通过`,checks:[...checks]};}catch(e){results[c.id]={status:'fail',details:String(e.message||e),checks:[...checks]};}renderTests();}}finally{state=beforeTest;({selectedPerson,selectedPlace,transport,mapCategory,mapSearch,camera}=previous);testing=false;beforeTest=null;renderAll();log('TEST','测试完成，原演示存档已恢复。');}}
 function completeTodo(id){const t=state.todos.find(x=>x.id===id);if(!t||t.done)return false;t.done=true;if(t.title.includes('图书'))changeRelation('藤原千夏',{close:2,trust:1},'归还图书');log('TODO',`待办完成：${t.title}`);return true;}
 const SAVE_KEY='hibiya-preview-21';function decodeSave(raw){const s=JSON.parse(raw);if(!s||!s.world||!s.basketball||!Array.isArray(s.relationships)||!Array.isArray(s.history)||!Array.isArray(s.relationHistory)||!Array.isArray(s.todos)||!Array.isArray(s.logs)||!Array.isArray(s.story)||!Array.isArray(s.choices)||!s.director||!s.player||!Number.isFinite(absoluteMinutes(s.world)))throw Error('无效的演示存档');return s;}
-const baseAction=runAction;runAction=async function(a){if(['startMatch','score2','assistPlay','advanceQuarter','finishMatch'].includes(a))return matchAction(a);if(a==='reset'){state=fresh();selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();currentSection='stage';openOverlay(false);renderAll();return;}if(a==='matchPrep'){travelTo('gym','walk');state.world.scene='赛前热身';setSection('basketball');renderAll();return;}if(a==='sunsetJump'){const mins=18*60+10-parseTime(state.world.time);addMinutes(mins>=0?mins:mins+1440);state.world.scene='傍晚时段的校园收束';log('TIME','推进至下一次 18:10');renderAll();return;}if(a==='saveLocal'){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));log('SAVE','本地存档已保存。')}catch(e){log('WARN','浏览器不允许本地存档。')}return;}if(a==='loadLocal'){try{state=decodeSave(localStorage.getItem(SAVE_KEY)||'{}');selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();renderAll();log('SAVE','本地存档已恢复。')}catch(e){log('WARN','没有可用存档。')}return;}return baseAction(a);};
+const baseAction=runAction;runAction=async function(a){if(['startMatch','score2','assistPlay','advanceQuarter','finishMatch'].includes(a))return matchAction(a);if(a==='reset'){state=fresh();selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();currentSection='stage';openOverlay(false);renderAll();return;}if(a==='matchPrep'){travelTo('gym','walk');state.world.scene='赛前热身';setSection('basketball');renderAll();return;}if(a==='sunsetJump'){const mins=18*60+10-parseTime(state.world.time);addMinutes(mins>=0?mins:mins+1440);state.world.scene=activePackId==='hibiya'?'傍晚时段的校园收束':'傍晚时段';log('TIME','推进至下一次 18:10');renderAll();return;}if(a==='saveLocal'){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));log('SAVE','本地存档已保存。')}catch(e){log('WARN','浏览器不允许本地存档。')}return;}if(a==='loadLocal'){try{state=decodeSave(localStorage.getItem(SAVE_KEY)||'{}');selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();renderAll();log('SAVE','本地存档已恢复。')}catch(e){log('WARN','没有可用存档。')}return;}return baseAction(a);};
 const baseRender=renderAll;renderAll=function(){baseRender();renderBasket();renderTests();};
 const baseSection=setSection;setSection=function(id){baseSection(id);const active=document.querySelector('.section-frame.active');if(active?.parentElement)active.parentElement.scrollTop=0;if(id==='map')renderRoutes();};
 function bindUpgrade(){document.addEventListener('click',e=>{const action=e.target.closest('[data-person],[data-social],[data-pin],[data-ball],[data-test],#runAllTests,#goDestination,[data-map],[data-done]');if(!action)return;e.preventDefault();e.stopImmediatePropagation();if(testing)return;if(action.dataset.person){selectedPerson=action.dataset.person;renderRelations();}else if(action.dataset.social){socialEvent(action.dataset.social);}else if(action.dataset.pin){if(!mapDragged)selectPlace(action.dataset.pin);}else if(action.dataset.ball){matchAction(action.dataset.ball);}else if(action.dataset.test){runTests([action.dataset.test]);}else if(action.id==='runAllTests'){runTests(cases.map(c=>c.id));}else if(action.id==='goDestination'){travelTo(selectedPlace);}else if(action.dataset.done){completeTodo(action.dataset.done);renderAll();}else if(action.dataset.map){const k=action.dataset.map;if(k==='rotateL')camera.bearing-=25;if(k==='rotateR')camera.bearing+=25;if(k==='zoomIn')camera.zoom=Math.min(7,camera.zoom*1.25);if(k==='zoomOut')camera.zoom=Math.max(.16,camera.zoom/1.25);if(k==='flat')camera.pitch=camera.pitch===0?54:0;if(k==='home'){camera.center=here();camera.zoom=1.4;camera.bearing=-24;camera.pitch=54;}mapSvg();}},true);
@@ -381,8 +402,8 @@ function loadCesium(){
   if(atlasLibrary)return atlasLibrary;
   atlasLibrary=new Promise((resolve,reject)=>{
     window.CESIUM_BASE_URL=CITY_SOURCES.cesium;
-    if(!document.getElementById('plateauCesiumCSS')){const l=document.createElement('link');l.id='plateauCesiumCSS';l.rel='stylesheet';l.href=CITY_SOURCES.cesium+'Widgets/widgets.css';document.head.appendChild(l);}
-    const s=document.createElement('script');s.src=CITY_SOURCES.cesium+'Cesium.js';s.async=true;
+    if(!document.getElementById('plateauCesiumCSS')){const l=document.createElement('link');l.id='plateauCesiumCSS';l.rel='stylesheet';l.crossOrigin='anonymous';l.integrity='sha384-ghEeMdcWWzRv/BPeUcX835vcKDGrxvROXisl/Btpv3GeekBUXTSPVcFJpI1Tcrgp';l.href=CITY_SOURCES.cesium+'Widgets/widgets.css';document.head.appendChild(l);}
+    const s=document.createElement('script');s.crossOrigin='anonymous';s.integrity='sha384-RkbKHQFQ6VckKTzzgjQZg/9Kv58EREjrW2kpwBFFjkw6B2TQ3he4kVMtuhxN38TE';s.src=CITY_SOURCES.cesium+'Cesium.js';s.async=true;
     const timer=setTimeout(()=>{s.remove();reject(new Error('三维引擎下载超时'));},20000);
     s.onload=()=>{clearTimeout(timer);window.Cesium?resolve(window.Cesium):reject(new Error('三维引擎未初始化'));};
     s.onerror=()=>{clearTimeout(timer);s.remove();reject(new Error('三维引擎下载失败'));};document.head.appendChild(s);
@@ -450,8 +471,8 @@ async function atlasStart(){
     }).catch(()=>{if(epoch!==atlasEpoch||v.isDestroyed())return;atlasTerrain='椭球备用（高度可能不对齐）';if(atlasMode==='online')atlasReport();});
     let tiles;
     const options={maximumScreenSpaceError:16,cacheBytes:134217728,maximumCacheOverflowBytes:67108864};
-    try{tiles=await atlasTimeout(C.Cesium3DTileset.fromUrl(CITY_SOURCES.tokyo,options),25000,'东京都建筑目录');atlasScope='东京都 LOD1';}
-    catch(e){if(epoch!==atlasEpoch||v.isDestroyed())return;atlasStatus('全东京目录暂不可用，尝试千代田区官方备用数据。');tiles=await atlasTimeout(C.Cesium3DTileset.fromUrl(CITY_SOURCES.chiyoda,options),20000,'千代田区建筑目录');atlasScope='千代田区 LOD1（有限覆盖）';}
+    try{tiles=await atlasTimeout(C.Cesium3DTileset.fromUrl(CITY_SOURCES.tokyo,options),25000,'东京都建筑目录');if(epoch===atlasEpoch)atlasScope='东京都 LOD1';}
+    catch(e){if(epoch!==atlasEpoch||v.isDestroyed())return;atlasStatus('全东京目录暂不可用，尝试千代田区官方备用数据。');tiles=await atlasTimeout(C.Cesium3DTileset.fromUrl(CITY_SOURCES.chiyoda,options),20000,'千代田区建筑目录');if(epoch===atlasEpoch)atlasScope='千代田区 LOD1（有限覆盖）';}
     if(epoch!==atlasEpoch||v.isDestroyed()){tiles.destroy();return;}
     // Neutral display styling; do not alter surveyed geometry.
     tiles.style=new C.Cesium3DTileStyle({color:'color("#d0d2d8")'});
@@ -464,7 +485,7 @@ async function atlasStart(){
   return atlasTask;
 }
 function atlasSwitch(mode,retry=false){
-  if(retry||(mode==='online'&&atlasFailed)){++atlasEpoch;if(atlasViewer&&!atlasViewer.isDestroyed())atlasViewer.destroy();atlasViewer=null;atlasTask=null;atlasFailed=false;atlasKey='';}
+  if(mode==='offline'||retry||(mode==='online'&&atlasFailed)){++atlasEpoch;if(atlasViewer&&!atlasViewer.isDestroyed())atlasViewer.destroy();atlasViewer=null;atlasTask=null;atlasFailed=false;atlasKey='';}
   atlasMode=mode;atlasShow();
   if(mode==='offline'){drawOfflineAtlas();return;}
   if(atlasViewer){atlasReport();atlasSync();atlasViewer.resize();atlasViewer.scene.requestRender();}
@@ -481,7 +502,7 @@ travelTo=function(id,mode=transport){const result=atlasTravelOriginal(id,mode);i
 const atlasRenderSectionOriginal=renderSection;
 renderSection=function(){atlasRenderSectionOriginal();document.body.classList.toggle('atlas-expanded',currentSection==='map'&&atlasExpanded);};
 const atlasSectionOriginal=setSection;
-setSection=function(id){atlasSectionOriginal(id);if(id==='map'){atlasShow();requestAnimationFrame(()=>{if(atlasViewer&&!atlasViewer.isDestroyed()){atlasViewer.resize();atlasViewer.scene.requestRender();}else if(atlasMode==='online')atlasStart();});}};
+setSection=function(id){atlasSectionOriginal(id);if(atlasViewer)atlasViewer.useDefaultRenderLoop=id==='map';if(id==='map'){atlasShow();requestAnimationFrame(()=>{if(atlasViewer&&!atlasViewer.isDestroyed()){atlasViewer.resize();atlasViewer.scene.requestRender();}else if(atlasMode==='online')atlasStart();});}};
 function atlasControls(){
   $('#plateauOnline').addEventListener('click',()=>atlasSwitch('online'));
   $('#plateauOffline').addEventListener('click',()=>atlasSwitch('offline'));
@@ -716,7 +737,7 @@ function packDecode(raw,p){
 function packResetView(){selectedPerson=state.focus;selectedPlace=here().id;camera.center=here();camera.zoom=1.4;mapSearch='';mapCategory='all';transport='walk';$('#mapSearch').value='';$('#mapCategory').value='all';$('#transportMode').value='walk';atlasKey='';modelResetReview();$('#modelAction').value='';}
 function packActivate(id){
   if(testing||modelBusy||!packs.has(id))return false;
-  switchBenchmark(id);sessionRevision++;packSessions.set(activePackId,copy(state));packContext(id);
+  atlasSwitch('offline');switchBenchmark(id);sessionRevision++;packSessions.set(activePackId,copy(state));packContext(id);
   let next=packSessions.get(id);
   if(!next){try{next=readSave()||packFresh()}catch{next=packFresh()}}
   state=copy(next);if(!packSessions.has(id)){delete state.narrativeParent;nsResume(next.narrativeParent);}packResetView();atlasMode=id==='hibiya'&&!MODEL_LOCAL?'online':'offline';currentSection='studio';openOverlay(false);atlasShow();renderAll();studioStatus('已切换至 '+pack().title+'。此前世界的进度保留在当前会话；点击保存可保留至刷新后。');return true;

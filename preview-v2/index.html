@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/ 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://cesium.com; worker-src 'self' blob: https://cesium.com; img-src 'self' data: blob: https://cesium.com https://cyberjapandata.gsi.go.jp https://*.plateauview.mlit.go.jp; connect-src 'self' blob: data: https://cesium.com https://*.plateauview.mlit.go.jp https://cyberjapandata.gsi.go.jp; font-src 'self' data: https://cesium.com">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hibiya / Narrative Engine 3.0</title>
@@ -259,7 +260,7 @@
       <h3>Inspector</h3>
       <div class="badge yellow" id="inspectorMode">Preview Ready</div>
     </div>
-    <div class="orb-wrap"><button class="floating-orb" id="orb" aria-label="打开快速控制抽屉"></button></div>
+    <div class="orb-wrap"><button class="floating-orb" id="orb" aria-controls="overlay" aria-expanded="false" aria-label="打开快速控制抽屉"></button></div>
     <div class="log-panel" id="systemLog"></div>
     <div class="quick-panel">
       <div class="quick-actions">
@@ -273,9 +274,9 @@
   </aside>
 </div>
 
-<div class="overlay" id="overlay">
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" inert>
   <div class="overlay-panel">
-    <div class="topline"><h3>Quick Control Drawer</h3><button class="ghost-btn" id="closeOverlay">Close</button></div>
+    <div class="topline"><h3 id="drawerTitle">Quick Control Drawer</h3><button class="ghost-btn" id="closeOverlay">Close</button></div>
     <div class="scoreboard" style="grid-template-columns:1fr 1fr;">
       <div class="team-block"><div class="team-name">Current Focus</div><div class="team-score" style="font-size:26px" id="drawerFocus">藤原千夏</div><div class="sub">场景核心角色</div></div>
       <div class="team-block" style="text-align:right"><div class="team-name">World Clock</div><div class="team-score" style="font-size:26px" id="drawerClock">16:20</div><div class="sub" id="drawerLocation">日比谷高校</div></div>
