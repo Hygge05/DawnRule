@@ -4,9 +4,15 @@
 
 ## 交互演示
 
-**[在线体验新版 Hibiya / Control 2.2](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
+**[在线体验新版 Hibiya / Control 2.3](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
 
 新版采用红黑白游戏 HUD 与现代控制台布局，包含五位角色的关系档案、比赛回合与赛事履历、东京三维城市地图、存档和 Test Lab。独立模拟器不依赖模型 API。在线地图需要网络和 WebGL，离线时可切换到明确标注的程序化示意地图。游戏地点标记与交通耗时为设定及估算，不是实际导航。
+
+### Model Lab · 多模型接入
+
+支持 Demo、OpenAI、Gemini、Anthropic Claude、Ollama 与 OpenAI-compatible 接口。公开网页默认提供无密钥固定示例；真实模型经用户自己启动的本地 Python 服务调用，密钥不会进入浏览器、存档或 GitHub。详见 [本地启动与安全说明](model-lab/README.md)。
+
+新增生成提案、结构校验、人工审核和确认提交；真实模型调用、Python 服务及端到端流程仍需实际验收。本地密钥会话禁用外部地图脚本，公开演示继续提供 PLATEAU 在线地图。
 
 ### 东京三维地图 · 数据来源
 
