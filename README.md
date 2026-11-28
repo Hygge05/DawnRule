@@ -4,6 +4,10 @@
 
 ## 交互演示
 
+**[在线体验新版 Hibiya / Control 2.1](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
+
+新版采用红黑白游戏 HUD 与现代控制台布局，包含五位角色的关系档案、比赛回合与赛事履历、立体东京地点示意地图、存档和 Test Lab。测试覆盖独立模拟器，地图建筑为示意模型，交通耗时为估算；不依赖模型 API。
+
 [独立网页演示（HTML）](preview/index.html) · [在线演示（启用 GitHub Pages 后可访问）](https://hygge05.github.io/Hibiya-Floating-Panel/preview/)
 
 下载 `preview/index.html` 后直接使用浏览器打开。演示使用 v3.10.23 原版界面及本地模拟存档；无需酒馆或模型 API。地图瓦片和人物图片依赖网络，实际剧情生成与模型驱动的比赛结算不在独立演示范围内。
