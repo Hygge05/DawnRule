@@ -4,9 +4,20 @@
 
 ## 交互演示
 
-**[在线体验新版 Hibiya / Control 2.1](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
+**[在线体验新版 Hibiya / Control 2.2](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
 
-新版采用红黑白游戏 HUD 与现代控制台布局，包含五位角色的关系档案、比赛回合与赛事履历、立体东京地点示意地图、存档和 Test Lab。测试覆盖独立模拟器，地图建筑为示意模型，交通耗时为估算；不依赖模型 API。
+新版采用红黑白游戏 HUD 与现代控制台布局，包含五位角色的关系档案、比赛回合与赛事履历、东京三维城市地图、存档和 Test Lab。独立模拟器不依赖模型 API。在线地图需要网络和 WebGL，离线时可切换到明确标注的程序化示意地图。游戏地点标记与交通耗时为设定及估算，不是实际导航。
+
+### 东京三维地图 · 数据来源
+
+- 建筑：出典：国土交通省 [Project PLATEAU](https://www.mlit.go.jp/plateau/)；[3D Tiles 配信规范](https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/)，[东京都 LOD1 最新可用年度目录](https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-lod1-latest/tileset.json)，[千代田区备用目录](https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13101-bldg-lod1-latest/tileset.json)。LOD1 是基于实测地理数据的概化建筑模型，不是摄影级实景。
+- 地形：国土交通省 [PLATEAU-Terrain](https://docs.plateauview.mlit.go.jp/datasets/terrain/)，[配信端点](https://tile.plateauview.mlit.go.jp/terrain/layer.json)。
+- 底图：国土地理院 [地理院タイル（標準地図）](https://maps.gsi.go.jp/development/ichiran.html)。
+- 显示引擎：[CesiumJS](https://cesium.com/platform/cesiumjs/) 1.127，无需 Cesium ion token。
+
+数据使用依各自条款：[PLATEAU Site Policy](https://www.mlit.go.jp/plateau/site-policy/)、[地理院タイル利用案内](https://maps.gsi.go.jp/help/use.html)。模型通过官方服务按视野加载，未将第三方城市模型复制到仓库。项目调整建筑显示色彩并叠加虚构角色地点、游戏标记与估算连线；不代表官方制作。离线备用地图不使用上述建筑数据。外部服务不保证持续可用，加载失败时提示实际状态。
+
+验证：JavaScript 语法检查通过；地图适配层的延迟初始化、标记、路线、移动、模式切换及故障回退共 8 项模拟接口断言通过。真实 Cesium WebGL 渲染及远程瓦片可达性仍需在线浏览器验收。
 
 [独立网页演示（HTML）](preview/index.html) · [在线演示（启用 GitHub Pages 后可访问）](https://hygge05.github.io/Hibiya-Floating-Panel/preview/)
 
