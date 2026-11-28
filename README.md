@@ -4,7 +4,7 @@
 
 DawnRule（创世法则）是生成式交互叙事引擎原型。项目起源于日比谷校园角色扮演扩展，现以独立网页展示世界状态、人物知情范围、模型生成审核和剧情分支管理。日比谷是内置演示案例，项目与现实学校无官方关联。
 
-**[在线演示（main 部署）](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [项目案例 / Case study](docs/portfolio.md) · [更新记录](CHANGELOG.md) · [工作流](docs/preview-workflow.md)
+**[在线演示（main 部署）](https://hygge05.github.io/DawnRule/preview-v2/)** · [项目案例 / Case study](docs/portfolio.md) · [更新记录](CHANGELOG.md) · [工作流](docs/preview-workflow.md)
 
 No API key is required for the public walkthrough. Use **EN** to switch the navigation, guided experience and principal controls to English. Story content and some detailed runtime messages remain in Chinese.
 
@@ -54,7 +54,7 @@ node examples/engine-demo.cjs
 
 ## 原始酒馆扩展
 
-[原版独立预览](https://hygge05.github.io/Hibiya-Floating-Panel/preview/) · [安装及回退](docs/installation.md) · [历史版本沿革](docs/version-history.md)
+[原版独立预览](https://hygge05.github.io/DawnRule/preview/) · [安装及回退](docs/installation.md) · [历史版本沿革](docs/version-history.md)
 
 | 原始快照 | 定位 | 文件 |
 |---|---|---|
