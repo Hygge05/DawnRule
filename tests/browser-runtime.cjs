@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {chromium} = require('playwright');
 
-const prefix = '/Hibiya-Floating-Panel/';
+const prefix = '/DawnRule/';
 const root = path.join(__dirname,'..');
 const live = process.argv.includes('--live-map');
 const mime = {html:'text/html', css:'text/css', js:'text/javascript'};

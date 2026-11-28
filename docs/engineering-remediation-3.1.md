@@ -1,6 +1,6 @@
 # Hibiya / Narrative Engine 3.1.0 工程修复报告
 
-审查基准为 `main@f03022db71b82e0308adbbe245cc1fdd54eac8ee`，本地完整克隆取得 50 个可达提交，`git fsck --full --strict` 通过。工作分支为 `fix/narrative-engine-stability`。本文记录 2026-11-28 的验证。合并由项目所有者决定。[修复 PR](https://github.com/Hygge05/Hibiya-Floating-Panel/pull/1)
+审查基准为 `main@f03022db71b82e0308adbbe245cc1fdd54eac8ee`，本地完整克隆取得 50 个可达提交，`git fsck --full --strict` 通过。工作分支为 `fix/narrative-engine-stability`。本文记录 2026-11-28 的验证。合并由项目所有者决定。[修复 PR](https://github.com/Hygge05/DawnRule/pull/1)
 
 ## 逐项追踪
 
@@ -35,7 +35,7 @@
 
 ## 最终测试记录
 
-Windows，Node 24.20.0，Python 3.11.9，Playwright 1.65.1，Chromium Headless Shell 159.0.8154.6。功能候选 `04914f4283a05cbe1b0ae8b09a3f6f8e1c98dd0d` 在独立干净检出运行下列命令。发布测试随后加入延迟返回、隐藏面板与三世界傍晚操作，并在本地真实 Chromium 通过。远端 Ubuntu 24.04 使用 Node 24 和 Python 3.12。[候选 push 检查](https://github.com/Hygge05/Hibiya-Floating-Panel/actions/runs/46116235742) · [候选 PR 检查](https://github.com/Hygge05/Hibiya-Floating-Panel/actions/runs/46116239501)
+Windows，Node 24.20.0，Python 3.11.9，Playwright 1.65.1，Chromium Headless Shell 159.0.8154.6。功能候选 `04914f4283a05cbe1b0ae8b09a3f6f8e1c98dd0d` 在独立干净检出运行下列命令。发布测试随后加入延迟返回、隐藏面板与三世界傍晚操作，并在本地真实 Chromium 通过。远端 Ubuntu 24.04 使用 Node 24 和 Python 3.12。[候选 push 检查](https://github.com/Hygge05/DawnRule/actions/runs/46116235742) · [候选 PR 检查](https://github.com/Hygge05/DawnRule/actions/runs/46116239501)
 
 | 命令 | 退出码 | 实测范围 |
 |---|---:|---|
