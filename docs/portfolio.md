@@ -1,4 +1,8 @@
-# Hibiya / Narrative Engine 3.1.0 — Case Study
+# DawnRule — Generative Narrative Engine 3.1.0 — Case Study
+
+*Every world begins with a rule.*
+
+DawnRule is the independent project name; Hibiya is the original demonstration setting, not an affiliation with the real school.
 
 ## Problem
 
