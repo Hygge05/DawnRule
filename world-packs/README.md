@@ -4,7 +4,7 @@
 
 ## 使用方式
 
-打开 [在线演示](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)，在左侧进入 World Studio。默认 Hibiya / Tokyo Campus 保留既有校园、篮球及东京地图。Neo Tokyo / 夜城调查是原创小型迁移案例，不代表商业 IP 或真实城市。
+打开 [在线演示](https://hygge05.github.io/DawnRule/preview-v2/)，在左侧进入 World Studio。默认 Hibiya / Tokyo Campus 保留既有校园、篮球及东京地图。Neo Tokyo / 夜城调查是原创小型迁移案例，不代表商业 IP 或真实城市。
 
 - 进入世界：切换运行状态，其他世界的进度保留在当前会话。
 - 保存 / 恢复：按世界 ID 独立保存到浏览器本地存储。刷新默认进入日比谷，其他世界可再次选择并恢复。
