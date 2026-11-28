@@ -805,6 +805,7 @@ function restoreWorkspace(id){
   restoreFields(characterInputs,null,{csFrom:'09:00',csTo:'17:00'});
   // Rebuild options from the incoming pack before restoring any selection.
   for(const key of characterSelects)$('#'+key).value='';
+  $('#csVisibility').value='private';
   csRender(true,true);
   if(char){
     for(const key of characterInputs){
