@@ -121,6 +121,7 @@ class Handler(BaseHTTPRequestHandler):
         page = (ROOT / "preview-v2" / "index.html").read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(page)))
         self.send_header("X-Content-Type-Options", "nosniff")
