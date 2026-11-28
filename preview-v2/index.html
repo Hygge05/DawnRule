@@ -4,15 +4,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/ 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://cesium.com; worker-src 'self' blob: https://cesium.com; img-src 'self' data: blob: https://cesium.com https://cyberjapandata.gsi.go.jp https://*.plateauview.mlit.go.jp https://assets.cms.plateau.reearth.io; connect-src 'self' blob: data: https://cesium.com https://*.plateauview.mlit.go.jp https://assets.cms.plateau.reearth.io https://cyberjapandata.gsi.go.jp; font-src 'self' data: https://cesium.com">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibiya / Narrative Engine 3.1.0</title>
+<title>DawnRule — Generative Narrative Engine 3.1.0</title>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <div class="app-shell">
   <aside class="panel skew sidebar">
     <div class="brand">
-      <small>HIBIYA / CONTROL PANEL / DEMO 3.1.0</small>
-      <h1>HIBIYA</h1>
+      <small>DAWNRULE / CONTROL PANEL / DEMO 3.1.0</small>
+      <h1>DAWNRULE</h1>
       <p>INTERACTIVE CONTROL / 本地模拟</p>
     </div>
     <div class="lang-switch" role="group" aria-label="Language"><button class="ghost-btn" id="langZh" aria-pressed="true">中文</button><button class="ghost-btn" id="langEn" aria-pressed="false">EN</button></div>
@@ -35,7 +35,7 @@
     <section class="panel skew hero">
       <div class="hero-title">
         <small>TOKYO / STORY OPERATIONS</small>
-        <h2>HIBIYA / CONTROL</h2>
+        <h2>DAWNRULE / CONTROL</h2>
         <p>日比谷世界控制台 · 剧情、赛场、城市与系统测试。</p>
       </div>
       <div class="hero-meta">
@@ -81,7 +81,7 @@
 
         <div style="min-height:0; overflow:auto; padding-right:2px;">
           <div class="section-frame" data-section="showcase"><div class="module-kicker">PORTFOLIO / INTERACTIVE CASE STUDY</div><div class="module-title">NARRATIVE CONTROL SYSTEM</div><div class="lab-panel">
-<div class="show-intro"><div class="show-eyebrow">HIBIYA / NARRATIVE ENGINE 3.1.0</div><h3 id="showHeadline">生成式叙事，规则先行。</h3><p id="showIntro">把语言模型的剧情输出与可追踪的世界状态分离：创作者可以控制角色、时间、地点、知情范围和分支，不需要让模型自行决定一切。</p><div class="show-stats"><div><b>2</b><small id="showWorlds">内置世界</small></div><div><b>5</b><small id="showAdapters">模型适配</small></div><div><b>15</b><small id="showGroups">回归测试组</small></div></div></div>
+<div class="show-intro"><div class="show-eyebrow">DAWNRULE / NARRATIVE ENGINE 3.1.0</div><h3 id="showHeadline">生成式叙事，规则先行。</h3><p id="showIntro">把语言模型的剧情输出与可追踪的世界状态分离：创作者可以控制角色、时间、地点、知情范围和分支，不需要让模型自行决定一切。</p><div class="show-stats"><div><b>2</b><small id="showWorlds">内置世界</small></div><div><b>5</b><small id="showAdapters">模型适配</small></div><div><b>15</b><small id="showGroups">回归测试组</small></div></div></div>
 <div class="lab-status" id="showStatus" role="status">引导演示使用独立测试数据，不改动当前世界或存档，不调用外部模型。</div>
 <div class="lab-card"><h4 id="showStepTitle">01 / 世界配置</h4><div id="showProgress" class="show-progress"></div><p id="showDescription"></p><pre id="showOutput">—</pre><div class="lab-actions"><button class="action-btn" id="showRun" data-zh="运行本步" data-en="Run step">运行本步</button><button class="ghost-btn" id="showNext" data-zh="下一步" data-en="Next step">下一步</button><button class="ghost-btn" id="showOpen" data-zh="查看对应模块" data-en="Open module">查看对应模块</button><button class="ghost-btn" id="showReset" data-zh="重新开始" data-en="Restart">重新开始</button></div></div>
 <div class="lab-card"><h4 id="showUseTitle">应用方向</h4><div id="showUseCases"></div></div>
