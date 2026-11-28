@@ -194,7 +194,7 @@ def main():
     args = parser.parse_args()
     if not (ROOT / "preview-v2" / "index.html").is_file():
         sys.exit("Run from the complete repository. preview-v2/index.html is missing.")
-    print("HIBIYA MODEL LAB — local session")
+    print("DAWNRULE MODEL LAB — local session")
     print("Optional keys: Enter to skip. Inputs are hidden and held in process memory only.")
     for provider, env in PROVIDERS.items():
         if provider == "custom" and not CUSTOM:
