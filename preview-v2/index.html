@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/ 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://cesium.com; worker-src 'self' blob: https://cesium.com; img-src 'self' data: blob: https://cesium.com https://cyberjapandata.gsi.go.jp https://*.plateauview.mlit.go.jp https://assets.cms.plateau.reearth.io; connect-src 'self' blob: data: https://cesium.com https://*.plateauview.mlit.go.jp https://assets.cms.plateau.reearth.io https://cyberjapandata.gsi.go.jp; font-src 'self' data: https://cesium.com">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibiya / Narrative Engine 3.0</title>
+<title>Hibiya / Narrative Engine 3.1.0</title>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <div class="app-shell">
   <aside class="panel skew sidebar">
     <div class="brand">
-      <small>HIBIYA / CONTROL PANEL / DEMO 3.0</small>
+      <small>HIBIYA / CONTROL PANEL / DEMO 3.1.0</small>
       <h1>HIBIYA</h1>
       <p>INTERACTIVE CONTROL / 本地模拟</p>
     </div>
@@ -26,7 +27,7 @@
     </div>
     <div class="mini-card">
       <div class="k">Build Mode</div>
-      <div class="v">Preview 3.0</div>
+      <div class="v">Preview 3.1.0</div>
     </div>
   </aside>
 
@@ -80,7 +81,7 @@
 
         <div style="min-height:0; overflow:auto; padding-right:2px;">
           <div class="section-frame" data-section="showcase"><div class="module-kicker">PORTFOLIO / INTERACTIVE CASE STUDY</div><div class="module-title">NARRATIVE CONTROL SYSTEM</div><div class="lab-panel">
-<div class="show-intro"><div class="show-eyebrow">HIBIYA / NARRATIVE ENGINE 3.0</div><h3 id="showHeadline">生成式叙事，规则先行。</h3><p id="showIntro">把语言模型的剧情输出与可追踪的世界状态分离：创作者可以控制角色、时间、地点、知情范围和分支，不需要让模型自行决定一切。</p><div class="show-stats"><div><b>2</b><small id="showWorlds">内置世界</small></div><div><b>5</b><small id="showAdapters">模型适配</small></div><div><b>15</b><small id="showGroups">回归测试组</small></div></div></div>
+<div class="show-intro"><div class="show-eyebrow">HIBIYA / NARRATIVE ENGINE 3.1.0</div><h3 id="showHeadline">生成式叙事，规则先行。</h3><p id="showIntro">把语言模型的剧情输出与可追踪的世界状态分离：创作者可以控制角色、时间、地点、知情范围和分支，不需要让模型自行决定一切。</p><div class="show-stats"><div><b>2</b><small id="showWorlds">内置世界</small></div><div><b>5</b><small id="showAdapters">模型适配</small></div><div><b>15</b><small id="showGroups">回归测试组</small></div></div></div>
 <div class="lab-status" id="showStatus" role="status">引导演示使用独立测试数据，不改动当前世界或存档，不调用外部模型。</div>
 <div class="lab-card"><h4 id="showStepTitle">01 / 世界配置</h4><div id="showProgress" class="show-progress"></div><p id="showDescription"></p><pre id="showOutput">—</pre><div class="lab-actions"><button class="action-btn" id="showRun" data-zh="运行本步" data-en="Run step">运行本步</button><button class="ghost-btn" id="showNext" data-zh="下一步" data-en="Next step">下一步</button><button class="ghost-btn" id="showOpen" data-zh="查看对应模块" data-en="Open module">查看对应模块</button><button class="ghost-btn" id="showReset" data-zh="重新开始" data-en="Restart">重新开始</button></div></div>
 <div class="lab-card"><h4 id="showUseTitle">应用方向</h4><div id="showUseCases"></div></div>
@@ -218,7 +219,7 @@
 <div class="lab-card"><h4>记忆与知情范围 / KNOWLEDGE</h4><div id="csMemory" class="lab-table"></div><label><span data-zh="事实或事件" data-en="Fact or event">事实或事件</span><input id="csFact" maxlength="400" placeholder="仅记录已经发生的事实"></label><label><span data-zh="可见范围" data-en="Visibility">可见范围</span><select id="csVisibility"><option value="private" data-zh="仅所选 NPC 与玩家" data-en="Selected NPC and player">仅所选 NPC 与玩家</option><option value="public" data-zh="所有 NPC" data-en="All NPCs">所有 NPC</option></select></label><div class="lab-actions"><button class="ghost-btn" id="csRemember" data-zh="添加记忆" data-en="Record memory">添加记忆</button><button class="ghost-btn" id="csShare" data-zh="共享所选记忆给另一角色" data-en="Share selected memory">共享所选记忆给另一角色</button></div><div class="lab-grid"><label><span data-zh="记忆" data-en="Memory">记忆</span><select id="csFactSelect"></select></label><label><span data-zh="接收者" data-en="Recipient">接收者</span><select id="csRecipient"></select></label></div><div class="subtle">生成时只传入当前关注角色可知的结构化记忆；普通聊天正文仍可能含有其他信息，不能视为绝对隔离。</div></div></div></div>
           <div class="section-frame" data-section="narrative"><div class="module-kicker">NARRATIVE ENGINE / BRANCHING HISTORY</div><div class="module-title">NARRATIVE STUDIO</div><div class="narrative-studio">
 <div id="nsStatus" class="ns-status" role="status">记录当前世界，保留不同剧情路线。</div>
-<div class="ns-card"><strong>CHECKPOINT / 剧情节点</strong><label><span data-zh="节点名称" data-en="Checkpoint name">节点名称</span><input id="nsLabel" maxlength="80" placeholder="例如：放学后第一次交谈"></label><div class="ns-actions"><button class="action-btn" id="nsCapture" data-zh="记录当前节点" data-en="Record checkpoint">记录当前节点</button><button class="ghost-btn" id="nsSave" data-zh="保存剧情树" data-en="Save tree">保存剧情树</button></div><div class="subtle">模型生成经确认写入后自动记录节点。普通操作可手动记录；回到旧节点后继续记录会形成新分支。</div></div>
+<div class="ns-card"><strong>CHECKPOINT / 剧情节点</strong><label><span data-zh="节点名称" data-en="Checkpoint name">节点名称</span><input id="nsLabel" maxlength="80" placeholder="例如：放学后第一次交谈"></label><div class="ns-actions"><button class="action-btn" id="nsCapture" data-zh="记录当前节点" data-en="Record checkpoint">记录当前节点</button><button class="ghost-btn" id="nsSave" data-zh="保存剧情树" data-en="Save tree">保存剧情树</button><button type="button" class="ghost-btn" id="nsBackup" hidden data-zh="导出恢复副本" data-en="Export recovery copy">导出恢复副本</button></div><div class="subtle">模型生成经确认写入后自动记录节点。普通操作可手动记录；回到旧节点后继续记录会形成新分支。</div></div>
 <div class="ns-card"><strong>BRANCH TREE / 剧情树</strong><div id="nsTree" class="ns-tree"></div></div>
 <div class="ns-card"><strong>NODE INSPECTOR / 节点详情</strong><pre id="nsDetail"></pre><div class="ns-actions"><button class="action-btn" id="nsRestore" data-zh="回到所选节点" data-en="Restore selected checkpoint">回到所选节点</button><button class="ghost-btn" id="nsFork" data-zh="从所选节点创建分支" data-en="Fork selected checkpoint">从所选节点创建分支</button></div><div class="subtle">回溯前保留尚未记录的当前进度；旧分支不会被覆盖。</div></div>
 <div class="ns-card"><strong>COMPARE / 分支对比</strong><div class="ns-grid"><label><span data-zh="节点 A" data-en="Node A">节点 A</span><select id="nsA"></select></label><label><span data-zh="节点 B" data-en="Node B">节点 B</span><select id="nsB"></select></label></div><pre id="nsCompare"></pre></div>
@@ -259,7 +260,7 @@
       <h3>Inspector</h3>
       <div class="badge yellow" id="inspectorMode">Preview Ready</div>
     </div>
-    <div class="orb-wrap"><button class="floating-orb" id="orb" aria-label="打开快速控制抽屉"></button></div>
+    <div class="orb-wrap"><button class="floating-orb" id="orb" aria-controls="overlay" aria-expanded="false" aria-label="打开快速控制抽屉"></button></div>
     <div class="log-panel" id="systemLog"></div>
     <div class="quick-panel">
       <div class="quick-actions">
@@ -273,9 +274,9 @@
   </aside>
 </div>
 
-<div class="overlay" id="overlay">
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" inert>
   <div class="overlay-panel">
-    <div class="topline"><h3>Quick Control Drawer</h3><button class="ghost-btn" id="closeOverlay">Close</button></div>
+    <div class="topline"><h3 id="drawerTitle">Quick Control Drawer</h3><button class="ghost-btn" id="closeOverlay">Close</button></div>
     <div class="scoreboard" style="grid-template-columns:1fr 1fr;">
       <div class="team-block"><div class="team-name">Current Focus</div><div class="team-score" style="font-size:26px" id="drawerFocus">藤原千夏</div><div class="sub">场景核心角色</div></div>
       <div class="team-block" style="text-align:right"><div class="team-name">World Clock</div><div class="team-score" style="font-size:26px" id="drawerClock">16:20</div><div class="sub" id="drawerLocation">日比谷高校</div></div>

@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import sys
+from threading import BoundedSemaphore
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,6 +18,7 @@ PORT = 8765
 ORIGIN = f"http://{HOST}:{PORT}"
 ROOT = Path(__file__).resolve().parent.parent
 TOKEN = secrets.token_urlsafe(32)
+UPSTREAM_SLOTS = BoundedSemaphore(2)
 KEYS = {}
 CUSTOM = os.environ.get("HIBIYA_CUSTOM_BASE", "").rstrip("/")
 OLLAMA = "http://127.0.0.1:11434"
@@ -101,19 +103,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def respond(self, status, obj):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     def do_GET(self):
         if not self.valid_host() or self.headers.get("Sec-Fetch-Site") == "cross-site":
             return self.respond(403, {"error": "Local origin only."})
         if self.path == "/api/status":
-            return self.respond(200, {"token": TOKEN, "configured": {
+            return self.respond(200, {"pid": os.getpid(), "token": TOKEN, "configured": {
                 "openai": bool(KEYS.get("openai")), "gemini": bool(KEYS.get("gemini")),
                 "anthropic": bool(KEYS.get("anthropic")), "ollama": True, "custom": bool(CUSTOM)}})
         assets = {
@@ -133,6 +138,8 @@ class Handler(BaseHTTPRequestHandler):
             page = (ROOT / asset[0]).read_bytes()
         except OSError:
             return self.respond(404, {"error": "Missing project asset."})
+        if asset[0] == "preview-v2/index.html":
+            page = page.replace(b"<html ", b'<html data-local-bridge="true" ', 1)
         self.send_response(200)
         self.send_header("Content-Type", asset[1])
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -158,6 +165,8 @@ class Handler(BaseHTTPRequestHandler):
             provider, req = make_request(payload)
         except (ValueError, TypeError, KeyError):
             return self.respond(400, {"error": "Invalid request, model ID, or missing provider configuration."})
+        if not UPSTREAM_SLOTS.acquire(blocking=False):
+            return self.respond(429, {"error": "Bridge busy. Retry after another generation finishes."})
         try:
             with OPENER.open(req, timeout=90) as response:
                 raw = response.read(2_000_001)
@@ -173,7 +182,16 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return self.respond(502, {"error": "Provider unavailable, timed out, or returned an unsupported response."})
 
+        finally:
+            UPSTREAM_SLOTS.release()
+
 def main():
+    import argparse
+    global PORT, ORIGIN
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
     if not (ROOT / "preview-v2" / "index.html").is_file():
         sys.exit("Run from the complete repository. preview-v2/index.html is missing.")
     print("HIBIYA MODEL LAB — local session")
@@ -186,9 +204,12 @@ def main():
             KEYS[provider] = getpass.getpass(f"{provider} API key (optional): ").strip()
     if CUSTOM:
         custom_url()
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"Open {ORIGIN}/ — Ctrl+C to stop.")
-    webbrowser.open(ORIGIN + "/")
+    server = ThreadingHTTPServer((HOST, args.port), Handler)
+    PORT = server.server_port
+    ORIGIN = f"http://{HOST}:{PORT}"
+    print(f"Open {ORIGIN}/", flush=True)
+    if not args.no_browser:
+        webbrowser.open(ORIGIN + "/")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

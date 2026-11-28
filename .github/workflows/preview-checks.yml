@@ -1,31 +1,28 @@
 name: Preview checks
-on:
-  push:
-    paths:
-      - 'preview-v2/**'
-      - 'engine/**'
-      - 'model-lab/**'
-      - 'world-packs/**'
-      - 'tests/**'
-      - 'examples/**'
-      - '.github/workflows/preview-checks.yml'
-  workflow_dispatch:
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Record tested commit
+        run: git rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
+      - run: python tests/verify.py
       - run: node tests/preview-narrative.cjs
       - run: node examples/engine-demo.cjs
       - run: python -m py_compile model-lab/server.py
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
-      - run: npx playwright install --with-deps chromium
+      - run: python tests/provider-mocks.py
+      - run: npm ci --prefix tests --ignore-scripts
+      - run: tests/node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - run: node tests/bridge-startup.cjs
       - run: node tests/browser-smoke.cjs
+      - run: node tests/browser-runtime.cjs

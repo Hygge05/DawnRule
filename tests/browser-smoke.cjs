@@ -1,27 +1,22 @@
-// Install Playwright separately: npm install --no-save --package-lock=false playwright
 const assert = require('node:assert/strict');
-const {spawn} = require('node:child_process');
+const {withBridge} = require('./test-bridge.cjs');
 const {chromium} = require('playwright');
-const {setTimeout: delay} = require('node:timers/promises');
-const path = require('node:path');
 
-async function main() {
-  const root = path.resolve(__dirname,'..');
-  const server = spawn(process.env.PYTHON || 'python3', ['model-lab/server.py'], {cwd:root,stdio:'ignore'});
+
+async function smoke(origin) {
   let browser;
   try {
-    let ready = false;
-    for (let i = 0; i < 40; i++) {
-      try { ready = (await fetch('http://127.0.0.1:8765/api/status')).ok; } catch {}
-      if (ready) break;
-      await delay(250);
-    }
-    assert.ok(ready,'local service not ready');
     browser = await chromium.launch({headless:true});
     const page = await browser.newPage({viewport:{width:1440,height:900}});
     const errors = [];
+    const externalRequests = [];
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.protocol.startsWith('http') && url.origin !== origin) externalRequests.push(url.origin);
+    });
     page.on('pageerror',error=>errors.push(error.message));
-    await page.goto('http://127.0.0.1:8765/');
+    await page.goto(origin);
+    assert.equal(await page.locator('html').getAttribute('data-local-bridge'), 'true');
     await page.locator('[data-section="showcase"].active').waitFor();
     await page.locator('#langEn').click();
     assert.match(await page.locator('#showHeadline').textContent(),/Generative stories/);
@@ -33,6 +28,9 @@ async function main() {
       if(i<5)await page.locator('#showNext').click();
     }
     await page.locator('#langZh').click();
+    await page.locator('[data-nav="map"]').click();
+    assert.equal(await page.locator('#plateauOnline').isDisabled(), true);
+    await page.locator('#schematicLabel').waitFor();
     await page.locator('[data-nav="studio"]').click();
     await page.locator('[data-world-id="neo-tokyo"]').click();
     assert.match(await page.locator('#mLocation').textContent(),/中央档案馆/);
@@ -49,10 +47,12 @@ async function main() {
     await page.locator('#bmFixtures').click();
     assert.match(await page.locator('#bmFixtureResults').textContent(),/11 \/ 11 matched/);
     assert.deepEqual(errors,[],'uncaught browser errors');
+    assert.deepEqual(externalRequests,[],'local bridge made external requests');
+    await require('./browser-integrity.cjs')(browser, origin);
     console.log('Browser smoke checks passed (local demo; no real provider or online tiles).');
   } finally {
     if(browser)await browser.close();
-    server.kill();
+
   }
 }
-main().catch(e=>{console.error(e);process.exitCode=1;});
+withBridge(smoke).catch(e=>{console.error(e);process.exitCode=1;});

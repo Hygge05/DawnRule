@@ -1,4 +1,4 @@
-# Hibiya / Narrative Engine — Case Study
+# Hibiya / Narrative Engine 3.1.0 — Case Study
 
 ## Problem
 
@@ -36,3 +36,5 @@ The JavaScript session API offers portable time, travel, relationship, knowledge
 本项目关注生成式叙事的可控性，而不是单纯生成更多剧情。日比谷是完整案例，Neo Tokyo 是规则迁移样例。作品集中的实证部分应以真实对照实验和可复现测试为准，不用预设成绩代替模型表现。
 
 [Live demo](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/) · [Changelog](../CHANGELOG.md) · [Workflow](preview-workflow.md) · [Engine](../engine/README.md)
+
+[工程修复与验收记录](engineering-remediation-3.1.md) · [第三方资源与历史素材来源](resource-sources.md)

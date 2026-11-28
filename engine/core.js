@@ -137,9 +137,9 @@ function appendCheckpoint(t,s,label,kind='manual',max=40){
 function createSession({pack,initialState}){
   if(!pack||!Array.isArray(pack.characters)||!Array.isArray(pack.locations)||!Array.isArray(pack.modules)||!initialState?.world||!Array.isArray(initialState.relationships)||!Array.isArray(initialState.relationHistory))throw Error('Invalid session input');
   const p=copy(pack);let s=copy(initialState);if(s.packId&&s.packId!==p.id)throw Error('State belongs to another world');s.packId=p.id;csEnsure(s,p);
-  const listeners=new Set();const checkpoints=new Map();let sequence=0;
+  const listeners=new Set();const checkpoints=new Map();let sequence=0,revision=0;
   const getState=()=>copy(s);
-  function commit(next,event){s=next;for(const fn of listeners){try{fn(getState(),event)}catch{}}return getState();}
+  function commit(next,event){s=next;revision++;for(const fn of listeners){try{fn(getState(),event)}catch{}}return getState();}
   function dispatch(action){
     if(!action||typeof action.type!=='string')throw Error('Invalid command');
     const next=copy(s);
@@ -158,7 +158,7 @@ function createSession({pack,initialState}){
   function inspect(raw){return inspectProposal(raw,s,p);}
   function submit(raw,{confirmed=false,expectedState}={}){
     if(!confirmed)throw Error('Explicit confirmation required');
-    if(expectedState!==undefined&&expectedState!==JSON.stringify(s))throw Error('Stale proposal');
+    if(expectedState!==undefined&&expectedState!==revision)throw Error('Stale proposal');
     const result=inspect(raw);if(result.decision==='block')throw Error(result.issues.map(x=>x.code).join(', '));
     const next=copy(s),q=result.data;next.world=advanceClock(next.world,q.elapsed_minutes);next.world.scene=q.scene;
     for(const r of q.relations)updateRelation(next,r.name,r,r.reason);
@@ -167,7 +167,7 @@ function createSession({pack,initialState}){
   }
   function checkpoint(label='Checkpoint'){if(checkpoints.size>=40)throw Error('Checkpoint limit');const id='cp'+(++sequence);checkpoints.set(id,{label:String(label).slice(0,80),state:getState()});return id;}
   function restore(id){const n=checkpoints.get(id);if(!n)throw Error('Unknown checkpoint');return commit(copy(n.state),{type:'checkpoint.restore',id});}
-  return Object.freeze({getState,revision:()=>JSON.stringify(s),dispatch,inspect,submit,checkpoint,restore,subscribe(fn){if(typeof fn!=='function')throw Error('Listener required');listeners.add(fn);return()=>listeners.delete(fn);}});
+  return Object.freeze({getState,revision:()=>revision,dispatch,inspect,submit,checkpoint,restore,subscribe(fn){if(typeof fn!=='function')throw Error('Listener required');listeners.add(fn);return()=>listeners.delete(fn);}});
 }
 return Object.freeze({version:'2.9.0',absoluteMinutes,advanceClock,updateRelation,estimateTravel,validateProposal,inspectProposal,clClaims,appendCheckpoint,createSession,characters:Object.freeze({ensure:csEnsure,names:csNames,profile:csProfile,edge:csEdge,minute:csMinute,scheduleAdd:csScheduleAdd,presence:csPresence,remember:csRemember,share:csShare,known:csKnown,context:csContext,validateSave:csValidateSave})});
 });

@@ -1,8 +1,8 @@
-# Hibiya / Narrative Engine
+# Hibiya / Narrative Engine 3.1.0
 
 生成式互动叙事控制系统。项目起源于日比谷校园角色扮演扩展，现以独立网页原型展示世界状态、人物知情范围、模型生成审核和剧情分支管理。
 
-**[在线演示 · 3.0](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [项目案例 / Case study](docs/portfolio.md) · [更新记录](CHANGELOG.md) · [工作流](docs/preview-workflow.md)
+**[在线演示（main 部署）](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [项目案例 / Case study](docs/portfolio.md) · [更新记录](CHANGELOG.md) · [工作流](docs/preview-workflow.md)
 
 No API key is required for the public walkthrough. Use **EN** to switch the navigation, guided experience and principal controls to English. Story content and some detailed runtime messages remain in Chinese.
 
@@ -39,7 +39,7 @@ node tests/preview-narrative.cjs
 node examples/engine-demo.cjs
 ```
 
-3.0 的模拟 DOM 回归执行了 15 组内置测试、72 项断言及 18 项集成检查，全部通过。引擎会话另经独立接口检查。固定样本测试不代表模型生成质量；真实提供商调用、外部地图瓦片和完整视觉验收需另行确认。详见 [测试说明](tests/README.md)。
+3.1.0 已通过 15 组、72 项规则断言及 18 项集成检查，另在真实 Chromium 验证双标签页保存、旧档恢复、生成提交、地图瓦片和键盘操作。五种模型提供商使用回环 HTTP 模拟验证。详见 [工程修复与测试记录](docs/engineering-remediation-3.1.md)。
 
 ## 东京三维地图 · 数据来源
 
@@ -79,3 +79,5 @@ node examples/engine-demo.cjs
 ## 维护
 
 更新记录链接至实际 Git 提交。原始文件不做格式化或跨版本补丁。仓库公开不等于授予再分发许可；使用第三方资源与原创角色资料前须确认权利。实验结果区分本地规则检查、浏览器行为与真实模型调用，不将未运行的测试记为通过。
+
+[工程修复与验收记录](docs/engineering-remediation-3.1.md) · [第三方资源与历史素材来源](docs/resource-sources.md)
