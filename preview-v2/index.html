@@ -858,7 +858,7 @@ function atlasShow(){
   const online=atlasMode==='online';
   $('#plateauView').hidden=!online;$('#tokyo3d').hidden=online;$('#schematicLabel').hidden=online;
   $('#plateauOnline').setAttribute('aria-pressed',String(online));$('#plateauOffline').setAttribute('aria-pressed',String(!online));
-  if(!online)atlasStatus('离线示意模式 · 建筑不是东京实测数据。'+(location.origin==='http://127.0.0.1:8765'?' 本地密钥会话禁用外部地图脚本；公开演示页保留真实地图。':''));
+  if(!online)atlasStatus((activePackId==='hibiya'?'离线示意模式 · 建筑不是东京实测数据。':'虚构世界 · 示意地图，不使用真实城市建筑。')+(location.origin==='http://127.0.0.1:8765'?' 本地密钥会话禁用外部地图脚本；公开演示页保留真实地图。':''));
 }
 function atlasTimeout(promise,ms,label){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+'超时')),ms);})]).finally(()=>clearTimeout(timer));}
 function loadCesium(){
@@ -1108,7 +1108,7 @@ function packValidate(input){
   const locations=unique(list(input.locations,80,'地点',1).map(p=>{if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lng)||Math.abs(p.lat)>80||Math.abs(p.lng)>180)throw Error('地点坐标无效');if(!Object.hasOwn(CAT,p.category))throw Error('地点类别无效');return {id:id(p.id,'地点 ID'),name:str(p.name,80,'地点名'),category:p.category,lat:p.lat,lng:p.lng,area:str(p.area||'自定义区域',80,'区域'),note:str(p.note||'自定义地点',400,'地点说明'),aliases:[]};}),'id','地点 ID');
   const start=input.start||{};const locationId=id(start.locationId,'起点 ID');if(!locations.some(p=>p.id===locationId))throw Error('起点必须存在于地点库');
   const todos=unique(list(input.todos,80,'待办').map(t=>({id:id(t?.id,'待办 ID'),title:str(t.title,100,'待办名'),time:time(t.time),location:str(t.location,80,'待办地点'),person:str(t.person,40,'关联人物'),done:false})),'id','待办 ID');
-  if(todos.some(t=>!locations.some(p=>p.name===t.location)||!characters.some(c=>c.name===t.person)))throw Error('待办关联的地点和人物须存在');
+  if(todos.some(t=>!locations.some(p=>p.name===t.location)||(t.person!=='无'&&!characters.some(c=>c.name===t.person))))throw Error('待办关联的地点和人物须存在，未指派可填“无”');
   return {version:1,id:id(input.id,'世界 ID'),title:str(input.title,60,'世界名'),player,background:str(input.background,3000,'世界背景'),modules,start:{date:date(start.date),time:time(start.time),locationId,opening:str(start.opening,1800,'开场')},characters,locations,todos};
 }
 function packFresh(p=pack()){
@@ -1142,7 +1142,7 @@ function studioStatus(t){$('#studioStatus').textContent=t;}
 function studioLibrary(){
   $('#studioLibrary').innerHTML=[...packs.values()].map(p=>'<div class="studio-card '+(p.id===activePackId?'active':'')+'"><small>'+esc(p.id==='hibiya'?'ORIGINAL / BUILT-IN':p.id==='neo-tokyo'?'TRANSFER CASE / BUILT-IN':'CUSTOM / LOCAL')+'</small><h4>'+esc(p.title)+'</h4><p>'+esc(p.background)+'</p><div class="subtle">'+esc(p.player)+' · '+p.characters.length+' NPC · '+p.locations.length+' 地点 · '+p.modules.length+' 可选模块</div><div class="studio-actions"><button class="ghost-btn" data-world-id="'+esc(p.id)+'" '+(p.id===activePackId?'disabled':'')+'>'+ (p.id===activePackId?'当前世界':'进入世界')+'</button></div></div>').join('');
 }
-function studioDraft(p){const d=copy(p);d.id='world-'+Date.now().toString(36);d.modules=d.modules.filter(x=>PACK_MODULES.includes(x));return d;}
+function studioDraft(p){const d=copy(p);d.id='world-'+Date.now().toString(36);d.modules=d.modules.filter(x=>PACK_MODULES.includes(x));if(p.id==='hibiya'){d.todos=d.todos.map(t=>({...t,location:t.location==='学校图书馆'?d.locations.find(x=>x.id==='hibiya_library').name:t.location,person:d.characters.some(c=>c.name===t.person)?t.person:'无'}));}return d;}
 function studioOpen(d){$('#studioEditor').hidden=false;$('#studioJSON').value=JSON.stringify(d,null,2);studioFields(d);}
 function studioFields(d){$('#studioTitle').value=d.title||'';$('#studioPlayer').value=d.player||'';$('#studioDate').value=d.start?.date||'';$('#studioTime').value=d.start?.time||'';$('#studioBackground').value=d.background||'';$$('[data-module]').forEach(el=>el.checked=d.modules?.includes(el.value)||false);}
 function studioSync(){try{const d=JSON.parse($('#studioJSON').value);d.title=$('#studioTitle').value;d.player=$('#studioPlayer').value;d.background=$('#studioBackground').value;d.start={...d.start,date:$('#studioDate').value,time:$('#studioTime').value};d.modules=$$('[data-module]').filter(x=>x.checked).map(x=>x.value);$('#studioJSON').value=JSON.stringify(d,null,2);}catch{studioStatus('JSON 当前无效，请修正后再修改基本字段。');}}
@@ -1152,7 +1152,7 @@ function studioCreate(){try{
   const p=packValidate(JSON.parse($('#studioJSON').value));if(packs.has(p.id))throw Error('该 ID 已存在，请使用新 ID，避免覆盖旧配置和存档');if(packs.size>=22)throw Error('最多保留 20 个自定义世界');
   packs.set(p.id,p);const saved=studioStore();$('#studioEditor').hidden=true;packActivate(p.id);studioStatus('世界已创建 · '+p.title+(saved?' · 配置已保存到浏览器':' · 浏览器存储不可用，请导出备份'));
 }catch(e){studioStatus('配置未通过：'+String(e.message||e));}}
-function studioExport(){const p=studioDraft(pack());const blob=new Blob([JSON.stringify(p,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=p.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);studioStatus('导出可编辑配置（不包含运行存档或 API 密钥）。');}
+function studioExport(){const p=packValidate(studioDraft(pack()));const blob=new Blob([JSON.stringify(p,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=p.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);studioStatus('导出可编辑配置（不包含运行存档或 API 密钥）。');}
 const packRenderOriginal=renderAll;
 renderAll=function(){
   packRenderOriginal();const p=pack(),original=p.id==='hibiya';
@@ -1160,7 +1160,7 @@ renderAll=function(){
   $('#packModeChip').textContent='WORLD / '+p.id.toUpperCase();$('#packPlayerIdentity').textContent=original?'日比谷男子篮球部':p.player;$('#trainingAgenda').textContent=original?'18:00 篮球训练':state.nextEvent;$('#nextMatch').textContent=original?$('#nextMatch').textContent:'篮球未启用';$('#mLocation').textContent=state.world.location;
   const hide=(sel,yes)=>$$(sel).forEach(el=>{el.toggleAttribute('data-pack-hidden',yes)});
   hide('[data-action="schoolEvent"],[data-action="matchPrep"],[data-action="autoRoute"],[data-action="conflictScene"],[data-action="gentleScene"],[data-action="startMatch"],[data-action="openBasketball"]',!original);
-  hide('[data-action="openRelations"]',!packEnabled('relations'));hide('[data-action="openMap"]',!packEnabled('map'));
+  hide('[data-action="openRelations"]',!packEnabled('relations'));hide('[data-action="parallelScene"]',!packEnabled('director'));hide('[data-action="openMap"]',!packEnabled('map'));
   $('#plateauOnline').disabled=!original||MODEL_LOCAL;$('#plateauRetry').disabled=!original||MODEL_LOCAL;
   $$('.plateau-credit').forEach(el=>el.hidden=!original);$('.section-frame[data-section="map"] .module-title').textContent=original?'TOKYO / DIGITAL TWIN':'WORLD / SCHEMATIC ATLAS';
   $('#schematicLabel').textContent=original?'OFFLINE / SCHEMATIC — 非实测建筑':'FICTIONAL / SCHEMATIC — 虚构世界';
@@ -1171,6 +1171,7 @@ const packSectionOriginal=setSection;
 setSection=function(id){if(!packEnabled(id))return;packSectionOriginal(id);if(id==='studio')studioLibrary();};
 const packActionOriginal=runAction;
 runAction=async function(a){
+  if(a==='parallelScene'&&!packEnabled('director'))return;
   if(a==='saveLocal'){try{state.packId=activePackId;localStorage.setItem(packStorageKey(),JSON.stringify(state));log('SAVE','已保存 '+pack().title)}catch{log('WARN','浏览器不允许本地存档。')}return;}
   if(a==='loadLocal'){try{state=packDecode(localStorage.getItem(packStorageKey())||'{}',pack());packResetView();renderAll();log('SAVE','已恢复当前世界。')}catch{log('WARN','没有匹配当前世界的存档。')}return;}
   if(a==='reset'){state=packFresh();packResetView();currentSection='stage';openOverlay(false);renderAll();return;}
@@ -1198,7 +1199,7 @@ function studioInit(){
   $('#studioCreate').addEventListener('click',studioCreate);$('#studioClose').addEventListener('click',()=>$('#studioEditor').hidden=true);
   $('#studioLibrary').addEventListener('click',e=>{const b=e.target.closest('[data-world-id]');if(b)packActivate(b.dataset.worldId);});
   cases.push({id:'packs',title:'World Studio / 内容包隔离',desc:'自定义配置、模块、初始人物、世界身份及拒绝无效数据',run:()=>{
-    const p=packValidate(NEO_PACK),s=packFresh(p);check(s.packId===p.id&&s.focus==='岑遥'&&s.story[0].text===p.start.opening,'原创世界初始数据');check(!p.modules.includes('basketball')&&s.basketball.status==='未启用','专属玩法不泄漏');check(s.world.locationId==='archive'&&s.world.date==='2042-10-18','自定义时间地点');check(packFresh(HIBIYA_PACK).focus==='藤原千夏','日比谷原始案例保持');let bad=false;try{packValidate({...p,start:{...p.start,locationId:'missing'}})}catch{bad=true}check(bad,'拒绝不存在的起点');bad=false;try{packValidate({...p,modules:['basketball']})}catch{bad=true}check(bad,'拒绝不支持的专属模块');bad=false;try{packDecode(JSON.stringify(s),HIBIYA_PACK)}catch{bad=true}check(bad,'拒绝跨世界存档');
+    const p=packValidate(NEO_PACK),s=packFresh(p);check(packValidate(studioDraft(HIBIYA_PACK)).todos.length===2,'日比谷配置副本可导入');check(s.packId===p.id&&s.focus==='岑遥'&&s.story[0].text===p.start.opening,'原创世界初始数据');check(!p.modules.includes('basketball')&&s.basketball.status==='未启用','专属玩法不泄漏');check(s.world.locationId==='archive'&&s.world.date==='2042-10-18','自定义时间地点');check(packFresh(HIBIYA_PACK).focus==='藤原千夏','日比谷原始案例保持');let bad=false;try{packValidate({...p,start:{...p.start,locationId:'missing'}})}catch{bad=true}check(bad,'拒绝不存在的起点');bad=false;try{packValidate({...p,modules:['basketball']})}catch{bad=true}check(bad,'拒绝不支持的专属模块');bad=false;try{packDecode(JSON.stringify(s),HIBIYA_PACK)}catch{bad=true}check(bad,'拒绝跨世界存档');
   }});renderAll();
 }
 
