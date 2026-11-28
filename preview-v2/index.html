@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibiya Floating Panel · Preview 2.1</title>
+<title>Hibiya / Control 2.2 · Tokyo Digital Twin</title>
 <style>
 :root{
   --bg:#0a0a0f;
@@ -215,6 +215,21 @@ body{background:linear-gradient(130deg,#0c0d13 0%,#171820 54%,#0b0c12 54%);font-
 @media(min-width:1101px){.status-strip{grid-template-columns:repeat(4,minmax(0,1fr))}.metric .value{font-size:14px}.map-view{height:clamp(220px,31vh,350px);aspect-ratio:auto}.story-grid{grid-template-columns:minmax(200px,.72fr) minmax(0,1.55fr)}}
 @media(max-width:1100px){.map-view{max-height:420px}}
 
+
+/* Online Tokyo atlas; original SVG is retained as an explicitly labelled fallback. */
+#plateauView{width:100%;height:clamp(320px,48vh,560px);background:#15171e;position:relative;overflow:hidden}
+#plateauView[hidden],#tokyo3d[hidden],#schematicLabel[hidden]{display:none!important}
+#plateauView .cesium-widget,#plateauView .cesium-widget canvas{width:100%;height:100%;touch-action:none}
+#plateauView .cesium-viewer-bottom{bottom:4px;left:4px;max-width:calc(100% - 12px)}
+.plateau-mode{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:7px 0}
+.plateau-mode button[aria-pressed="true"]{background:#e40c31;color:white;border-color:#e40c31}
+#plateauStatus{font-size:12px;color:#e8e8eb;line-height:1.55;border-left:3px solid #d9082f;padding-left:9px;margin:7px 0;min-height:1.5em}
+.plateau-credit{font-size:11px;color:#c2c7d0;line-height:1.6;margin:8px 0;overflow-wrap:anywhere}
+.plateau-credit a{color:#c9deff;text-decoration:underline}
+body.atlas-expanded .story-grid{grid-template-columns:minmax(0,1fr)}
+body.atlas-expanded .story-panel{display:none}
+body.atlas-expanded .preview-stage{min-width:0}
+@media(max-width:1100px){#plateauView{height:clamp(320px,54vh,540px)}}
 </style>
 </head>
 <body>
@@ -366,7 +381,7 @@ body{background:linear-gradient(130deg,#0c0d13 0%,#171820 54%,#0b0c12 54%);font-
             <div id="relationList" style="display:grid; gap:10px"></div>
           </div>
 
-          <div class="section-frame" data-section="map"><div class="module-kicker">TOKYO / CITY ATLAS</div><div class="module-title">CITY IN 3D</div><div class="map-wrap"><svg id="tokyo3d" class="map-view" viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg" aria-label="东京立体示意地图"></svg><div class="map-overlay">SCHEMATIC 3D / TOKYO</div></div><div class="map-tools"><button class="ghost-btn" data-map="rotateL">↶ 左转</button><button class="ghost-btn" data-map="rotateR">↷ 右转</button><button class="ghost-btn" data-map="zoomIn">+</button><button class="ghost-btn" data-map="zoomOut">−</button><button class="ghost-btn" data-map="flat">2D / 3D</button><button class="ghost-btn" data-map="home">定位</button></div><div class="subtle">拖动旋转与俯仰，滚轮缩放。地标来自原版坐标；建筑为程序化示意，连线与耗时均为估算，不是实时导航。</div><div class="map-tools"><input id="mapSearch" aria-label="搜索地点" placeholder="搜索东京地点"><select id="mapCategory" aria-label="地点分类"><option value="all">全部分类</option><option value="school">学校</option><option value="home">住宅</option><option value="basketball">篮球</option><option value="transport">交通</option><option value="daily">日常</option><option value="shopping">商业</option><option value="leisure">散步</option><option value="shrine">神社</option><option value="entertainment">娱乐</option><option value="event">活动</option><option value="landmark">地标</option></select></div><div class="map-destination"><strong id="destinationName"></strong><div id="destinationMeta" class="subtle"></div><div id="destinationNote" class="subtle"></div><select id="transportMode" aria-label="交通方式"><option value="walk">步行</option><option value="train">电车（示例）</option><option value="car">出租车（示例）</option></select><button class="action-btn" id="goDestination">前往此处</button></div><div id="mapCount" class="subtle"></div><div class="route-list" id="routeList"></div></div>
+          <div class="section-frame" data-section="map"><div class="module-kicker">TOKYO / CITY ATLAS</div><div class="module-title">TOKYO / DIGITAL TWIN</div><div class="plateau-mode" role="group" aria-label="地图数据源"><button class="action-btn" id="plateauOnline" aria-pressed="true">真实城市 / PLATEAU</button><button class="ghost-btn" id="plateauOffline" aria-pressed="false">离线示意</button><button class="ghost-btn" id="plateauRetry">重新加载</button><button class="ghost-btn" id="plateauExpand" aria-pressed="false">扩大地图</button></div><div id="plateauStatus" role="status" aria-live="polite">进入地图后连接官方三维数据服务。</div><div class="map-wrap"><div id="plateauView" aria-label="PLATEAU 东京三维城市地图"></div><svg id="tokyo3d" hidden class="map-view" viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg" aria-label="东京离线立体示意地图"></svg><div id="schematicLabel" class="map-overlay" hidden>OFFLINE / SCHEMATIC — 非实测建筑</div></div><div class="map-tools"><button class="ghost-btn" data-map="rotateL">↶ 左转</button><button class="ghost-btn" data-map="rotateR">↷ 右转</button><button class="ghost-btn" data-map="zoomIn">+</button><button class="ghost-btn" data-map="zoomOut">−</button><button class="ghost-btn" data-map="flat">2D / 3D</button><button class="ghost-btn" data-map="home">定位</button></div><div class="subtle">在线模式：左键拖动平移，中键拖动旋转与俯仰，滚轮缩放；离线模式：拖动旋转。红色虚线与交通耗时为游戏估算，不是实时导航。<div class="plateau-credit">建筑及地形：<a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener noreferrer">国土交通省 Project PLATEAU</a> · <a href="https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/" target="_blank" rel="noopener noreferrer">3D Tiles 数据</a> · <a href="https://docs.plateauview.mlit.go.jp/datasets/terrain/" target="_blank" rel="noopener noreferrer">地形数据</a> · <a href="https://www.mlit.go.jp/plateau/site-policy/" target="_blank" rel="noopener noreferrer">利用条件</a><br>底图：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院（地理院タイル）</a> · 显示引擎：<a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener noreferrer">CesiumJS</a><br>本项目叠加虚构角色地点、游戏标记与估算连线，调整显示色彩；并非官方制作或实时实景。离线建筑为示意，与 PLATEAU 无关。</div></div><div class="map-tools"><input id="mapSearch" aria-label="搜索地点" placeholder="搜索东京地点"><select id="mapCategory" aria-label="地点分类"><option value="all">全部分类</option><option value="school">学校</option><option value="home">住宅</option><option value="basketball">篮球</option><option value="transport">交通</option><option value="daily">日常</option><option value="shopping">商业</option><option value="leisure">散步</option><option value="shrine">神社</option><option value="entertainment">娱乐</option><option value="event">活动</option><option value="landmark">地标</option></select></div><div class="map-destination"><strong id="destinationName"></strong><div id="destinationMeta" class="subtle"></div><div id="destinationNote" class="subtle"></div><select id="transportMode" aria-label="交通方式"><option value="walk">步行</option><option value="train">电车（示例）</option><option value="car">出租车（示例）</option></select><button class="action-btn" id="goDestination">前往此处</button></div><div id="mapCount" class="subtle"></div><div class="route-list" id="routeList"></div></div>
 <div class="section-frame" data-section="todo">
             <div class="todo-list" id="todoList"></div>
           </div>
@@ -793,7 +808,159 @@ document.addEventListener('click',e=>{if(testing){e.preventDefault();e.stopImmed
 $('#mapCategory').addEventListener('change',e=>{mapCategory=e.target.value;renderRoutes();});$('#mapSearch').addEventListener('input',e=>{mapSearch=e.target.value;renderRoutes();});$('#transportMode').addEventListener('change',e=>{transport=e.target.value;renderRoutes();});const svg=$('#tokyo3d');let drag=null;svg.addEventListener('pointerdown',e=>{mapDragged=false;drag={x:e.clientX,y:e.clientY,b:camera.bearing,p:camera.pitch,id:e.pointerId};});svg.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5){mapDragged=true;svg.setPointerCapture(e.pointerId);camera.bearing=drag.b+dx*.5;camera.pitch=Math.max(0,Math.min(75,drag.p-dy*.25));mapSvg();}});const stop=()=>{drag=null;setTimeout(()=>mapDragged=false,80)};svg.addEventListener('pointerup',stop);svg.addEventListener('pointercancel',stop);svg.addEventListener('wheel',e=>{e.preventDefault();camera.zoom=Math.min(7,Math.max(.16,camera.zoom*(e.deltaY<0?1.12:.89)));mapSvg();},{passive:false});}
 let mapDragged=false;
 
+
+/* Surveyed building geometry is streamed directly from PLATEAU; no ion token. */
+const CITY_SOURCES=Object.freeze({
+  cesium:'https://cesium.com/downloads/cesiumjs/releases/1.127/Build/Cesium/',
+  tokyo:'https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-lod1-latest/tileset.json',
+  chiyoda:'https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13101-bldg-lod1-latest/tileset.json',
+  terrain:'https://tile.plateauview.mlit.go.jp/terrain',
+  basemap:'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'
+});
+let atlasMode='online',atlasViewer=null,atlasTask=null,atlasLibrary=null,atlasFailed=false,atlasEpoch=0,atlasKey='',atlasExpanded=false,atlasLoaded=false,atlasScope='',atlasTerrain='加载中',atlasTileError=false,atlasHeading=-24,atlasPitch=-48,atlasRange=2200;
+const drawOfflineAtlas=mapSvg;
+function atlasStatus(text){$('#plateauStatus').textContent=text;}
+function atlasReport(){
+  const data=atlasLoaded?'已收到建筑瓦片':'正在请求建筑瓦片';
+  atlasStatus((atlasScope||'PLATEAU')+' · '+data+' · 地形：'+atlasTerrain+(atlasTileError?' · 部分瓦片请求失败':''));
+}
+function atlasShow(){
+  const online=atlasMode==='online';
+  $('#plateauView').hidden=!online;$('#tokyo3d').hidden=online;$('#schematicLabel').hidden=online;
+  $('#plateauOnline').setAttribute('aria-pressed',String(online));$('#plateauOffline').setAttribute('aria-pressed',String(!online));
+  if(!online)atlasStatus('离线示意模式 · 建筑不是东京实测数据。');
+}
+function atlasTimeout(promise,ms,label){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+'超时')),ms);})]).finally(()=>clearTimeout(timer));}
+function loadCesium(){
+  if(window.Cesium)return Promise.resolve(window.Cesium);
+  if(atlasLibrary)return atlasLibrary;
+  atlasLibrary=new Promise((resolve,reject)=>{
+    window.CESIUM_BASE_URL=CITY_SOURCES.cesium;
+    if(!document.getElementById('plateauCesiumCSS')){const l=document.createElement('link');l.id='plateauCesiumCSS';l.rel='stylesheet';l.href=CITY_SOURCES.cesium+'Widgets/widgets.css';document.head.appendChild(l);}
+    const s=document.createElement('script');s.src=CITY_SOURCES.cesium+'Cesium.js';s.async=true;
+    const timer=setTimeout(()=>{s.remove();reject(new Error('三维引擎下载超时'));},20000);
+    s.onload=()=>{clearTimeout(timer);window.Cesium?resolve(window.Cesium):reject(new Error('三维引擎未初始化'));};
+    s.onerror=()=>{clearTimeout(timer);s.remove();reject(new Error('三维引擎下载失败'));};document.head.appendChild(s);
+  }).catch(e=>{atlasLibrary=null;throw e;});return atlasLibrary;
+}
+function atlasFocus(fit=true){
+  if(!atlasViewer||atlasViewer.isDestroyed()||atlasMode!=='online')return;
+  const C=window.Cesium,a=here(),b=spot(selectedPlace)||a;
+  const lon=fit?(a.lng+b.lng)/2:a.lng,lat=fit?(a.lat+b.lat)/2:a.lat;
+  if(fit)atlasRange=Math.max(1200,Math.min(65000,Math.hypot((a.lng-b.lng)*90300,(a.lat-b.lat)*111200)*1.8+1000));
+  const v=atlasViewer;
+  if(v.scene.mode===C.SceneMode.SCENE2D)v.camera.setView({destination:C.Cartesian3.fromDegrees(lon,lat,atlasRange)});
+  else if(v.scene.mode===C.SceneMode.SCENE3D){
+    v.camera.lookAt(C.Cartesian3.fromDegrees(lon,lat,45),new C.HeadingPitchRange(C.Math.toRadians(atlasHeading),C.Math.toRadians(atlasPitch),atlasRange));
+    v.camera.lookAtTransform(C.Matrix4.IDENTITY);
+  }v.scene.requestRender();
+}
+function atlasSync(){
+  const v=atlasViewer;if(!v||v.isDestroyed()||atlasMode!=='online'||currentSection!=='map')return;
+  const C=window.Cesium,a=here(),b=spot(selectedPlace)||a,visible=mapFiltered();
+  const key=[a.id,b.id,visible.map(p=>p.id).join(',')].join('|');
+  if(key===atlasKey){v.resize();v.scene.requestRender();return;}atlasKey=key;
+  const pins=new Map(visible.map(p=>[p.id,p]));pins.set(a.id,a);pins.set(b.id,b);
+  v.entities.suspendEvents();
+  try{
+    v.entities.removeAll();
+    for(const p of pins.values()){
+      const special=p.id===a.id||p.id===b.id;
+      const color=C.Color.fromCssColorString(p.id===a.id?'#43ef9b':p.id===b.id?'#ff284c':p.category==='basketball'?'#ffd24a':'#f1f4fa');
+      v.entities.add({id:'hibiya:'+p.id,position:C.Cartesian3.fromDegrees(p.lng,p.lat),
+        point:{pixelSize:special?12:7,color,outlineColor:C.Color.BLACK,outlineWidth:2,heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Infinity},
+        label:{text:p.name,font:special?'bold 13px sans-serif':'12px sans-serif',fillColor:color,outlineColor:C.Color.BLACK,outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(11,-15),horizontalOrigin:C.HorizontalOrigin.LEFT,heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Infinity,distanceDisplayCondition:new C.DistanceDisplayCondition(0,special?100000:4500)}});
+    }
+    if(a.id!==b.id)v.entities.add({id:'hibiya:route',polyline:{positions:C.Cartesian3.fromDegreesArray([a.lng,a.lat,b.lng,b.lat]),width:4,clampToGround:true,classificationType:C.ClassificationType.TERRAIN,material:new C.PolylineDashMaterialProperty({color:C.Color.fromCssColorString('#ff284c'),dashLength:16})}});
+  }finally{v.entities.resumeEvents();}
+  v.resize();v.scene.requestRender();
+}
+function atlasFail(e,epoch){
+  if(epoch!==atlasEpoch)return;atlasFailed=true;++atlasEpoch;atlasTask=null;
+  if(atlasViewer&&!atlasViewer.isDestroyed())atlasViewer.destroy();atlasViewer=null;atlasKey='';
+  if(atlasMode==='online'){atlasMode='offline';atlasShow();drawOfflineAtlas();atlasStatus('真实地图加载失败，已切换离线示意（非真实建筑）。可重新加载。'+String(e?.message||'').slice(0,150));}
+}
+async function atlasStart(){
+  if(atlasViewer||atlasTask||atlasFailed||atlasMode!=='online'||currentSection!=='map')return atlasTask;
+  const epoch=++atlasEpoch;atlasLoaded=false;atlasTileError=false;atlasScope='';atlasTerrain='加载中';
+  atlasStatus('正在连接 PLATEAU 官方服务。首次加载需要联网及 WebGL。');
+  atlasTask=(async()=>{
+    const C=await loadCesium();if(epoch!==atlasEpoch||atlasMode!=='online'||currentSection!=='map')return;
+    const v=new C.Viewer('plateauView',{animation:false,timeline:false,baseLayerPicker:false,baseLayer:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,vrButton:false,requestRenderMode:true,maximumRenderTimeChange:Infinity,terrainProvider:new C.EllipsoidTerrainProvider(),scene3DOnly:false});
+    atlasViewer=v;atlasKey='';
+    v.scene.globe.baseColor=C.Color.fromCssColorString('#303440');v.scene.globe.depthTestAgainstTerrain=false;
+    v.scene.screenSpaceCameraController.maximumZoomDistance=100000;v.scene.screenSpaceCameraController.minimumZoomDistance=80;
+    v.resolutionScale=Math.min(1,1.6/(window.devicePixelRatio||1));
+    const provider=new C.UrlTemplateImageryProvider({url:CITY_SOURCES.basemap,maximumLevel:18,credit:new C.Credit('<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院（地理院タイル）</a>',true),enablePickFeatures:false});
+    v.imageryLayers.addImageryProvider(provider);
+    provider.errorEvent.addEventListener(()=>{if(epoch===atlasEpoch&&atlasMode==='online'&&!atlasTileError){atlasTileError=true;atlasReport();}});
+    v.scene.renderError.addEventListener((scene,error)=>setTimeout(()=>atlasFail(error,epoch),0));
+    v.screenSpaceEventHandler.setInputAction(click=>{
+      const hit=v.scene.pick(click.position),id=hit?.id?.id;
+      if(typeof id==='string'&&id.startsWith('hibiya:')&&id!=='hibiya:route')selectPlace(id.slice(7));
+    },C.ScreenSpaceEventType.LEFT_CLICK);
+    atlasSync();atlasFocus(true);
+    const terrainJob=atlasTimeout(C.CesiumTerrainProvider.fromUrl(CITY_SOURCES.terrain,{requestVertexNormals:true}),18000,'地形').then(t=>{
+      if(epoch!==atlasEpoch||v.isDestroyed())return;v.terrainProvider=t;atlasTerrain='PLATEAU';atlasKey='';atlasSync();if(atlasMode==='online')atlasReport();
+    }).catch(()=>{if(epoch!==atlasEpoch||v.isDestroyed())return;atlasTerrain='椭球备用（高度可能不对齐）';if(atlasMode==='online')atlasReport();});
+    let tiles;
+    const options={maximumScreenSpaceError:16,cacheBytes:134217728,maximumCacheOverflowBytes:67108864};
+    try{tiles=await atlasTimeout(C.Cesium3DTileset.fromUrl(CITY_SOURCES.tokyo,options),25000,'东京都建筑目录');atlasScope='东京都 LOD1';}
+    catch(e){if(epoch!==atlasEpoch||v.isDestroyed())return;atlasStatus('全东京目录暂不可用，尝试千代田区官方备用数据。');tiles=await atlasTimeout(C.Cesium3DTileset.fromUrl(CITY_SOURCES.chiyoda,options),20000,'千代田区建筑目录');atlasScope='千代田区 LOD1（有限覆盖）';}
+    if(epoch!==atlasEpoch||v.isDestroyed()){tiles.destroy();return;}
+    // Neutral display styling; do not alter surveyed geometry.
+    tiles.style=new C.Cesium3DTileStyle({color:'color("#d0d2d8")'});
+    tiles.tileLoad.addEventListener(()=>{if(epoch!==atlasEpoch||atlasLoaded)return;atlasLoaded=true;if(atlasMode==='online')atlasReport();});
+    tiles.tileFailed.addEventListener(()=>{if(epoch!==atlasEpoch||atlasTileError)return;atlasTileError=true;if(atlasMode==='online')atlasReport();});
+    v.scene.primitives.add(tiles);if(atlasMode==='online')atlasReport();v.scene.requestRender();
+    setTimeout(()=>{if(epoch===atlasEpoch&&!atlasLoaded&&atlasMode==='online')atlasStatus((atlasScope||'PLATEAU')+' · 已连接目录，但尚未收到建筑瓦片。请检查网络、缩放到市区，或选择离线示意。');},35000);
+    await terrainJob;
+  })().catch(e=>atlasFail(e,epoch)).finally(()=>{if(epoch===atlasEpoch)atlasTask=null;});
+  return atlasTask;
+}
+function atlasSwitch(mode,retry=false){
+  if(retry||(mode==='online'&&atlasFailed)){++atlasEpoch;if(atlasViewer&&!atlasViewer.isDestroyed())atlasViewer.destroy();atlasViewer=null;atlasTask=null;atlasFailed=false;atlasKey='';}
+  atlasMode=mode;atlasShow();
+  if(mode==='offline'){drawOfflineAtlas();return;}
+  if(atlasViewer){atlasReport();atlasSync();atlasViewer.resize();atlasViewer.scene.requestRender();}
+  else atlasStart();
+}
+mapSvg=function(){
+  if(currentSection!=='map')return;
+  if(atlasMode==='offline')drawOfflineAtlas();else if(atlasViewer)atlasSync();else atlasStart();
+};
+const atlasSelectOriginal=selectPlace;
+selectPlace=function(id,center=true){atlasSelectOriginal(id,center);if(center&&currentSection==='map')atlasFocus(true);};
+const atlasTravelOriginal=travelTo;
+travelTo=function(id,mode=transport){const result=atlasTravelOriginal(id,mode);if(result&&currentSection==='map')atlasFocus(true);return result;};
+const atlasRenderSectionOriginal=renderSection;
+renderSection=function(){atlasRenderSectionOriginal();document.body.classList.toggle('atlas-expanded',currentSection==='map'&&atlasExpanded);};
+const atlasSectionOriginal=setSection;
+setSection=function(id){atlasSectionOriginal(id);if(id==='map'){atlasShow();requestAnimationFrame(()=>{if(atlasViewer&&!atlasViewer.isDestroyed()){atlasViewer.resize();atlasViewer.scene.requestRender();}else if(atlasMode==='online')atlasStart();});}};
+function atlasControls(){
+  $('#plateauOnline').addEventListener('click',()=>atlasSwitch('online'));
+  $('#plateauOffline').addEventListener('click',()=>atlasSwitch('offline'));
+  $('#plateauRetry').addEventListener('click',()=>atlasSwitch('online',true));
+  $('#plateauExpand').addEventListener('click',()=>{atlasExpanded=!atlasExpanded;document.body.classList.toggle('atlas-expanded',atlasExpanded&&currentSection==='map');$('#plateauExpand').setAttribute('aria-pressed',String(atlasExpanded));$('#plateauExpand').textContent=atlasExpanded?'恢复布局':'扩大地图';requestAnimationFrame(()=>{if(atlasViewer){atlasViewer.resize();atlasViewer.scene.requestRender();}});});
+  document.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-map]');if(!btn||atlasMode!=='online')return;
+    e.preventDefault();e.stopImmediatePropagation();if(testing||!atlasViewer)return;
+    const v=atlasViewer,C=window.Cesium,k=btn.dataset.map;
+    if(k==='flat'){
+      if(v.scene.mode===C.SceneMode.SCENE2D)v.scene.morphTo3D(0);else v.scene.morphTo2D(0);
+      atlasFocus(true);
+    }else if(k==='home'){atlasHeading=-24;atlasPitch=-48;atlasRange=1700;atlasFocus(false);}
+    else if(k==='zoomIn'||k==='zoomOut'){
+      const amount=Math.max(40,Math.min(20000,v.camera.positionCartographic.height*.22));
+      if(k==='zoomIn')v.camera.zoomIn(amount);else v.camera.zoomOut(amount);
+    }else if(k==='rotateL'||k==='rotateR'){
+      if(v.scene.mode===C.SceneMode.SCENE3D){atlasHeading+=k==='rotateL'?-25:25;atlasFocus(true);}
+    }v.scene.requestRender();
+  },true);
+}
+
 init();
+atlasControls();
 bindUpgrade();
 </script>
 </body>
