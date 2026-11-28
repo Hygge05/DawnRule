@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "id": "neo-tokyo",
+  "title": "Neo Tokyo / 夜城调查",
+  "player": "林澈",
+  "background": "原创近未来都市悬疑。调查员林澈在档案馆接到一份匿名失物委托，向档案管理员和交通调度员查找线索。所有地点、人物与城市模型均为虚构示意。",
+  "modules": [
+    "relations",
+    "map",
+    "todo",
+    "director"
+  ],
+  "start": {
+    "date": "2042-10-18",
+    "time": "19:10",
+    "locationId": "archive",
+    "opening": "夜色落下，档案馆的终端收到一份匿名委托：寻找一枚遗失的记录芯片。"
+  },
+  "characters": [
+    {
+      "name": "岑遥",
+      "close": 12,
+      "trust": 18,
+      "romance": 0,
+      "stage": "合作伙伴",
+      "note": "档案管理员，谨慎，重视证据，不会凭空知道调查结果。"
+    },
+    {
+      "name": "陆鸣",
+      "close": 4,
+      "trust": 7,
+      "romance": 0,
+      "stage": "初识",
+      "note": "交通调度员，熟悉夜城交通，只有获得可靠线索才会透露更多信息。"
+    },
+    {
+      "name": "许舟",
+      "close": 6,
+      "trust": 9,
+      "romance": 0,
+      "stage": "委托联系人",
+      "note": "匿名委托的中间人，身份信息有限。"
+    }
+  ],
+  "locations": [
+    {
+      "id": "archive",
+      "name": "中央档案馆",
+      "category": "daily",
+      "lat": 35.6768,
+      "lng": 139.7425,
+      "area": "虚构北区",
+      "note": "调查起点，整理资料。"
+    },
+    {
+      "id": "terminal",
+      "name": "夜线交通站",
+      "category": "transport",
+      "lat": 35.687,
+      "lng": 139.754,
+      "area": "虚构东区",
+      "note": "询问列车与失物记录。"
+    },
+    {
+      "id": "market",
+      "name": "回声市场",
+      "category": "shopping",
+      "lat": 35.666,
+      "lng": 139.726,
+      "area": "虚构南区",
+      "note": "寻找公开线索。"
+    }
+  ],
+  "todos": [
+    {
+      "id": "lead-1",
+      "title": "核对遗失芯片记录",
+      "time": "20:00",
+      "location": "中央档案馆",
+      "person": "岑遥",
+      "done": false
+    }
+  ]
+}
