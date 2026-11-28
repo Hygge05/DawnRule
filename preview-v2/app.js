@@ -1,5 +1,8 @@
 
+let uiLang='zh';
+const NAV_EN={"showcase":"Guided demo / case study","stage":"Story / current state","world":"Clock / environment","basketball":"Match / statistics","relations":"Relationships / history","map":"Locations / travel","todo":"Tasks / commitments","director":"Agency / event controls","tests":"Regression checks","models":"Model routing / review","studio":"World packs / editor","narrative":"Checkpoints / branches","characters":"Profiles / schedules / knowledge","consistency":"Validation / issue reports","benchmark":"Fixtures / paired evaluation"};
 const NAV_ITEMS = [
+  {id:'showcase', label:'Showcase', desc:'引导演示 / 项目说明'},
   {id:'stage', label:'Stage', desc:'剧情舞台 / 核心状态'},
   {id:'world', label:'World', desc:'世界时钟 / 自然环境'},
   {id:'basketball', label:'Basketball', desc:'比赛控制 / 数据联动'},
@@ -43,7 +46,7 @@ const INITIAL = () => ({
     {id:'t2', title:'参加篮球部训练', time:'18:00', location:'日比谷高校体育馆', person:'男子篮球部', done:false}
   ],
   logs:[
-    {tag:'BOOT', text:'Preview 2.9 已载入。当前为本地可测试展示环境。'},
+    {tag:'BOOT', text:'Preview 3.0 已载入。当前为本地可测试展示环境。'},
     {tag:'INFO', text:'你现在可以切换模块、触发事件，或直接运行 Test Lab。'}
   ],
   story:[
@@ -84,7 +87,7 @@ function relationship(name){return state.relationships.find(x=>x.name===name);}
 function changeRelation(name, delta){const r=relationship(name); if(!r) return; r.close=Math.max(0,Math.min(100,r.close+(delta.close||0))); r.trust=Math.max(0,Math.min(100,r.trust+(delta.trust||0))); r.romance=Math.max(0,Math.min(100,r.romance+(delta.romance||0))); if(r.close>=30 && r.stage==='普通同学') r.stage='熟悉'; if(r.close>=18 && (r.stage==='认识' || r.stage==='刚认识' || r.stage==='初识')) r.stage='普通同学'; if(r.romance>=12) r.stage='暧昧'; renderRelations();}
 
 function renderNav(){
-  $('#nav').innerHTML = NAV_ITEMS.filter(item=>packEnabled(item.id)).map(item=>`<button class="nav-btn ${currentSection===item.id?'active':''}" data-nav="${item.id}">${item.label}<span>${item.desc}</span></button>`).join('');
+  $('#nav').innerHTML = NAV_ITEMS.filter(item=>packEnabled(item.id)).map(item=>`<button class="nav-btn ${currentSection===item.id?'active':''}" data-nav="${item.id}">${item.label}<span>${typeof uiLang!=='undefined'&&uiLang==='en'?(NAV_EN[item.id]||item.desc):item.desc}</span></button>`).join('');
 }
 function renderStory(){
   $('#storyFeed').innerHTML = state.story.map(msg=>`<div class="msg ${msg.role==='user'?'user':'system'}"><span class="name">${esc(msg.name)}</span>${esc(msg.text)}</div>`).join('');
@@ -945,3 +948,65 @@ function bmInit(){
 }
 
 bmInit();
+
+/* Guided case study uses the public engine API and disposable sessions. */
+const UI_LABELS={"继续场景":"Continue scene","+15 分钟":"+15 min","校园事件":"Campus event","训练 / 比赛":"Training / match","保存":"Save","恢复":"Load","重置演示":"Reset demo","体力":"Stamina","疲劳":"Fatigue","状态":"Status","主角身份":"Player identity","主角代行":"Player agency","NPC 执行":"NPC autonomy","描写密度":"Detail level","剧情视角":"Perspective","最近待办":"Next task","近期活动":"Agenda","玩法状态":"Module status","路线状态":"Travel status","本地模拟":"Local simulation","自动测试":"Automated tests","地图网络":"Map source","用途":"Purpose","日期":"Date","时间":"Time","地点":"Location","场景":"Scene","季节":"Season","天气":"Weather","温度":"Temperature","日光":"Daylight","平行镜头":"Parallel scene","推进至傍晚":"Advance to dusk","世界时间单一真源":"Single world clock","授权跳时保护":"Time jump guard","自然环境同步":"Environment sync","开赛":"Start match","两分 +2":"Two points +2","三分 +3":"Three points +3","助攻 +1":"Assist +1","对方 +2":"Opponent +2","篮板 +1":"Rebound +1","抢断 +1":"Steal +1","盖帽 +1":"Block +1","犯规 +1":"Foul +1","下一节 / 加时":"Next period / overtime","终场结算":"Finish match","个人犯规":"Personal fouls","剩余体力":"Stamina remaining","真实城市 / PLATEAU":"Real city / PLATEAU","离线示意":"Offline schematic","重新加载":"Reload","扩大地图":"Expand map","↶ 左转":"↶ Rotate left","↷ 右转":"↷ Rotate right","定位":"Locate","全部分类":"All categories","学校":"School","住宅":"Home","篮球":"Basketball","交通":"Transport","日常":"Daily life","商业":"Shopping","散步":"Leisure","神社":"Shrine","娱乐":"Entertainment","活动":"Event","地标":"Landmark","步行":"Walk","电车（示例）":"Train (estimate)","出租车（示例）":"Car (estimate)","前往此处":"Travel here","主角自然":"Player-led","主角强代行":"Higher delegation","NPC 均衡":"Balanced NPC","NPC 强化":"Higher NPC autonomy","标准描写":"Standard detail","细致描写":"Rich detail","自动攻略演示":"Scripted route","冲突事件":"Conflict scene","温和互动":"Gentle interaction","运行全部":"Run all","测试通过":"Tests passed","模型提供商":"Provider","模型 ID":"Model ID","最大输出 Token":"Max output tokens","检查连接":"Check connection","测试生成（可能消耗额度）":"Test generation (may cost credits)","本地启动指南":"Local setup","自由行动":"Player action","生成并审核":"Generate & review","取消请求":"Cancel request","确认写入世界状态":"Confirm state update","丢弃":"Discard","查看最近校验记录":"Recent validation log","新建世界":"New world","复制当前配置":"Duplicate current pack","导出当前 JSON":"Export JSON","导入 JSON 文件":"Import JSON","世界名称":"World name","主角名称":"Player name","开始日期":"Start date","开始时间":"Start time","世界背景":"World background","人物关系":"Relationships","地图移动":"Map travel","任务":"Tasks","导演":"Director","人物、地点、初始事件及完整配置 (JSON)":"Characters, locations, events and full JSON","验证并创建新世界":"Validate & create world","取消":"Cancel","节点名称":"Checkpoint name","记录当前节点":"Record checkpoint","保存剧情树":"Save tree","回到所选节点":"Restore selected checkpoint","从所选节点创建分支":"Fork selected checkpoint","节点 A":"Node A","节点 B":"Node B","选择角色":"Select character","身份与核心设定（锁定）":"Identity / locked canon","外貌、行为习惯与说话方式":"Appearance, behaviour and speech","短期与长期目标":"Short- and long-term goals","保存补充档案":"Save profile","角色 A":"Character A","角色 B":"Character B","已建立的关系":"Established relationship","记录 NPC 关系":"Record NPC relationship","开始":"Start","结束":"End","添加日程":"Add schedule","清空该角色日程":"Clear schedule","事实或事件":"Fact or event","可见范围":"Visibility","仅所选 NPC 与玩家":"Selected NPC and player","所有 NPC":"All NPCs","添加记忆":"Record memory","共享所选记忆给另一角色":"Share selected memory","记忆":"Memory","接收者":"Recipient","生成结果 JSON":"Model output JSON","检查输出":"Inspect output","合法示例":"Valid example","冲突示例":"Conflict example","运行规则样本":"Run rule fixtures","模型 / 版本":"Model / version","相同用户行动":"Same player action","冻结当前世界并生成两组提示":"Freeze state & prepare A/B prompts","A / B 提示（可复制）":"A/B prompts (copyable)","A 基础提示":"A baseline prompt","B 控制提示":"B controlled prompt","A 基础模式输出":"A baseline output","B 控制模式输出":"B controlled output","同意真实调用可能消耗额度（两次请求）":"I accept potential costs for two requests","本地真实对照":"Run local model pair","评估粘贴结果":"Evaluate pasted outputs","导出实验 JSON":"Export experiment JSON","运行本步":"Run step","下一步":"Next step","查看对应模块":"Open module","重新开始":"Restart","日常交流":"Conversation","提供帮助":"Help","特别互动":"Special interaction","意见不合":"Disagreement","完成事项":"Complete task","进入世界":"Enter world","当前世界":"Current world","恢复布局":"Restore layout","暂无日程":"No schedule","无已记录事实":"No recorded facts","暂无报告":"No report","未运行":"Not run","无对照实验。":"No paired results.","选择两个节点。":"Select two nodes."};
+const SHOW_STEPS=[
+ {id:'studio',zh:'世界配置',en:'World configuration',z:'同一套引擎读取不同内容包；日比谷是完整案例，Neo Tokyo 是迁移样例。',e:'One engine reads different content packs. Hibiya is the full case; Neo Tokyo is the transfer case.'},
+ {id:'map',zh:'空间与时间',en:'Space and time',z:'实际执行共享移动规则，计算耗时并同步世界时钟。真实东京地图在 Map 中查看；本步不请求地图瓦片。',e:'Execute the shared travel rule and advance the clock. Open Map for the online Tokyo atlas; this step requests no tiles.'},
+ {id:'characters',zh:'人物与知情范围',en:'Characters and knowledge',z:'调整信任、记录私有事实，检查两个角色的知情差异。',e:'Adjust trust, record a private fact and compare what two NPCs know.'},
+ {id:'consistency',zh:'生成审核',en:'Generation review',z:'分别检查合法提案和越权地点声明；仅确认合法提案。',e:'Inspect a valid proposal and an unauthorized location claim; commit only the reviewed valid one.'},
+ {id:'narrative',zh:'剧情分支',en:'Narrative branching',z:'从同一快照创建不同结果，回溯不会覆盖已记录快照。',e:'Create two outcomes from the same checkpoint without losing either snapshot.'},
+ {id:'benchmark',zh:'跨题材复用',en:'Transfer and evaluation',z:'用 Neo Tokyo 内容包执行相同规则并比较合法与错误声明；不是模型质量实测。',e:'Run the same rules in Neo Tokyo and compare valid/invalid claims. This is not a live model benchmark.'}
+];
+let showIndex=0,showExecuted=false;
+const tr=(zh,en)=>uiLang==='en'?en:zh;
+function showResult(index){
+  const p=index===5?NEO_PACK:HIBIYA_PACK;
+  const initial=packFresh(p),session=HibiyaEngine.createSession({pack:p,initialState:initial});
+  const start=session.getState(),E=HibiyaEngine,a=p.characters[0].name,b=p.characters[1]?.name||a;
+  const snapshot=()=>session.getState();
+  if(index===0)return {world:p.title,player:p.player,characters:p.characters.length,locations:p.locations.length,modules:p.modules.join(', '),initial:start.world.date+' '+start.world.time};
+  if(index===1){const target=p.locations.find(x=>x.id==='hibiya_gym')||p.locations.find(x=>x.id!==start.world.locationId);session.dispatch({type:'location.travel',locationId:target.id,mode:'walk'});const s=snapshot();return {from:start.world.location,to:s.world.location,time_before:start.world.time,time_after:s.world.time,elapsed_minutes:E.absoluteMinutes(s.world)-E.absoluteMinutes(start.world)};}
+  if(index===2){session.dispatch({type:'relation.adjust',name:a,delta:{trust:2}});session.dispatch({type:'character.remember',name:a,text:'Portfolio fixture: private conversation',visibility:'private'});const s=snapshot();return {character:a,trust_before:start.relationships[0].trust,trust_after:s.relationships[0].trust,known_by_a:E.characters.known(s,a,p).length,known_by_b:E.characters.known(s,b,p).length};}
+  if(index===3){const valid={narrative:'The scene continues.',elapsed_minutes:2,scene:'Review example',relations:[],claims:E.clClaims(start,2)},bad=copy(valid);bad.claims.location_id='unauthorized';const rejected=session.inspect(JSON.stringify(bad)),accepted=session.inspect(JSON.stringify(valid));session.submit(JSON.stringify(valid),{confirmed:true,expectedState:session.revision()});return {valid:accepted.decision,invalid:rejected.decision,issue:rejected.issues.map(x=>x.code),after_review:snapshot().world.time};}
+  if(index===4){const cp=session.checkpoint('Root');session.dispatch({type:'time.advance',minutes:5});const aId=session.checkpoint('A'),sa=snapshot();session.restore(cp);session.dispatch({type:'time.advance',minutes:12});const bId=session.checkpoint('B'),sb=snapshot();session.restore(aId);return {root:start.world.time,branch_a:sa.world.time,branch_b:sb.world.time,branch_ids:[aId,bId],restored:snapshot().world.time};}
+  const target=p.locations.find(x=>x.id==='terminal');session.dispatch({type:'location.travel',locationId:target.id,mode:'walk'});const s=snapshot(),q={narrative:'The investigation continues.',elapsed_minutes:0,scene:'Investigation',relations:[],claims:E.clClaims(s,0)};const good=session.inspect(JSON.stringify(q));q.claims.player_action=true;const bad=session.inspect(JSON.stringify(q));return {world:p.title,player:p.player,location:s.world.location,time:s.world.time,basketball_enabled:p.modules.includes('basketball'),valid:good.decision,invalid:bad.decision};
+}
+function showRender(){
+  const s=SHOW_STEPS[showIndex];$('#showHeadline').textContent=tr('生成式叙事，规则先行。','Generative stories, grounded in rules.');
+  $('#showIntro').textContent=tr('把语言模型的剧情输出与可追踪的世界状态分离：创作者可以控制角色、时间、地点、知情范围和分支，不需要让模型自行决定一切。','Separate generated prose from traceable world state. Creators retain control of characters, time, locations, knowledge and branching history.');
+  $('#showWorlds').textContent=tr('内置世界','Built-in worlds');$('#showAdapters').textContent=tr('模型适配','Provider adapters');$('#showGroups').textContent=tr('回归测试组','Regression groups');
+  $('#showStatus').textContent=tr('独立演示：不修改实际存档，不调用外部模型。','Isolated walkthrough: no changes to saved worlds and no external model calls.');
+  $('#showStepTitle').textContent=String(showIndex+1).padStart(2,'0')+' / '+tr(s.zh,s.en);
+  $('#showDescription').textContent=tr(s.z,s.e);$('#showProgress').innerHTML=SHOW_STEPS.map((x,i)=>'<span class="'+(i===showIndex?'active':i<showIndex?'done':'')+'">'+(i+1)+'</span>').join('');
+  $('#showOutput').textContent=showExecuted?JSON.stringify(showResult(showIndex),null,2):tr('点击运行本步，查看实际计算结果。','Run this step to see the computed result.');
+  $('#showNext').disabled=!showExecuted||showIndex>=SHOW_STEPS.length-1;
+  $('#showUseTitle').textContent=tr('应用方向','Potential applications');$('#showUseCases').textContent=tr('互动小说与智能 NPC · 游戏叙事工具 · 授权 IP 互动体验。面向独立游戏开发者、叙事设计师、角色创作者。当前是可运行原型，未声称与商业游戏已有合作。','Interactive fiction and NPCs · game narrative tools · licensed IP experiences. Intended for indie developers, narrative designers and character creators. This is a working prototype, not a commercial partnership.');
+  $('#showEvidenceTitle').textContent=tr('验证与项目边界','Evidence and limitations');$('#showEvidence').textContent=tr('固定样本与回归测试检查规则；真实模型对照须使用自己的模型。在线地图依赖外部服务。源代码、变更记录和可重复测试见 GitHub。','Rule fixtures and regression checks evaluate deterministic behaviour. Live model comparisons require your own provider. The online atlas depends on external services. Source, changelog and reproducible checks are on GitHub.');
+}
+function uiApply(){
+  if(typeof document.documentElement!=='undefined')document.documentElement.lang=uiLang==='en'?'en':'zh-CN';
+  for(const el of $$('[data-zh][data-en]'))el.textContent=el.dataset[uiLang==='en'?'en':'zh'];
+  $('#langZh').setAttribute('aria-pressed',String(uiLang==='zh'));$('#langEn').setAttribute('aria-pressed',String(uiLang==='en'));
+  for(const el of $$('.relation-tabs + .social-card ~ .social-action button, #studioLibrary button, #todoList button, #testCases button')){
+    const t=el.textContent.trim();if(uiLang==='en'&&UI_LABELS[t]){el.dataset.uiOriginal=t;el.textContent=UI_LABELS[t];}
+    else if(uiLang==='zh'&&el.dataset.uiOriginal)el.textContent=el.dataset.uiOriginal;
+  }
+  if(currentSection==='showcase')showRender();
+}
+function uiSet(lang){uiLang=lang==='en'?'en':'zh';try{localStorage.setItem('hibiya-ui-language',uiLang);}catch{}renderNav();uiApply();}
+const showRenderPrevious=renderAll;renderAll=function(){showRenderPrevious();uiApply();};
+const showSectionPrevious=setSection;setSection=function(id){showSectionPrevious(id);uiApply();};
+function showInit(){
+  try{uiLang=localStorage.getItem('hibiya-ui-language')==='en'?'en':'zh';}catch{}
+  $('#langZh').addEventListener('click',()=>uiSet('zh'));$('#langEn').addEventListener('click',()=>uiSet('en'));
+  $('#showRun').addEventListener('click',()=>{if(testing||modelBusy)return;try{showExecuted=true;showRender();}catch(e){$('#showOutput').textContent=e.message;}});
+  $('#showNext').addEventListener('click',()=>{if(showExecuted&&showIndex<SHOW_STEPS.length-1){showIndex++;showExecuted=false;showRender();}});
+  $('#showOpen').addEventListener('click',()=>setSection(SHOW_STEPS[showIndex].id));
+  $('#showReset').addEventListener('click',()=>{showIndex=0;showExecuted=false;showRender();});
+  cases.push({id:'showcase',title:'Showcase / isolated engine walkthrough',desc:'Run all six steps without changing the active world',run:()=>{
+    const before=JSON.stringify(state);check(showResult(0).characters===5,'Hibiya case');check(showResult(1).elapsed_minutes>0,'Travel rule');check(showResult(2).known_by_b===0,'Scoped memory');check(showResult(3).valid==='pass'&&showResult(3).invalid==='block','Review gate');check(showResult(4).restored===showResult(4).branch_a,'Independent checkpoints');check(showResult(5).world===NEO_PACK.title&&!showResult(5).basketball_enabled,'Transfer case');check(JSON.stringify(state)===before,'Active state unchanged');
+  }});renderTests();setSection('showcase');uiApply();
+}
+showInit();
