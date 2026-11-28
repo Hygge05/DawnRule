@@ -1,6 +1,8 @@
-# Hibiya / Narrative Engine 3.1.0
+# DawnRule — Generative Narrative Engine 3.1.0
 
-生成式互动叙事控制系统。项目起源于日比谷校园角色扮演扩展，现以独立网页原型展示世界状态、人物知情范围、模型生成审核和剧情分支管理。
+*Every world begins with a rule.*
+
+DawnRule（创世法则）是生成式交互叙事引擎原型。项目起源于日比谷校园角色扮演扩展，现以独立网页展示世界状态、人物知情范围、模型生成审核和剧情分支管理。日比谷是内置演示案例，项目与现实学校无官方关联。
 
 **[在线演示（main 部署）](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [项目案例 / Case study](docs/portfolio.md) · [更新记录](CHANGELOG.md) · [工作流](docs/preview-workflow.md)
 
