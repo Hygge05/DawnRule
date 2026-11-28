@@ -1,86 +1,81 @@
-# 日比谷世界控制台 · Hibiya Director Panel
+# Hibiya / Narrative Engine
 
-面向 SillyTavern / TauriTavern 的日比谷校园篮球角色扮演扩展。仓库保留原始发布包、可阅读源码及配套规则，用于复现不同阶段的控制台。
+生成式互动叙事控制系统。项目起源于日比谷校园角色扮演扩展，现以独立网页原型展示世界状态、人物知情范围、模型生成审核和剧情分支管理。
 
-## 交互演示
+**[在线演示 · 3.0](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [项目案例 / Case study](docs/portfolio.md) · [更新记录](CHANGELOG.md) · [工作流](docs/preview-workflow.md)
 
-**[在线体验新版 Hibiya / Control 2.5](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
+No API key is required for the public walkthrough. Use **EN** to switch the navigation, guided experience and principal controls to English. Story content and some detailed runtime messages remain in Chinese.
 
-新版采用红黑白游戏 HUD 与现代控制台布局，包含五位角色的关系档案、比赛回合与赛事履历、东京三维城市地图、存档和 Test Lab。独立模拟器不依赖模型 API。在线地图需要网络和 WebGL，离线时可切换到明确标注的程序化示意地图。游戏地点标记与交通耗时为设定及估算，不是实际导航。
+## 体验方式
 
-### Narrative Studio · 剧情分支
+打开在线演示，默认进入 Showcase。六个步骤使用独立引擎会话运行，不消耗模型额度，也不改动已有存档。可随时切换至各个实际模块。
 
-在任意世界记录节点，查看剧情树、对比时间地点及关系状态，或回到旧节点继续分支。回溯前保留未记录进度，Model Lab 确认提交后自动记录。每个世界最多 40 个节点，独立保存在浏览器中。
+| 模块 | 功能 |
+|---|---|
+| World Studio | 内容包配置、独立世界及存档，JSON 导入导出 |
+| Character Studio | 人物补充档案、显式关系图谱、日程匹配、限定知情事实 |
+| Model Lab | Demo 与五类模型接口，提案审核后提交 |
+| Consistency Lab | 校验结构、时间、地点、在场人物、知情范围与代行声明；正文疑点提示 |
+| Narrative Studio | 检查点、分支、回溯、节点对比 |
+| Benchmark Lab | 固定错误样本、冻结上下文、A/B 提示与报告导出 |
+| Map / Basketball | 日比谷专属地图、赛事及统计；其他世界使用示意地图 |
+| Test Lab / Showcase | 可重复的规则测试和独立引导演示 |
 
-[更新记录](CHANGELOG.md) · [工作流与开发维护](docs/preview-workflow.md) · [回归测试脚本](tests/preview-narrative.cjs)
+日比谷保留校园、篮球和东京地点数据；Neo Tokyo 为原创小型都市调查案例。两个世界共享规则，人物、地点及运行进度各自独立。
 
-2.5 在模拟 DOM 环境通过 11 组内置测试（47 项断言）和 18 项集成检查。真实浏览器、在线地图与真实模型调用仍待验收。
+## 运行与接入
 
-### World Studio · 可配置叙事世界
+- 公开网页只运行固定示例，不调用真实语言模型。
+- 真实模型通过本机 Python 服务接入。下载完整仓库，使用 [Windows 启动器](model-lab/Start-Model-Lab.cmd) 或运行 `python model-lab/server.py`。密钥留在用户本地进程，不写进网页或仓库。见 [Model Lab 指南](model-lab/README.md)。
+- [共享规则引擎](engine/README.md) 支持浏览器及 Node.js，可通过 `createSession`、`dispatch`、`inspect`、`submit`、`checkpoint`、`restore` 和 `subscribe` 接入其他 JavaScript 应用。外部接入示例：`node examples/engine-demo.cjs`。
+- [世界内容包](world-packs/README.md) 包含 JSON 配置约定和原创示例。
 
-日比谷是默认完整示范世界，Neo Tokyo / 夜城调查是独立原创迁移案例。支持创建、复制、导入导出 JSON 内容包，配置主角、人物、地点、开场、任务及模块开关；世界进度与存档按 ID 隔离。详见 [世界内容包说明](world-packs/README.md) 与 [示例配置](world-packs/neo-tokyo.json)。
+本项目尚未提供 Unity / Godot 插件、生产级多人服务或商业 IP 合作。真实模型语义与外部服务需实测。引擎原型不等于完整通用游戏框架。
 
-2.4 的检查记录见 CHANGELOG。篮球及 PLATEAU 在线地图仅在日比谷启用，通用玩法插件和任意关系属性尚未实现。
+## 验证
 
-### Model Lab · 多模型接入
+```sh
+node tests/preview-narrative.cjs
+node examples/engine-demo.cjs
+```
 
-支持 Demo、OpenAI、Gemini、Anthropic Claude、Ollama 与 OpenAI-compatible 接口。公开网页默认提供无密钥固定示例；真实模型经用户自己启动的本地 Python 服务调用，密钥不会进入浏览器、存档或 GitHub。详见 [本地启动与安全说明](model-lab/README.md)。
+3.0 的模拟 DOM 回归执行了 15 组内置测试、72 项断言及 18 项集成检查，全部通过。引擎会话另经独立接口检查。固定样本测试不代表模型生成质量；真实提供商调用、外部地图瓦片和完整视觉验收需另行确认。详见 [测试说明](tests/README.md)。
 
-新增生成提案、结构校验、人工审核和确认提交；真实模型调用、Python 服务及端到端流程仍需实际验收。本地密钥会话禁用外部地图脚本，公开演示继续提供 PLATEAU 在线地图。
+## 东京三维地图 · 数据来源
 
-### 东京三维地图 · 数据来源
-
-- 建筑：出典：国土交通省 [Project PLATEAU](https://www.mlit.go.jp/plateau/)；[3D Tiles 配信规范](https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/)，[东京都 LOD1 最新可用年度目录](https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-lod1-latest/tileset.json)，[千代田区备用目录](https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13101-bldg-lod1-latest/tileset.json)。LOD1 是基于实测地理数据的概化建筑模型，不是摄影级实景。
+- 建筑：出典：国土交通省 [Project PLATEAU](https://www.mlit.go.jp/plateau/)，[3D Tiles 配信规范](https://docs.plateauview.mlit.go.jp/datasets/3d-tiles/)，[东京都 LOD1 目录](https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13-bldg-lod1-latest/tileset.json)，[千代田区备用目录](https://api.plateauview.mlit.go.jp/datacatalog/3dtiles/13101-bldg-lod1-latest/tileset.json)。
 - 地形：国土交通省 [PLATEAU-Terrain](https://docs.plateauview.mlit.go.jp/datasets/terrain/)，[配信端点](https://tile.plateauview.mlit.go.jp/terrain/layer.json)。
 - 底图：国土地理院 [地理院タイル（標準地図）](https://maps.gsi.go.jp/development/ichiran.html)。
-- 显示引擎：[CesiumJS](https://cesium.com/platform/cesiumjs/) 1.127，无需 Cesium ion token。
+- 渲染：[CesiumJS](https://cesium.com/platform/cesiumjs/) 1.127。
 
-数据使用依各自条款：[PLATEAU Site Policy](https://www.mlit.go.jp/plateau/site-policy/)、[地理院タイル利用案内](https://maps.gsi.go.jp/help/use.html)。模型通过官方服务按视野加载，未将第三方城市模型复制到仓库。项目调整建筑显示色彩并叠加虚构角色地点、游戏标记与估算连线；不代表官方制作。离线备用地图不使用上述建筑数据。外部服务不保证持续可用，加载失败时提示实际状态。
+使用条件：[PLATEAU Site Policy](https://www.mlit.go.jp/plateau/site-policy/)、[地理院タイル利用案内](https://maps.gsi.go.jp/help/use.html)。建筑模型通过官方服务加载，未将模型文件复制进仓库。页面改变显示色彩并叠加虚构地点、标记及估算路线，不代表官方制作。LOD1 不是摄影级实景。外部服务失败时提供明确标记的离线示意地图；本地密钥会话不加载外部地图脚本。
 
-验证：JavaScript 语法检查通过；地图适配层的延迟初始化、标记、路线、移动、模式切换及故障回退共 8 项模拟接口断言通过。真实 Cesium WebGL 渲染及远程瓦片可达性仍需在线浏览器验收。
+## 原始酒馆扩展
 
-[独立网页演示（HTML）](preview/index.html) · [在线演示（启用 GitHub Pages 后可访问）](https://hygge05.github.io/Hibiya-Floating-Panel/preview/)
+[原版独立预览](https://hygge05.github.io/Hibiya-Floating-Panel/preview/) · [安装及回退](docs/installation.md) · [历史版本沿革](docs/version-history.md)
 
-下载 `preview/index.html` 后直接使用浏览器打开。演示使用 v3.10.23 原版界面及本地模拟存档；无需酒馆或模型 API。地图瓦片和人物图片依赖网络，实际剧情生成与模型驱动的比赛结算不在独立演示范围内。
+| 原始快照 | 定位 | 文件 |
+|---|---|---|
+| 3.10.23 | 实时篮球、导演台、人物视角、地图、分钟级时钟、待办 | [源码](versions/3.10.23/) / [原包](archive/3.10.23.zip) |
+| 3.10.31 | 后期导演权限修订，保留实时篮球和地图 | [源码](versions/3.10.31/) / [原包](archive/3.10.31.zip) |
+| 4.15.0（赛事记忆） | 手动赛事记录及作者侧档案注入 | [源码](versions/4.15.0-basketball-memory/) / [原包](archive/4.15.0-basketball-memory.zip) |
+| 4.15.0（导演同步） | 身份目录嵌入、提示槽同步及字数限制 | [源码](versions/4.15.0-director-sync/) / [原包](archive/4.15.0-director-sync.zip) |
 
-## 选择版本
+两套版本号相互独立，不能跨版本直接覆盖。原始发布包和原版预览保持原样。
 
-| 版本 | 定位 | 安装目录 |
-| --- | --- | --- |
-| **3.10.23** | 功能覆盖最广的已归档版本：实时篮球、导演台、人物视角、地图、分钟级时钟、待办 | [源码](versions/3.10.23/) / [原包](archive/3.10.23.zip) |
-| 3.10.31 | 后期导演权限修订，保留实时篮球和地图，世界时间改为日期级 | [源码](versions/3.10.31/) / [原包](archive/3.10.31.zip) |
-| 4.15.0（赛事记忆） | 三轴导演、手动赛事记录及作者侧档案注入 | [源码](versions/4.15.0-basketball-memory/) / [原包](archive/4.15.0-basketball-memory.zip) |
-| 4.15.0（导演同步） | 三轴控制、身份目录嵌入、提示槽同步及字数上限调整 | [源码](versions/4.15.0-director-sync/) / [原包](archive/4.15.0-director-sync.zip) |
+## 仓库结构
 
-3.x 与 4.x 是不同功能取舍下的独立快照，不能通过直接覆盖文件合并。两个 4.15.0 包具有相同 manifest 版本号但内容不同，分别存档。若需要原始完整体系，首先使用 3.10.23。
+| 路径 | 内容 |
+|---|---|
+| `engine/core.js` | 共享规则和 JavaScript 会话接口 |
+| `preview-v2/` | HTML、CSS、前端运行时 |
+| `world-packs/` | 内容包示例与格式 |
+| `model-lab/` | 本地模型适配器 |
+| `examples/` | 外部 JavaScript 接入示例 |
+| `tests/` | 原包校验及演示回归 |
+| `docs/` | [原系统架构](docs/architecture.md)、[工作流](docs/preview-workflow.md)、[案例研究](docs/portfolio.md)、[交互手册](docs/interactions.md) |
+| `versions/`、`archive/`、`companions/` | 历史源码、原包及配套规则 |
 
-## 目录
+## 维护
 
-- `versions/`：按版本解压的原始文件，保留文件名和原始字节。
-- `archive/`：原始 ZIP 和 SHA-256 清单。安装时以此目录的发布包为准。
-- `companions/`：配套 MVU、世界书与预设的原始文件，按对应版本选用。
-- `docs/`：功能、交互、架构、版本差异、安装说明及源码索引。
-- `tests/`：归档完整性、JavaScript/JSON 静态检查与独立网页回归测试。
-- `world-packs/`：世界内容包配置与使用说明。
-- `model-lab/`：本地模型适配器及 Windows 启动脚本。
-- `CHANGELOG.md`：独立演示版本更新记录。
-
-## 使用文档
-
-- [安装及回退](docs/installation.md)
-- [完整系统与数据流](docs/architecture.md)
-- [导演台与关系系统](docs/director-and-relationships.md)
-- [篮球控制与档案](docs/basketball.md)
-- [东京地图、时钟与待办](docs/map-time-todo.md)
-- [4.15.0 后期系统](docs/reference-and-memory.md)
-- [版本沿革与区别](docs/version-history.md)
-- [交互手册](docs/interactions.md)
-- [3.10.23 源码索引](docs/source-index-3.10.23.md)
-- [3.10.31 源码索引](docs/source-index-3.10.31.md)
-- [4.15.0 赛事记忆源码索引](docs/source-index-4.15.0-basketball-memory.md)
-- [4.15.0 导演同步源码索引](docs/source-index-4.15.0-director-sync.md)
-- [归档校验](tests/README.md)
-
-## 维护约定
-
-原始文件不做格式化、重命名或跨版本补丁。新版网页改动集中在独立演示目录及配套文档，原始发布包保持不变。项目仅归档现有文件，未指定对外分发许可；发布前需确认人物资料、图库及第三方内容的权利和隐私范围。旧版功能依赖对应宿主与配套变量结构，静态检查通过不代表全部宿主交互已通过实测。
+更新记录链接至实际 Git 提交。原始文件不做格式化或跨版本补丁。仓库公开不等于授予再分发许可；使用第三方资源与原创角色资料前须确认权利。实验结果区分本地规则检查、浏览器行为与真实模型调用，不将未运行的测试记为通过。
