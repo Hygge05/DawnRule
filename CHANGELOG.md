@@ -4,7 +4,7 @@
 
 ### 品牌更新 · DawnRule
 
-独立引擎正式采用 DawnRule（创世法则）作为项目品牌。日比谷保留为内置演示世界，历史发布包、世界 ID、存档键、SDK 命名空间与本地桥接协议保持不变。仓库路径迁移前继续使用现有在线地址；本次不改变引擎版本或功能。
+独立引擎正式采用 DawnRule（创世法则）作为项目品牌。日比谷保留为内置演示世界，历史发布包、世界 ID、存档键、SDK 命名空间与本地桥接协议保持不变。仓库已更名为 `Hygge05/DawnRule`；在线演示与文档链接迁移至新路径，公开子路径浏览器测试同步调整。本次不改变引擎版本或功能。
 
 基于 3.0.1–3.0.4 修复，验收覆盖公开页真实东京建筑、离线与密钥模式、双页存储、2.1 实际旧档、五提供商回环协议与归档完整性。真实账户、授权凭据和管理员强制规则见 [工程修复报告](docs/engineering-remediation-3.1.md)。
 
@@ -44,7 +44,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 补充英文案例研究、使用对象、应用边界及测试说明。
 - 模拟 DOM 回归执行 15 组、72 项断言及 18 项集成检查，全部通过。
 
-代码：[d4e9afee](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/d4e9afee4b87aecf9ca80062cbbe00996bb3dda0)、[495ef1ec](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/495ef1ec507bfc710ada782431fa23d27cc2faca)。
+代码：[d4e9afee](https://github.com/Hygge05/DawnRule/commit/d4e9afee4b87aecf9ca80062cbbe00996bb3dda0)、[495ef1ec](https://github.com/Hygge05/DawnRule/commit/495ef1ec507bfc710ada782431fa23d27cc2faca)。
 
 ## 2.9 — Narrative Engine
 
@@ -53,7 +53,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 本地服务改为显式静态文件白名单，移除内联脚本权限；保留原有密钥隔离。
 - 14 组模拟测试、65 项断言及 18 项集成检查通过；另检查会话接口。完整商业引擎插件未实现。
 
-代码：[757de82e](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/757de82e7879d9167fdbec3b375db08eb2e01934)、[ffc2ec9f](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/ffc2ec9feba275a35b3ecb6e0fc164430f9bc20a)、[36215d45](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/36215d45c35bef11d53618d781e9601e6485d548)。
+代码：[757de82e](https://github.com/Hygge05/DawnRule/commit/757de82e7879d9167fdbec3b375db08eb2e01934)、[ffc2ec9f](https://github.com/Hygge05/DawnRule/commit/ffc2ec9feba275a35b3ecb6e0fc164430f9bc20a)、[36215d45](https://github.com/Hygge05/DawnRule/commit/36215d45c35bef11d53618d781e9601e6485d548)。
 
 ## 2.8 — Benchmark Lab
 
@@ -62,7 +62,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 记录模型标识、提示、输出、规则问题和实际请求耗时（如有），导出 JSON。实验不提交世界状态。
 - 14 组模拟测试、65 项断言通过。未运行真实模型 A/B，未填写虚构错误率。
 
-代码：[cca59d3d](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/cca59d3d241b5aa4eb54737d87406ea728d32d3d)。
+代码：[cca59d3d](https://github.com/Hygge05/DawnRule/commit/cca59d3d241b5aa4eb54737d87406ea728d32d3d)。
 
 ## 2.7 — Consistency Lab
 
@@ -71,7 +71,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 旧版四字段提案继续兼容，但标记待审核。正文提示不视为确定语义错误。
 - 13 组模拟测试、62 项断言通过。
 
-代码：[1b12a3c7](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/1b12a3c74ef51907355f674c99ac6c441f46ad72)。
+代码：[1b12a3c7](https://github.com/Hygge05/DawnRule/commit/1b12a3c74ef51907355f674c99ac6c441f46ad72)。
 
 ## 2.6 — Character Studio
 
@@ -81,7 +81,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 角色状态纳入普通存档和剧情节点；旧存档按需补齐字段。
 - 12 组模拟测试、55 项断言通过。
 
-代码：[1b5f108f](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/1b5f108f290d93769dd5cf2eb753164237d3b8f3)。
+代码：[1b5f108f](https://github.com/Hygge05/DawnRule/commit/1b5f108f290d93769dd5cf2eb753164237d3b8f3)。
 
 ## 2.5 — Narrative Studio
 
@@ -91,7 +91,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 剧情树按世界 ID 单独存储，每个世界最多 40 个节点。原有普通存档继续使用。
 - 增加分支回归测试。模拟 DOM 环境执行 11 组内置测试、47 项断言及 18 项集成检查，全部通过。尚未完成真实浏览器及外部模型验收。
 
-代码：[c0f61cbc](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/c0f61cbc48439170732e3e7421eb8b0e7dc4870a)、[537eb47d](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/537eb47d00513f2e5ed653b7ccaf15761bda7667)；[回归脚本](tests/preview-narrative.cjs)。
+代码：[c0f61cbc](https://github.com/Hygge05/DawnRule/commit/c0f61cbc48439170732e3e7421eb8b0e7dc4870a)、[537eb47d](https://github.com/Hygge05/DawnRule/commit/537eb47d00513f2e5ed653b7ccaf15761bda7667)；[回归脚本](tests/preview-narrative.cjs)。
 
 ## 2.4 — World Studio
 
@@ -101,7 +101,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 篮球及真实东京地图保留为日比谷专属功能；其他世界使用示意地图。关系仍固定为三轴。
 - 10 组模拟测试、41 项断言通过。
 
-代码：[5d9250f6](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/5d9250f66d3b44f8a0faaadd65d2cc2b2100af01)、[437ea657](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/437ea65761444378cb9f7a918e490e5e37000de3)；[内容包说明](world-packs/README.md)。
+代码：[5d9250f6](https://github.com/Hygge05/DawnRule/commit/5d9250f66d3b44f8a0faaadd65d2cc2b2100af01)、[437ea657](https://github.com/Hygge05/DawnRule/commit/437ea65761444378cb9f7a918e490e5e37000de3)；[内容包说明](world-packs/README.md)。
 
 ## 2.3 — Model Lab
 
@@ -111,7 +111,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 本地密钥会话限制第三方脚本，改用离线示意地图；公开页面保留在线地图。
 - 独立结构检查通过；未使用真实密钥进行端到端测试。
 
-代码：[1d5017c1](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/1d5017c12ff8f45cdd53f687f2c21e309d71c1b9)、[3cefdea1](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/3cefdea1c866738d9f8960d8dcad096992f8fe32)、[1feedbf6](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/1feedbf6211358386642813f51335b57dc605c41)；[接口说明](model-lab/README.md)。
+代码：[1d5017c1](https://github.com/Hygge05/DawnRule/commit/1d5017c12ff8f45cdd53f687f2c21e309d71c1b9)、[3cefdea1](https://github.com/Hygge05/DawnRule/commit/3cefdea1c866738d9f8960d8dcad096992f8fe32)、[1feedbf6](https://github.com/Hygge05/DawnRule/commit/1feedbf6211358386642813f51335b57dc605c41)；[接口说明](model-lab/README.md)。
 
 ## 2.2 — 东京三维地图
 
@@ -121,7 +121,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 页面和 README 补充数据来源、许可和显示加工说明。
 - 8 项模拟地图接口断言通过；真实 WebGL 与远程瓦片尚待实测。
 
-代码：[17c8c4e6](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/17c8c4e6dc6d7d2449a03b682ec42261a212d391)。
+代码：[17c8c4e6](https://github.com/Hygge05/DawnRule/commit/17c8c4e6dc6d7d2449a03b682ec42261a212d391)。
 
 ## 2.1 — 独立交互演示
 
@@ -131,7 +131,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 首次公开版本采用程序化立体建筑；并非真实东京测绘模型。
 - 新增 Test Lab 与本地存档，避免演示过程依赖模型 API。
 
-代码：[2690fbe1](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/2690fbe112072205af48eeeab447ef79c2b80680)。
+代码：[2690fbe1](https://github.com/Hygge05/DawnRule/commit/2690fbe112072205af48eeeab447ef79c2b80680)。
 
 ## 初版独立预览
 
@@ -139,7 +139,7 @@ P0-01、P0-02、P1-01、P1-02、P1-03、P1-07：同源锁内比较存储原文�
 - 原始扩展、发布包与配套文档继续按原目录存档。
 - 2.0 的初步设计未单独提交到仓库，因此不列为正式发布快照。
 
-代码：[ade257b8](https://github.com/Hygge05/Hibiya-Floating-Panel/commit/ade257b83974904d190386507ec0bb50c1dc179f)。
+代码：[ade257b8](https://github.com/Hygge05/DawnRule/commit/ade257b83974904d190386507ec0bb50c1dc179f)。
 
 ## 维护方式
 
