@@ -4,9 +4,15 @@
 
 ## 交互演示
 
-**[在线体验新版 Hibiya / Control 2.3](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
+**[在线体验新版 Hibiya / Control 2.4](https://hygge05.github.io/Hibiya-Floating-Panel/preview-v2/)** · [HTML 源文件](preview-v2/index.html)
 
 新版采用红黑白游戏 HUD 与现代控制台布局，包含五位角色的关系档案、比赛回合与赛事履历、东京三维城市地图、存档和 Test Lab。独立模拟器不依赖模型 API。在线地图需要网络和 WebGL，离线时可切换到明确标注的程序化示意地图。游戏地点标记与交通耗时为设定及估算，不是实际导航。
+
+### World Studio · 可配置叙事世界
+
+日比谷是默认完整示范世界，Neo Tokyo / 夜城调查是独立原创迁移案例。支持创建、复制、导入导出 JSON 内容包，配置主角、人物、地点、开场、任务及模块开关；世界进度与存档按 ID 隔离。详见 [世界内容包说明](world-packs/README.md) 与 [示例配置](world-packs/neo-tokyo.json)。
+
+10 组本地模拟测试（41 项断言）在模拟 DOM 环境通过；真实浏览器和模型端到端仍待验收。篮球及 PLATEAU 在线地图仅在日比谷启用，通用玩法插件和任意关系属性尚未实现。
 
 ### Model Lab · 多模型接入
 
