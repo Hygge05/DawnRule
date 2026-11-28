@@ -1,0 +1,31 @@
+name: Preview checks
+on:
+  push:
+    paths:
+      - 'preview-v2/**'
+      - 'engine/**'
+      - 'model-lab/**'
+      - 'world-packs/**'
+      - 'tests/**'
+      - 'examples/**'
+      - '.github/workflows/preview-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/preview-narrative.cjs
+      - run: node examples/engine-demo.cjs
+      - run: python -m py_compile model-lab/server.py
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser-smoke.cjs
