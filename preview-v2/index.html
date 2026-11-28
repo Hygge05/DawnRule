@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibiya / Control 2.4 · World Studio</title>
+<title>Hibiya / Control 2.5 · Narrative Studio</title>
 <style>
 :root{
   --bg:#0a0a0f;
@@ -235,13 +235,16 @@ body.atlas-expanded .preview-stage{min-width:0}
 .model-lab{display:grid;gap:12px}.model-lab label{display:grid;gap:4px;color:#e5e7eb;font-size:12px;font-weight:700}.model-lab input,.model-lab select,.model-lab textarea{width:100%;min-width:0;font:inherit;color:#f5f5f5;background:#20212a;border:1px solid #545763;padding:9px;clip-path:none;outline-offset:2px}.model-lab textarea{min-height:105px;resize:vertical}.model-lab .model-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.model-lab .model-meta{background:#24252e;border-left:4px solid #d9082f;padding:10px;overflow-wrap:anywhere}.model-lab pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;background:#0e0f14;padding:12px;color:#e3e4e9;font:12px/1.6 system-ui}.model-lab a{color:#b9d6ff;text-decoration:underline}.model-lab .model-actions{display:flex;gap:8px;flex-wrap:wrap}.model-lab button:disabled{opacity:.4;cursor:not-allowed}.model-lab .model-review{border:1px solid #444653;padding:10px}.model-lab .model-review[hidden]{display:none}.model-lab .model-result{white-space:pre-wrap;overflow-wrap:anywhere}.model-lab input[type=range]{padding:0;accent-color:#d9082f}.model-lab .model-note{font-size:12px;color:#bfc3cd}.story-feed .msg{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:650px){.model-lab .model-grid{grid-template-columns:1fr}}
 
 .studio{display:grid;gap:12px}.studio-card{border:1px solid #484953;background:#20212a;padding:12px}.studio-card.active{border-left:5px solid #e40c31}.studio-card h4{margin:0 0 4px;font-size:18px;font-weight:900}.studio-card p{margin:6px 0;color:#cbd0d9;overflow-wrap:anywhere}.studio-actions{display:flex;gap:7px;flex-wrap:wrap}.studio textarea{width:100%;min-height:300px;resize:vertical;background:#101116;color:#f2f3f4;font:12px/1.6 ui-monospace,Consolas,monospace;border:1px solid #545763;padding:10px;outline-offset:2px}.studio label{display:block;font-weight:700;font-size:12px}.studio-status{border-left:4px solid #d9082f;padding:10px;background:#23242d;white-space:pre-wrap;overflow-wrap:anywhere}.studio .studio-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio .studio-grid input,.studio .studio-grid textarea{width:100%;min-height:auto;clip-path:none}.studio input[type=checkbox]{accent-color:#d9082f}.studio .studio-modules{display:flex;flex-wrap:wrap;gap:9px}.studio .studio-modules label{font-weight:500}.studio [hidden], [data-pack-hidden]{display:none!important}.studio a{color:#c9deff}.studio .subtle{overflow-wrap:anywhere}@media(max-width:650px){.studio .studio-grid{grid-template-columns:1fr}}
+
+/* Narrative Studio */
+.narrative-studio{display:grid;gap:12px}.narrative-studio .ns-card{padding:12px;background:#20212a;border:1px solid #484953}.narrative-studio .ns-actions{display:flex;gap:7px;flex-wrap:wrap}.narrative-studio label{display:grid;gap:5px;font-size:12px;font-weight:700}.narrative-studio input,.narrative-studio select{width:100%;min-width:0;background:#101116;color:#fff;border:1px solid #545763;clip-path:none;padding:9px}.narrative-studio .ns-status{background:#23242d;border-left:4px solid #d9082f;padding:10px;overflow-wrap:anywhere}.narrative-studio .ns-tree{display:grid;gap:7px;max-height:470px;overflow:auto}.narrative-studio .ns-node{border-left:2px solid #666b7b;padding-left:10px;margin-left:calc(var(--depth)*12px);min-width:0}.narrative-studio .ns-node button{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}.narrative-studio .ns-node.current{border-color:#ff3b60}.narrative-studio .ns-node.selected button{background:#3b1824;border-color:#f34b70}.narrative-studio .ns-node small{display:block;color:#cbd0da;font-weight:400;margin-top:4px}.narrative-studio .ns-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.narrative-studio pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111116;color:#e3e5ec;padding:10px;max-height:320px;overflow:auto;font:12px/1.6 system-ui}.narrative-studio .subtle{overflow-wrap:anywhere}@media(max-width:650px){.narrative-studio .ns-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="app-shell">
   <aside class="panel skew sidebar">
     <div class="brand">
-      <small>HIBIYA / CONTROL PANEL / DEMO 2.4</small>
+      <small>HIBIYA / CONTROL PANEL / DEMO 2.5</small>
       <h1>HIBIYA</h1>
       <p>INTERACTIVE CONTROL / 本地模拟</p>
     </div>
@@ -256,7 +259,7 @@ body.atlas-expanded .preview-stage{min-width:0}
     </div>
     <div class="mini-card">
       <div class="k">Build Mode</div>
-      <div class="v">Preview 2.4</div>
+      <div class="v">Preview 2.5</div>
     </div>
   </aside>
 
@@ -422,6 +425,13 @@ body.atlas-expanded .preview-stage{min-width:0}
             </div>
           </div>
 
+          <div class="section-frame" data-section="narrative"><div class="module-kicker">NARRATIVE ENGINE / BRANCHING HISTORY</div><div class="module-title">NARRATIVE STUDIO</div><div class="narrative-studio">
+<div id="nsStatus" class="ns-status" role="status">记录当前世界，保留不同剧情路线。</div>
+<div class="ns-card"><strong>CHECKPOINT / 剧情节点</strong><label>节点名称<input id="nsLabel" maxlength="80" placeholder="例如：放学后第一次交谈"></label><div class="ns-actions"><button class="action-btn" id="nsCapture">记录当前节点</button><button class="ghost-btn" id="nsSave">保存剧情树</button></div><div class="subtle">模型生成经确认写入后自动记录节点。普通操作可手动记录；回到旧节点后继续记录会形成新分支。</div></div>
+<div class="ns-card"><strong>BRANCH TREE / 剧情树</strong><div id="nsTree" class="ns-tree"></div></div>
+<div class="ns-card"><strong>NODE INSPECTOR / 节点详情</strong><pre id="nsDetail"></pre><div class="ns-actions"><button class="action-btn" id="nsRestore">回到所选节点</button><button class="ghost-btn" id="nsFork">从所选节点创建分支</button></div><div class="subtle">回溯前保留尚未记录的当前进度；旧分支不会被覆盖。</div></div>
+<div class="ns-card"><strong>COMPARE / 分支对比</strong><div class="ns-grid"><label>节点 A<select id="nsA"></select></label><label>节点 B<select id="nsB"></select></label></div><pre id="nsCompare"></pre></div>
+<div class="subtle">每个世界最多保存 40 个节点。剧情树与普通存档独立保存于当前浏览器；不含模型密钥。节点保存的是有限剧情窗口与当前世界状态，不是完整无限聊天档案。</div></div></div>
           <div class="section-frame" data-section="studio"><div class="module-kicker">NARRATIVE ENGINE / CONTENT PACKS</div><div class="module-title">WORLD STUDIO</div><div class="studio">
 <div class="studio-status" id="studioStatus" role="status">选择世界，或创建自己的内容包。各世界拥有独立存档。</div>
 <div id="studioLibrary" class="studio"></div>
@@ -502,6 +512,7 @@ const NAV_ITEMS = [
   {id:'tests', label:'Test Lab', desc:'一键自动演示 / 校验流程'},
   {id:'models', label:'Model Lab', desc:'多模型接入 / 生成与审核'},
   {id:'studio', label:'World Studio', desc:'世界内容包 / 自定义编辑'},
+  {id:'narrative', label:'Narrative Studio', desc:'剧情树 / 分支 / 回溯'},
 ];
 const LOCATIONS = [
   {id:'hibiya', name:'东京都立日比谷高等学校', category:'school', minutes:0, note:'校园舞台中心'},
@@ -531,7 +542,7 @@ const INITIAL = () => ({
     {id:'t2', title:'参加篮球部训练', time:'18:00', location:'日比谷高校体育馆', person:'男子篮球部', done:false}
   ],
   logs:[
-    {tag:'BOOT', text:'Preview 2.4 已载入。当前为本地可测试展示环境。'},
+    {tag:'BOOT', text:'Preview 2.5 已载入。当前为本地可测试展示环境。'},
     {tag:'INFO', text:'你现在可以切换模块、触发事件，或直接运行 Test Lab。'}
   ],
   story:[
@@ -1209,6 +1220,95 @@ atlasControls();
 bindUpgrade();
 modelInit();
 studioInit();
+
+/* Narrative checkpoints are snapshots, not a destructive undo stack. */
+const NS_MAX=40,NS_PREFIX='hibiya-narrative-v1:';
+const nsTrees=new Map(),nsSelections=new Map();
+let nsSuspended=false;
+function nsKey(p=pack()){return NS_PREFIX+p.id;}
+function nsSnapshot(s=state){const x=copy(s);x.packId=x.packId||activePackId;return x;}
+function nsFingerprint(s){const x=copy(s);delete x.logs;return JSON.stringify(x);}
+function nsMakeTree(s=state){return {version:1,packId:activePackId,head:'n1',next:2,nodes:[{id:'n1',parent:null,label:'初始检查点',kind:'root',snapshot:nsSnapshot(s)}]};}
+function nsNode(t,id){return t.nodes.find(n=>n.id===id);}
+function nsValidate(t,p){
+  if(!t||t.version!==1||t.packId!==p.id||!Array.isArray(t.nodes)||t.nodes.length<1||t.nodes.length>NS_MAX||!Number.isInteger(t.next)||t.next<2)throw Error('剧情树格式无效');
+  const seen=new Set();let max=0;
+  for(const n of t.nodes){if(!n||!/^n[1-9]\d*$/.test(n.id)||seen.has(n.id)||typeof n.label!=='string'||!n.label.trim()||n.label.length>80||!['root','manual','model','fork','safety'].includes(n.kind)|| (seen.size===0?n.parent!==null:!seen.has(n.parent)))throw Error('剧情节点或父节点无效');packDecode(JSON.stringify(n.snapshot),p);seen.add(n.id);max=Math.max(max,Number(n.id.slice(1)));}
+  if(!seen.has(t.head)||t.next<=max)throw Error('剧情树指针无效');return t;
+}
+function nsTree(){
+  if(nsTrees.has(activePackId))return nsTrees.get(activePackId);
+  let t;
+  try{const raw=localStorage.getItem(nsKey());if(raw)t=nsValidate(JSON.parse(raw),pack());}catch{}
+  if(!t)t=nsMakeTree();
+  nsTrees.set(activePackId,t);return t;
+}
+function nsStatus(text){$('#nsStatus').textContent=text;}
+function nsAppend(t,s,label,kind='manual'){
+  if(t.nodes.length>=NS_MAX)throw Error('节点已达 40 个上限；旧节点未覆盖。');
+  label=String(label||s.world.scene||'剧情节点').trim().slice(0,80)||'剧情节点';
+  const n={id:'n'+t.next++,parent:t.head,label,kind,snapshot:nsSnapshot(s)};
+  t.nodes.push(n);t.head=n.id;return n;
+}
+function nsSave(silent=false){
+  if(nsSuspended||testing)return false;
+  try{localStorage.setItem(nsKey(),JSON.stringify(nsTree()));if(!silent)nsStatus('剧情树已保存到当前浏览器。');return true;}
+  catch{if(!silent)nsStatus('浏览器存储不足或不可用；当前会话的节点仍保留。');return false;}
+}
+function nsCapture(label,kind='manual'){
+  if(nsSuspended||testing||modelBusy&&kind!=='model')return false;
+  try{const t=nsTree(),n=nsAppend(t,state,label,kind);nsSelections.set(activePackId,n.id);nsRender();const saved=nsSave(true);nsStatus('已记录 '+n.label+(saved?' · 已保存':' · 仅当前会话'));return true;}catch(e){nsStatus(e.message);return false;}
+}
+function nsRestore(id,fork=false){
+  if(testing||modelBusy||nsSuspended)return false;
+  const t=nsTree(),n=nsNode(t,id);if(!n)return false;
+  try{
+    const target=packDecode(JSON.stringify(n.snapshot),pack());
+    const head=nsNode(t,t.head);const dirty=nsFingerprint(nsSnapshot())!==nsFingerprint(head.snapshot);
+    const need=Number(dirty)+Number(fork);if(t.nodes.length+need>NS_MAX)throw Error('节点上限不足以安全保留当前进度，未执行回溯。');
+    if(dirty)nsAppend(t,state,'回溯前自动保留','safety');
+    t.head=n.id;state=target;packResetView();if(fork){const child=nsAppend(t,state,'分支 / '+n.label,'fork');nsSelections.set(activePackId,child.id);}else nsSelections.set(activePackId,n.id);
+    renderAll();const saved=nsSave(true);nsStatus((fork?'新分支已建立':'已回到 '+n.label)+'；原分支保留'+(saved?'。':'（仅当前会话）。'));return true;
+  }catch(e){nsStatus(e.message);return false;}
+}
+function nsSummary(n){if(!n)return '';const s=n.snapshot;return n.label+'\n'+s.world.date+' '+s.world.time+' · '+s.world.location+'\n场景：'+s.world.scene+'\n关注：'+s.focus+'\n人物：'+s.relationships.map(r=>r.name+' '+r.close+'/'+r.trust+'/'+r.romance).join('，')+'\n待办：'+s.todos.filter(x=>x.done).length+'/'+s.todos.length+'\n最近剧情：\n'+s.story.slice(-3).map(x=>x.name+'：'+x.text).join('\n');}
+function nsDiff(a,b){
+  if(!a||!b)return '选择两个节点。';const x=a.snapshot,y=b.snapshot;const lines=[a.label+' → '+b.label,'时间：'+x.world.date+' '+x.world.time+' → '+y.world.date+' '+y.world.time,'地点：'+x.world.location+' → '+y.world.location,'场景：'+x.world.scene+' → '+y.world.scene,'关系差值（亲近 / 信任 / 恋爱）：'];
+  for(const r of y.relationships){const before=x.relationships.find(q=>q.name===r.name);if(before)lines.push(r.name+' '+['close','trust','romance'].map(k=>{const d=r[k]-before[k];return (d>0?'+':'')+d}).join(' / '));}
+  lines.push('完成任务：'+x.todos.filter(t=>t.done).length+' → '+y.todos.filter(t=>t.done).length);
+  if(packEnabled('basketball'))lines.push('比赛：'+x.basketball.hibiya+':'+x.basketball.opp+' → '+y.basketball.hibiya+':'+y.basketball.opp,'赛事履历：'+x.history.length+' → '+y.history.length);
+  return lines.join('\n');
+}
+function nsCompare(){const t=nsTree();$('#nsCompare').textContent=nsDiff(nsNode(t,$('#nsA').value),nsNode(t,$('#nsB').value));}
+function nsRender(){
+  if(nsSuspended||testing||currentSection!=='narrative')return;
+  const t=nsTree(),chosen=nsSelections.get(activePackId)||t.head;nsSelections.set(activePackId,chosen);
+  const depths=new Map();$('#nsTree').innerHTML=t.nodes.map(n=>{const d=n.parent?(depths.get(n.parent)||0)+1:0;depths.set(n.id,d);const s=n.snapshot;return '<div class="ns-node '+(n.id===t.head?'current ':'')+(n.id===chosen?'selected':'')+'" style="--depth:'+Math.min(d,8)+'"><button class="ghost-btn" data-ns-id="'+esc(n.id)+'">'+esc((n.id===t.head?'● ':'')+n.label)+'<small>'+esc(n.id+' · '+s.world.date+' '+s.world.time+' · '+s.world.location)+'</small></button></div>'}).join('');
+  $('#nsDetail').textContent=nsSummary(nsNode(t,chosen));const opts=t.nodes.map(n=>'<option value="'+esc(n.id)+'">'+esc(n.id+' / '+n.label)+'</option>').join('');
+  const a=$('#nsA').value,b=$('#nsB').value;$('#nsA').innerHTML=opts;$('#nsB').innerHTML=opts;$('#nsA').value=nsNode(t,a)?a:t.nodes[0].id;$('#nsB').value=nsNode(t,b)?b:t.head;nsCompare();
+  $('#nsCapture').disabled=t.nodes.length>=NS_MAX||modelBusy;$('#nsRestore').disabled=modelBusy;$('#nsFork').disabled=modelBusy||t.nodes.length>=NS_MAX;
+}
+const nsRenderOriginal=renderAll;
+renderAll=function(){nsRenderOriginal();nsRender();};
+const nsSectionOriginal=setSection;
+setSection=function(id){nsSectionOriginal(id);if(id==='narrative'&&currentSection===id){nsRender();nsStatus(pack().title+' · '+nsTree().nodes.length+' / '+NS_MAX+' 节点');}};
+const nsModelOriginal=modelApply;
+modelApply=function(){const p=modelPending,old=nsFingerprint(nsSnapshot());if(p&&!nsSuspended&&!testing)nsTree();nsModelOriginal();if(p&&!modelPending&&nsFingerprint(nsSnapshot())!==old&&!testing&&!nsSuspended)nsCapture('生成 / '+state.world.scene,'model');};
+const nsTestsOriginal=runTests;
+runTests=async function(ids){nsSuspended=true;try{return await nsTestsOriginal(ids);}finally{nsSuspended=false;nsRender();}};
+function nsInit(){
+  $('#nsCapture').addEventListener('click',()=>{if(nsCapture($('#nsLabel').value))$('#nsLabel').value='';});
+  $('#nsSave').addEventListener('click',()=>nsSave());$('#nsRestore').addEventListener('click',()=>nsRestore(nsSelections.get(activePackId)||nsTree().head));$('#nsFork').addEventListener('click',()=>nsRestore(nsSelections.get(activePackId)||nsTree().head,true));
+  $('#nsTree').addEventListener('click',e=>{const b=e.target.closest('[data-ns-id]');if(b){nsSelections.set(activePackId,b.dataset.nsId);nsRender();}});
+  $('#nsA').addEventListener('change',nsCompare);$('#nsB').addEventListener('change',nsCompare);
+  cases.push({id:'narrative',title:'Narrative Studio / 分支与快照',desc:'父子关系、旧分支保留、存档隔离和快照有效性',run:()=>{
+    const t=nsMakeTree(),root=t.nodes[0];addMinutes(5);const a=nsAppend(t,state,'路线 A');t.head=root.id;state=copy(root.snapshot);addMinutes(9);const b=nsAppend(t,state,'路线 B');
+    check(a.parent===root.id&&b.parent===root.id&&t.nodes.length===3,'旧节点形成两个独立子分支');check(a.snapshot.world.time!==b.snapshot.world.time,'两个分支快照独立');check(nsValidate(t,pack()).head===b.id,'序列化结构合法');check(nsDiff(a,b).includes(a.snapshot.world.time),'可比较两个节点');
+    let bad=false;try{nsValidate({...t,packId:'neo-tokyo'},pack())}catch{bad=true}check(bad,'拒绝其他世界剧情树');bad=false;try{const x=copy(t);x.nodes[1].parent='missing';nsValidate(x,pack())}catch{bad=true}check(bad,'拒绝断裂父节点');
+  }});renderTests();
+}
+
+nsInit();
 </script>
 </body>
 </html>
