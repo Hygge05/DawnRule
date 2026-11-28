@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hibiya / Control 2.6 · Character Studio</title>
+<title>Hibiya / Control 2.7 · Consistency Lab</title>
 <style>
 :root{
   --bg:#0a0a0f;
@@ -247,7 +247,7 @@ body.atlas-expanded .preview-stage{min-width:0}
 <div class="app-shell">
   <aside class="panel skew sidebar">
     <div class="brand">
-      <small>HIBIYA / CONTROL PANEL / DEMO 2.6</small>
+      <small>HIBIYA / CONTROL PANEL / DEMO 2.7</small>
       <h1>HIBIYA</h1>
       <p>INTERACTIVE CONTROL / 本地模拟</p>
     </div>
@@ -262,7 +262,7 @@ body.atlas-expanded .preview-stage{min-width:0}
     </div>
     <div class="mini-card">
       <div class="k">Build Mode</div>
-      <div class="v">Preview 2.6</div>
+      <div class="v">Preview 2.7</div>
     </div>
   </aside>
 
@@ -428,6 +428,12 @@ body.atlas-expanded .preview-stage{min-width:0}
             </div>
           </div>
 
+          <div class="section-frame" data-section="consistency"><div class="module-kicker">QUALITY GATE / CONTINUITY RULES</div><div class="module-title">CONSISTENCY LAB</div><div class="lab-panel">
+<div class="lab-status" id="clStatus" role="status">硬性规则错误会拦截生成；正文疑点需要人工确认。</div>
+<div class="lab-card"><h4>当前世界 / STATE</h4><pre id="clContext"></pre></div>
+<div class="lab-card"><h4>独立检查 / INSPECT OUTPUT</h4><label>生成结果 JSON<textarea id="clRaw" spellcheck="false" placeholder="粘贴模型返回的 JSON，不会修改世界"></textarea></label><div class="lab-actions"><button class="action-btn" id="clCheck">检查输出</button><button class="ghost-btn" id="clGood">合法示例</button><button class="ghost-btn" id="clBad">冲突示例</button></div></div>
+<div class="lab-card"><h4>检测报告 / REPORT</h4><div id="clReport" class="lab-table"></div></div>
+<div class="subtle">显式声明（日期、时间、地点、在场人物、事实引用、主角代行）可确定性检查。正文仅做有限提示，不能保证识别全部语义冲突；仍需人工审核。</div></div></div>
           <div class="section-frame" data-section="characters"><div class="module-kicker">CAST / KNOWLEDGE BOUNDARIES</div><div class="module-title">CHARACTER STUDIO</div><div class="lab-panel">
 <div class="lab-status" id="csStatus" role="status">角色档案、日程与记忆随当前存档保存。不会自动虚构 NPC 之间的关系。</div>
 <div class="lab-card"><h4>人物档案 / PROFILE</h4><label>选择角色<select id="csPerson"></select></label><div id="csPresence" class="subtle"></div><label>身份与核心设定（锁定）<textarea id="csIdentity" readonly></textarea></label><label>外貌、行为习惯与说话方式<textarea id="csTraits" maxlength="600"></textarea></label><label>短期与长期目标<textarea id="csGoal" maxlength="500"></textarea></label><button class="action-btn" id="csSaveProfile">保存补充档案</button><div class="subtle">核心身份来自内容包；模型无修改权限。补充档案由用户编辑。</div></div>
@@ -461,7 +467,7 @@ body.atlas-expanded .preview-stage{min-width:0}
 <label>自由行动<textarea id="modelAction" maxlength="1200" placeholder="例如：与千夏交谈几分钟，讨论放学后的安排。"></textarea></label>
 <div class="model-note">真实模式会将当前世界状态、最近剧情与本次行动发送给所选模型提供商。请勿输入个人信息。模型只能提出叙事和受限时间/关系变更，不能直接修改比分、地点、赛事、待办或关系阶段。</div>
 <div class="model-actions"><button class="action-btn" id="modelGenerate">生成并审核</button><button class="ghost-btn" id="modelCancel" disabled>取消请求</button></div>
-<div class="model-review" id="modelReview" hidden><strong>CONTINUITY REVIEW / 待确认</strong><div class="model-result" id="modelNarrative"></div><pre id="modelChanges"></pre><div class="model-actions"><button class="action-btn" id="modelApply">确认写入世界状态</button><button class="ghost-btn" id="modelDiscard">丢弃</button></div></div>
+<div class="model-review" id="modelReview" hidden><strong>CONTINUITY REVIEW / 待确认</strong><div class="model-result" id="modelNarrative"></div><pre id="modelChanges"></pre><pre id="modelConsistency" aria-label="一致性检测结果"></pre><div class="model-actions"><button class="action-btn" id="modelApply">确认写入世界状态</button><button class="ghost-btn" id="modelDiscard">丢弃</button></div></div>
 <details><summary>查看最近校验记录</summary><pre id="modelAudit">暂无记录</pre></details></div></div>
           <div class="section-frame" data-section="tests"><div class="module-kicker">QUALITY ASSURANCE / LOCAL SIMULATION</div><div class="module-title">TEST LAB</div><div class="test-summary"><strong id="testTotal">0/8</strong><div>测试通过<br><span id="testFail">0 FAIL</span></div><button class="action-btn" id="runAllTests" style="margin-left:auto">运行全部</button></div><div class="test-meter"><span id="testProgress" style="width:0"></span></div><div class="subtle">每项以独立初始数据运行，检查真实条件，并恢复原演示存档。仅覆盖本地模拟器。</div><div class="test-grid" id="testCases"></div><pre class="test-output" id="testOutput" aria-live="polite"></pre></div>
 
@@ -523,6 +529,7 @@ const NAV_ITEMS = [
   {id:'studio', label:'World Studio', desc:'世界内容包 / 自定义编辑'},
   {id:'narrative', label:'Narrative Studio', desc:'剧情树 / 分支 / 回溯'},
   {id:'characters', label:'Character Studio', desc:'人物档案 / 日程 / 知情范围'},
+  {id:'consistency', label:'Consistency Lab', desc:'生成校验 / 问题定位'},
 ];
 const LOCATIONS = [
   {id:'hibiya', name:'东京都立日比谷高等学校', category:'school', minutes:0, note:'校园舞台中心'},
@@ -552,7 +559,7 @@ const INITIAL = () => ({
     {id:'t2', title:'参加篮球部训练', time:'18:00', location:'日比谷高校体育馆', person:'男子篮球部', done:false}
   ],
   logs:[
-    {tag:'BOOT', text:'Preview 2.6 已载入。当前为本地可测试展示环境。'},
+    {tag:'BOOT', text:'Preview 2.7 已载入。当前为本地可测试展示环境。'},
     {tag:'INFO', text:'你现在可以切换模块、触发事件，或直接运行 Test Lab。'}
   ],
   story:[
@@ -1411,6 +1418,72 @@ function csInit(){
 }
 
 csInit();
+
+/* A structured claim is checkable; prose heuristics only raise warnings. */
+const clReports=new Map();
+function clDecode(raw){
+  if(typeof raw!=='string'||raw.length>24000)throw Error('输出过长或不是文本');
+  return JSON.parse(raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,''));
+}
+const clBaseValidate=modelValidate;
+function clInspect(raw,s=state,p=pack()){
+  const issues=[];const add=(level,code,message)=>issues.push({level,code,message});let data=null;
+  const report=()=>({decision:issues.some(x=>x.level==='block')?'block':issues.some(x=>x.level==='review')?'review':'pass',issues,data});
+  let parsed;
+  try{parsed=clDecode(raw);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw Error('JSON 根节点须为对象');}
+  catch(e){add('block','JSON','无法解析 JSON 对象');return report();}
+  const claims=parsed.claims,body={...parsed};delete body.claims;
+  try{data=clBaseValidate(JSON.stringify(body),s);}catch(e){add('block','STRUCTURE',e.message);return report();}
+  const hasClaims=Object.hasOwn(parsed,'claims'),names=csNames(p);
+  if(!hasClaims)add('review','NO_CLAIMS','缺少显式事实声明，无法完整检查正文；兼容旧版输出。');
+  else{
+    const keys=['date','time','location_id','on_site','fact_uses','player_action'];
+    if(!claims||typeof claims!=='object'||Array.isArray(claims)||Object.keys(claims).length!==keys.length||keys.some(k=>!Object.hasOwn(claims,k)))add('block','CLAIMS','事实声明字段不完整或存在额外字段');
+    else{
+      const d=new Date((absoluteMinutes(s.world)+data.elapsed_minutes)*60000);
+      if(claims.date!==d.toISOString().slice(0,10)||claims.time!==d.toISOString().slice(11,16))add('block','TIME','声明的结束时间与授权推进不一致');
+      if(claims.location_id!==s.world.locationId)add('block','LOCATION','未经地图移动改变场景地点');
+      if(claims.player_action!==false)add('block','AGENCY','模型声明代替玩家执行新行动');
+      if(!Array.isArray(claims.on_site)||claims.on_site.length>20||new Set(claims.on_site).size!==claims.on_site.length||claims.on_site.some(n=>!names.includes(n)))add('block','CAST','在场名单存在未知或重复 NPC');
+      else for(const name of claims.on_site){const future={...s,world:{...s.world,time:d.toISOString().slice(11,16)}};const scheduled=csPresence(future,name,p);if(scheduled&&scheduled.locationId!==s.world.locationId)add('block','SCHEDULE',name+' 的已配置日程位于 '+scheduled.location);}
+      if(!Array.isArray(claims.fact_uses)||claims.fact_uses.length>20)add('block','KNOWLEDGE','事实引用列表无效');
+      else for(const f of claims.fact_uses){if(!f||typeof f!=='object'||Object.keys(f).length!==2||!names.includes(f.speaker)||typeof f.fact_id!=='string'||!csKnown(s,f.speaker,p).some(x=>x.id===f.fact_id))add('block','KNOWLEDGE','角色引用不存在或未授权的事实：'+String(f?.speaker||'?').slice(0,50)+' / '+String(f?.fact_id||'?').slice(0,50));}
+    }
+  }
+  const prose=data.narrative;
+  if(/第二天|次日|翌日|几天后|一周后|next morning|next day|days later/i.test(prose))add('review','PROSE_TIME','正文出现跨日或长时间跳转词，请检查是否为回忆或真实跳时。');
+  if(/(?:你|主角)(?:决定|答应|主动吻|承诺)|you decide|you promise/i.test(prose))add('review','PROSE_AGENCY','正文可能替主角做决定，请人工核对。');
+  for(const f of csEnsure(s,p).facts){if(f.visibility==='private'&&f.text.length>=4&&prose.includes(f.text)&&names.some(n=>!f.knownBy.includes(n)&&prose.includes(n)))add('review','PROSE_KNOWLEDGE','正文同时出现受限事实与未知情角色，请检查对白归属。');}
+  if(hasClaims)data={...data,claims};
+  return report();
+}
+function clClaims(s=state,minutes=0){const d=new Date((absoluteMinutes(s.world)+minutes)*60000);return {date:d.toISOString().slice(0,10),time:d.toISOString().slice(11,16),location_id:s.world.locationId,on_site:[],fact_uses:[],player_action:false};}
+function clFixture(s=state,bad=false){const q={narrative:bad?'第二天清晨，场景突然改变。':'当前场景继续，等待玩家决定。',elapsed_minutes:2,scene:'场景延续',relations:[],claims:clClaims(s,2)};if(bad){q.claims.date='2099-01-01';q.claims.location_id='unknown';q.claims.player_action=true;}return JSON.stringify(q,null,2);}
+function clText(report){return report.decision.toUpperCase()+' / '+(report.issues.length?report.issues.map(x=>x.level.toUpperCase()+' '+x.code+' · '+x.message).join('\n'):'已声明的结构、时间、地点、权限及事实引用通过。')+'\n正文语义仍需审核。';}
+function clPublish(report){if(testing)return;clReports.set(activePackId,report);$('#modelConsistency').textContent=clText(report);if(currentSection==='consistency')clRender();}
+function clRender(){
+  if(currentSection!=='consistency'||testing)return;
+  $('#clContext').textContent=state.world.date+' '+state.world.time+'\n'+state.world.location+' / '+state.world.locationId+'\n关注：'+state.focus+'\n已知事实：'+csKnown(state,state.focus).map(f=>f.id+' '+f.text).join('\n');
+  const report=clReports.get(activePackId);$('#clStatus').textContent=report?'最新检查：'+report.decision.toUpperCase():'尚未检查生成结果。';
+  $('#clReport').innerHTML=report?(report.issues.length?report.issues.map(x=>'<div class="lab-row"><strong>'+esc(x.level.toUpperCase()+' / '+x.code)+'</strong><div>'+esc(x.message)+'</div></div>').join(''):'<div class="lab-row">PASS · 已声明事实符合规则</div>'):'暂无报告';
+}
+const clPromptPrevious=modelPrompt;modelPrompt=function(action,s){return clPromptPrevious(action,s)+'\n必须额外返回 claims 对象：'+JSON.stringify(clClaims(s,0))+'。date/time 按 elapsed_minutes 推算；location_id 必须保持；on_site 仅列现场 NPC（远程通话不算）；fact_uses 仅列实际引用的 {speaker,fact_id}；player_action 必须 false。不要虚构事实 ID。';};
+const clFixturePrevious=modelFixture;modelFixture=function(action,s){const q=JSON.parse(clFixturePrevious(action,s));q.claims=clClaims(s,q.elapsed_minutes);return JSON.stringify(q);};
+modelValidate=function(raw,s){const report=clInspect(raw,s);clPublish(report);if(report.decision==='block')throw Error(report.issues.filter(x=>x.level==='block').map(x=>x.code+' '+x.message).join('；'));return report.data;};
+const clRenderPrevious=renderAll;renderAll=function(){clRenderPrevious();clRender();};
+const clSectionPrevious=setSection;setSection=function(id){clSectionPrevious(id);if(id==='consistency')clRender();};
+function clInit(){
+  $('#clGood').addEventListener('click',()=>$('#clRaw').value=clFixture());$('#clBad').addEventListener('click',()=>$('#clRaw').value=clFixture(state,true));
+  $('#clCheck').addEventListener('click',()=>{if(!testing&&!modelBusy)clPublish(clInspect($('#clRaw').value));});
+  cases.push({id:'continuity',title:'Consistency Lab / 事实声明',desc:'时间、地点、代行、日程、知情范围和正文疑点',run:()=>{
+    const q=JSON.parse(clFixture());check(clInspect(JSON.stringify(q)).decision==='pass','合法显式声明');const bad=JSON.parse(clFixture(state,true));check(clInspect(JSON.stringify(bad)).decision==='block','拦截跳时、换地点、代行');
+    const a=state.relationships[0].name,b=state.relationships[1].name,f=csRemember(state,a,'秘密档案','private');const x=copy(q);x.claims.fact_uses=[{speaker:b,fact_id:f.id}];check(clInspect(JSON.stringify(x)).issues.some(i=>i.code==='KNOWLEDGE'&&i.level==='block'),'拦截未知情角色');csShare(state,f.id,b);check(clInspect(JSON.stringify(x)).decision==='pass','显式共享后通过');
+    const other=DEMO_LOCATIONS.find(l=>l.id!==here().id);csScheduleAdd(state,b,{from:'16:00',to:'17:00',locationId:other.id,activity:'测试'});x.claims.on_site=[b];check(clInspect(JSON.stringify(x)).issues.some(i=>i.code==='SCHEDULE'),'拦截在场冲突');
+    const y=copy(q);y.narrative='第二天清晨。';check(clInspect(JSON.stringify(y)).decision==='review','正文疑点不当成确定错误');delete y.claims;check(clInspect(JSON.stringify(y)).decision==='review','兼容旧输出并标记缺声明');
+  }});renderTests();
+}
+
+clInit();
 </script>
 </body>
 </html>
