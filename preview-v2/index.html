@@ -1083,7 +1083,7 @@ function modelInit(){
   provider.addEventListener('change',()=>{modelResetReview();$('#modelId').value=MODEL_DEFAULTS[provider.value];modelStatus(provider.value==='demo'?'DEMO MODE · 无需密钥':MODEL_LOCAL?'检查本地配置…':'公开网页 / 请使用本地启动器');modelRefresh();if(MODEL_LOCAL&&provider.value!=='demo')modelConnect();});
   $('#modelTemp').addEventListener('input',e=>$('#modelTempValue').textContent=e.target.value);
   $('#modelConnect').addEventListener('click',modelConnect);$('#modelProbe').addEventListener('click',()=>modelGenerate(true));$('#modelGenerate').addEventListener('click',()=>modelGenerate(false));
-  $('#modelCancel').addEventListener('click',()=>modelAbort?.abort());$('#modelApply').addEventListener('click',modelApply);$('#modelDiscard').addEventListener('click',()=>{modelResetReview();modelStatus('已丢弃 · 世界状态未修改');});
+  $('#modelCancel').addEventListener('click',()=>modelAbort?.abort());$('#modelApply').addEventListener('click',()=>modelApply());$('#modelDiscard').addEventListener('click',()=>{modelResetReview();modelStatus('已丢弃 · 世界状态未修改');});
   cases.push({id:'model',title:'Model Lab / 生成结构校验',desc:'合法输出、越界时间、未知角色、额外字段与非 JSON 拒绝',run:()=>{
     const valid={narrative:'对方点头。',elapsed_minutes:2,scene:'日常交流',relations:[]};
     check(modelValidate(JSON.stringify(valid),state).elapsed_minutes===2,'合法结构');
@@ -1283,7 +1283,7 @@ function nsCompare(){const t=nsTree();$('#nsCompare').textContent=nsDiff(nsNode(
 function nsRender(){
   if(nsSuspended||testing||currentSection!=='narrative')return;
   const t=nsTree(),chosen=nsSelections.get(activePackId)||t.head;nsSelections.set(activePackId,chosen);
-  const depths=new Map();$('#nsTree').innerHTML=t.nodes.map(n=>{const d=n.parent?(depths.get(n.parent)||0)+1:0;depths.set(n.id,d);const s=n.snapshot;return '<div class="ns-node '+(n.id===t.head?'current ':'')+(n.id===chosen?'selected':'')+'" style="--depth:'+Math.min(d,8)+'"><button class="ghost-btn" data-ns-id="'+esc(n.id)+'">'+esc((n.id===t.head?'● ':'')+n.label)+'<small>'+esc(n.id+' · '+s.world.date+' '+s.world.time+' · '+s.world.location)+'</small></button></div>'}).join('');
+  const depths=new Map();const ordered=[];function visit(n){ordered.push(n);for(const child of t.nodes.filter(x=>x.parent===n.id))visit(child);}visit(t.nodes[0]);$('#nsTree').innerHTML=ordered.map(n=>{const d=n.parent?(depths.get(n.parent)||0)+1:0;depths.set(n.id,d);const s=n.snapshot;return '<div class="ns-node '+(n.id===t.head?'current ':'')+(n.id===chosen?'selected':'')+'" style="--depth:'+Math.min(d,8)+'"><button class="ghost-btn" data-ns-id="'+esc(n.id)+'">'+esc((n.id===t.head?'● ':'')+n.label)+'<small>'+esc(n.id+(n.parent?' ← '+n.parent:' · ROOT')+' · '+s.world.date+' '+s.world.time+' · '+s.world.location)+'</small></button></div>'}).join('');
   $('#nsDetail').textContent=nsSummary(nsNode(t,chosen));const opts=t.nodes.map(n=>'<option value="'+esc(n.id)+'">'+esc(n.id+' / '+n.label)+'</option>').join('');
   const a=$('#nsA').value,b=$('#nsB').value;$('#nsA').innerHTML=opts;$('#nsB').innerHTML=opts;$('#nsA').value=nsNode(t,a)?a:t.nodes[0].id;$('#nsB').value=nsNode(t,b)?b:t.head;nsCompare();
   $('#nsCapture').disabled=t.nodes.length>=NS_MAX||modelBusy;$('#nsRestore').disabled=modelBusy;$('#nsFork').disabled=modelBusy||t.nodes.length>=NS_MAX;
